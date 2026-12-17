@@ -18,6 +18,7 @@ Environment:
                     email sending; with no SMTP_HOST, alerts are logged in comms only
 """
 
+import math
 import base64
 import datetime
 import functools
@@ -1861,7 +1862,7 @@ def brief_respond(token):
         price = clean(request.form.get("quote_price"), 40) or "?"
         note = clean(request.form.get("quote_note"), 300)
         price_num = int(re.sub(r"\D", "", price) or 0)
-        rng = _quote_range_numbers(job)
+        rng = _quote_range_numbers(job, db.get_repairer(con, ref["repairer_id"]) if ref else None)
         if not price_num or ((rng and not (rng[0] <= price_num <= rng[1])) or not rng) and not note:
             if request.referrer and "/repairer/briefs" in request.referrer:
                 flash("Please add a reason why this quote is outside the estimated range.", "error")
@@ -3204,9 +3205,63 @@ def repairer_logout():
     return redirect(url_for("index"))
 
 
-def _quote_range_numbers(job):
-    """(low, high) estimated quote range from the report band, or None."""
+_PART_BANDS = None
+LABOUR_HOURS = {
+    "under 30 minutes": (0.25, 0.5),
+    "0.5\u20131 hour": (0.5, 1),
+    "1\u20131.5 hours": (1, 1.5),
+    "2\u20133 hours": (2, 3),
+    "half a day or more": (4, 8),
+    "not applicable": (0, 0),
+}
+
+
+def _part_bands():
+    """Part id -> price band text, read from the report builder's parts list."""
+    global _PART_BANDS
+    if _PART_BANDS is None:
+        with open(os.path.join(TOOLS, "report-assemble.js"), encoding="utf-8") as f:
+            js = f.read()
+        block = js[js.index("var PARTS = ["):]
+        block = block[:block.index("];")]
+        _PART_BANDS = {m.group(1): m.group(2).encode().decode("unicode_escape")
+                       for m in re.finditer(r'\{\s*id:\s*"([^"]+)".*?band:\s*"([^"]*)"', block, re.S)}
+    return _PART_BANDS
+
+
+def _part_price(state):
+    """(low, high) price of the main part, (0, 0) for none, or None if unknown."""
+    ranked = [x for x in (state.get("rankedParts") or []) if x]
+    pid = ranked[0] if ranked else ("__custom__" if (state.get("partOther") or "").strip()
+                                    else (state.get("part") or "none"))
+    if pid == "none":
+        return (0, 0)
+    band = _part_bands().get(pid)
+    if not band:
+        return None
+    nums = [float(x.replace(",", "")) for x in re.findall(r"\$(\d[\d,]*(?:\.\d+)?)", band)]
+    if not nums:
+        return None
+    if len(nums) == 1 or ";" in band:
+        return (nums[0], nums[0])
+    return (min(nums), max(nums))
+
+
+def _quote_range_numbers(job, repairer=None):
+    """(low, high) quote range: labour hours x the repairer's hourly rate + part price.
+    Falls back to the report's price band when the rate, hours or part price is unknown."""
     st = db.report_state(job)
+    hrs = LABOUR_HOURS.get((st.get("labour") or "").strip())
+    part = _part_price(st)
+    try:
+        rate = float(re.sub(r"[^\d.]", "", (repairer["hourly_rate"] if repairer else "") or "") or 0)
+    except (ValueError, TypeError, KeyError, IndexError):
+        rate = 0
+    if hrs and part is not None and rate > 0 and (hrs[1] or part[1]):
+        low = int(math.floor((part[0] + hrs[0] * rate) / 5) * 5)
+        high = int(math.ceil((part[1] + hrs[1] * rate) / 5) * 5)
+        if high > low:
+            return low, high
     nums = [int(x) for x in re.findall(
         r"\d+", (st.get("bandExact") or st.get("band") or ""))]
     if len(nums) >= 2 and max(nums) > min(nums):
@@ -4635,7 +4690,9 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
     page = page.replace("__SITE_CHROME_CSS__", _shared_chrome_css())
     page = page.replace("__DATA__", payload)
     page = page.replace("__BRIEF_TOKEN__", brief_token or "")
-    rng = _quote_range_numbers(job) if only == "repairer" else None
+    rng = (_quote_range_numbers(job, db.get_repairer(con, session["repairer_id"])
+                                if session.get("repairer_id") else None)
+           if only == "repairer" else None)
     page = page.replace("__QUOTE_RANGE_LOW__", str(rng[0]) if rng else "")
     page = page.replace("__QUOTE_RANGE_HIGH__", str(rng[1]) if rng else "")
     page = page.replace("__QUOTE_RANGE_STEP__",

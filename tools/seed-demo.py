@@ -165,13 +165,13 @@ def make_repairers():
 
 # ------------------------------------------------------------------ jobs
 
-FRIDGE = {"band": "$180–$320", "fault": "Fridge not cooling on gas", "cause": "Gas jet partly blocked, so the burner flame is too small to drive the cooling unit.",
+FRIDGE = {"fault": "Fridge not cooling on gas", "cause": "Gas jet partly blocked, so the burner flame is too small to drive the cooling unit.",
           "why": "It cools on 240V but not on gas, so the cooling unit itself is fine. The gas side is the weak link, and a sooted or partly blocked jet is the usual cause.",
           "suspected": "Partly blocked gas jet", "confirmed": "Cools normally on 240V",
           "part": "none", "labour": "1–1.5 hours", "higherIf": "the thermocouple also needs replacing", "diy": "licensed",
           "diyWhy": "Gas work: licensed gas fitter only.", "fixerType": "licensed",
           "change": "If cleaning the jet doesn't restore the flame, check the thermocouple next."}
-WATER = {"band": "$150–$280", "fault": "Water pump keeps cycling", "cause": "Small leak on the pressure side, so the pump keeps topping up pressure.",
+WATER = {"fault": "Water pump keeps cycling", "cause": "Small leak on the pressure side, so the pump keeps topping up pressure.",
          "why": "The pump runs in short bursts with every tap shut. Water is escaping somewhere after the pump, most often at a fitting under the sink or at the hot water service.",
          "suspected": "Leaking fitting on the pressure side", "confirmed": "Pump cycles with all taps off",
          "part": "water-fittings", "labour": "1–1.5 hours", "higherIf": "the leak is inside a wall cavity", "diy": "maybe",
@@ -183,22 +183,22 @@ POWER = {"band": "$250–$450", "fault": "House battery flat by morning", "cause
          "checks": ["volts"], "part": "battery", "labour": "0.5–1 hour", "higherIf": "the draw is in the charger circuit", "diy": "licensed",
          "diyWhy": "Battery and charger work: auto electrician recommended.", "fixerType": "workshop",
          "change": "If a load test passes the battery, trace the overnight draw."}
-AIRCON = {"band": "$220–$420", "fault": "Air-conditioner blowing warm air", "cause": "Failed start capacitor on the compressor, or low refrigerant from a slow leak.",
+AIRCON = {"fault": "Air-conditioner blowing warm air", "cause": "Failed start capacitor on the compressor, or low refrigerant from a slow leak.",
           "why": "The fan runs but the air stays warm and the compressor clicks without starting. That pattern points to the compressor not running.",
           "suspected": "Failed compressor start capacitor", "confirmed": "Fan runs, no cold air",
           "part": "none", "labour": "1–1.5 hours", "higherIf": "it needs a regas and leak repair", "diy": "licensed",
           "diyWhy": "Refrigerant and 240V work: licensed technician only.", "fixerType": "licensed",
           "change": "If a new capacitor doesn't start it, a regas test is next."}
-HOTWATER = {"band": "$160–$300", "fault": "Hot water service won't light on gas", "cause": "Igniter or flame sensor fault on the gas side of the heater.",
+HOTWATER = {"fault": "Hot water service won't light on gas", "cause": "Igniter or flame sensor fault on the gas side of the heater.",
             "why": "It heats on 240V but clicks and gives up on gas. The burner is getting gas but not holding a flame, which points to the igniter or the flame sensor.",
             "suspected": "Faulty flame sensor", "confirmed": "Heats normally on 240V",
-            "part": "none", "labour": "1 hour", "higherIf": "the control board needs replacing", "diy": "licensed",
+            "part": "none", "labour": "1–1.5 hours", "higherIf": "the control board needs replacing", "diy": "licensed",
             "diyWhy": "Gas appliance work: licensed gas fitter only.", "fixerType": "licensed",
             "change": "If the sensor tests fine, the control board is next."}
-BRAKES = {"band": "$180–$380", "fault": "Electric brakes not working", "cause": "Broken earth or a corroded plug pin between the car and the van.",
+BRAKES = {"fault": "Electric brakes not working", "cause": "Broken earth or a corroded plug pin between the car and the van.",
           "why": "The controller shows a connection but the van doesn't brake. A bad earth or a corroded pin in the plug is the most common cause when both sides stopped at once.",
           "suspected": "Poor earth on the brake circuit", "confirmed": "Controller shows the van connected",
-          "part": "none", "labour": "1–2 hours", "higherIf": "the magnets are worn and need replacing", "diy": "no",
+          "part": "none", "labour": "2–3 hours", "higherIf": "the magnets are worn and need replacing", "diy": "no",
           "diyWhy": "Brakes are a safety system: have a repairer test and sign them off.", "fixerType": "workshop",
           "change": "If the wiring is sound, the brake magnets are next."}
 REPORTS = {"Fridge": FRIDGE, "Water": WATER, "12V / battery": POWER, "Air-conditioning": AIRCON,
