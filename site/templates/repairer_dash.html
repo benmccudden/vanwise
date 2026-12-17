@@ -25,7 +25,7 @@
         {% set _ = tasks.append({'p': 2, 'title': 'Reply to a new brief', 'text': who ~ (' in ' ~ ref.suburb if ref.suburb else '') ~ '. Quote for it, or pass.', 'href': link, 'btn': 'Reply', 'main': True}) %}
       {% elif ref.status == 'accepted' %}
         {% set _ = tasks.append({'p': 3, 'title': 'Send your quote', 'text': 'You said you can take ' ~ who ~ '. The owner is waiting on a price.', 'href': link, 'btn': 'Quote', 'main': True}) %}
-      {% elif ref.status == 'booked' and not ref.repairer_done_at %}
+      {% elif ref.status == 'booked' and not ref.repairer_done_at and visit_due(ref) %}
         {% set _ = tasks.append({'p': 6, 'title': 'Mark the job done once repaired', 'text': who ~ (', booked for ' ~ ref.quote.date_label if ref.quote and ref.quote.date_label else '') ~ '.', 'href': link, 'btn': 'Open', 'main': False}) %}
       {% endif %}
     {% endfor %}

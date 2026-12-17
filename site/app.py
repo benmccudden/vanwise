@@ -1150,7 +1150,10 @@ def job_progress(job, refs, audience, ref=None):
                  ("Answer the owner's counter-offer", "They offered a different price. Accept it below, or message them.")
                  if st == "countered" else ("Quote for this job", "Send a price and a time below, or pass."),
                  ("Waiting for the owner", "They are deciding on your quote."),
-                 ("Booked in", "Mark the job done below once it is repaired."),
+                 ("Booked in", "Mark the job done below once it is repaired."
+                  if _visit_due(ref) else
+                  "Visit on " + _visit_date(ref).strftime("%a ") + str(_visit_date(ref).day)
+                  + _visit_date(ref).strftime(" %b") + ". You can mark it done from that day."),
                  ("Waiting for the owner to confirm", "They will check the repair and confirm.")]
         if st == "countered":
             steps[1] = ("Quote sent", False)
@@ -1715,6 +1718,9 @@ def brief_respond(token):
     elif action == "complete":
         if not ref or ref["status"] != "booked":
             abort(400)
+        if not _visit_due(ref):
+            flash("You can mark this job done from the visit day.", "error")
+            return redirect(url_for("repairer_job", token=token) + "#brief-actions")
         _apply_completion(job, ref, "repairer")
         return redirect(url_for("repairer_job", token=token) + "?r=completed#brief-actions")
     elif action == "booked":
@@ -3475,6 +3481,30 @@ def _split_repairer_refs(refs):
     return active, completed
 
 
+def _visit_date(ref):
+    """The booked visit day for a referral, as a date (None if unknown)."""
+    try:
+        get = ref.get if hasattr(ref, "get") else (lambda k, d=None: ref[k] if k in ref.keys() else d)
+        aid = get("appointment_id") or ""
+        if aid:
+            row = con.execute("SELECT appt_date FROM appointments WHERE id = ?", (aid,)).fetchone()
+            if row and row["appt_date"]:
+                return datetime.date.fromisoformat(row["appt_date"])
+        qd = get("quote_date") or ""
+        return datetime.date.fromisoformat(qd) if qd else None
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def _visit_due(ref):
+    """A repairer can mark a job done from the visit day on."""
+    d = _visit_date(ref)
+    return d is None or d <= datetime.date.today()
+
+
+app.jinja_env.globals["visit_due"] = _visit_due
+
+
 def _repairer_cta(ref):
     """The step only the repairer can take on a job: (priority, button)."""
     st = ref["status"]
@@ -3484,7 +3514,7 @@ def _repairer_cta(ref):
         return (2, "Reply")
     if st == "accepted":
         return (3, "Quote")
-    if st == "booked" and not ref.get("repairer_done_at"):
+    if st == "booked" and not ref.get("repairer_done_at") and _visit_due(ref):
         return (4, "Mark done")
     return ({"quoted": 5, "booked": 6, "done": 7}.get(st, 8), "")
 
@@ -4540,7 +4570,12 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
             if chosen_c["owner_done_at"]:
                 inner = ('<p class="muted" style="margin:0 0 8px">Owner has confirmed this '
                          '— your confirmation finishes it.</p>')
-            completion_html = (
+            vday = _visit_date(chosen_c)
+            if not _visit_due(chosen_c):
+                completion_html = ('<p class="muted" style="margin:0">You can mark this job done from the visit day, '
+                                   + str(escape(f"{vday:%A} {vday.day} {vday:%B}")) + '.</p>')
+            else:
+              completion_html = (
                 inner
                 + '<form method="post" action="'
                 + str(escape(url_for("brief_respond", token=brief_token)))
