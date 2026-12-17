@@ -1329,6 +1329,7 @@ body.wizard-bg {
   }
   body.admin-page { padding-bottom: 84px; }
   body:has(.loggedin-bottomnav) { padding-bottom: 84px; }
+  .loggedin-bottomnav a { flex: 1 1 0; min-width: 0; padding: 4px 2px; }
 }
 @media (min-width: 821px) {
   /* Desktop: the same tabs as a see-through side bar, fixed on the left and
@@ -1405,7 +1406,8 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
   .todo-actions > *, .todo-actions form .btn { flex: 1; width: 100%; min-width: 0; padding-left: 6px; padding-right: 6px; }
 }
 
-/* Concierge job page: progress bar across the whole chain */
+/* @shared-chrome-start */
+/* Job progress tracker (all job pages, incl. the report/brief pages) */
 .job-progress { list-style: none; margin: 0 0 16px; padding: 0; display: flex; }
 .job-progress li { flex: 1; position: relative; display: flex; flex-direction: column;
   align-items: center; gap: 6px; text-align: center; min-width: 0; }
@@ -1431,3 +1433,8 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
   .job-progress li.now:last-child .jp-label { right: 0; }
   .job-progress { margin-bottom: 34px; }
 }
+.job-progress-card { background: var(--accent-soft); border: 1px solid #bdeef5; border-radius: 12px;
+  padding: 22px; margin: 16px 0; }
+.job-progress-card h2 { font-size: 1.2em; margin: 0 0 4px; }
+.job-progress-card .step-text { margin: 0; color: var(--ink-soft, #3d4a55); font-size: .95em; }
+/* @shared-chrome-end */

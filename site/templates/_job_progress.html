@@ -1,0 +1,16 @@
+{# Shared job progress tracker: Concierge, owner and repairer job pages.
+   prog = {"stages": [{"label", "state"}], "title", "text"} from job_progress(). #}
+<section class="card job-next job-progress-card" aria-label="Job progress">
+  {% if prog.stages %}
+  <ol class="job-progress">
+    {% for s in prog.stages %}
+    <li class="{{ s.state }}"{% if s.state == 'now' %} aria-current="step"{% endif %}>
+      <span class="jp-dot" aria-hidden="true">{% if s.state == 'done' %}&#10003;{% else %}{{ loop.index }}{% endif %}</span>
+      <span class="jp-label">{{ s.label }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+  <h2>{{ prog.title }}</h2>
+  {% if prog.text %}<p class="step-text">{{ prog.text }}</p>{% endif %}
+</section>

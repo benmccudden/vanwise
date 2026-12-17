@@ -572,7 +572,7 @@
     .report-bar { display: none !important; }
     .brief-actions-card { display: none !important; }
     .loggedin-bottomnav { display: none !important; }
-    .site-head, .loggedin-bottomnav { display: none !important; }
+    .site-head, .loggedin-bottomnav, .job-progress-card { display: none !important; }
     .builder-viewbar { display: none !important; }
     .app { min-height: 0; }
     body.print-owner .page-card.repairer { display: none !important; }
@@ -636,6 +636,8 @@
   @media screen {
     body.readonly { background: #fff; font-size: 17px; }
     body.readonly .stage { background: #fff; padding: 22px 20px 40px; }
+    body.readonly .stage > .job-progress-card { width: 100%; max-width: 720px; box-sizing: border-box;
+      margin: 0 auto 22px; font-size: 17px; line-height: 1.5; }
     body.readonly .page-card { background: none; border: 0; border-radius: 0;
       box-shadow: none; padding: 0; width: 100%; max-width: 720px; margin: 0 auto; }
     body.readonly .sheet-wrap { width: 100%; }
@@ -884,6 +886,7 @@ __SITE_CHROME__
       </div>
       <button id="print-float" type="button" class="icon-btn" aria-label="Print assessment" title="Print assessment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg></button>
     </div>
+    __JOB_PROGRESS__
     <div class="sheet-wrap" id="sheets"></div>
     <div id="brief-actions" class="brief-actions-card" hidden>
       <h2>Can you do this job?</h2>

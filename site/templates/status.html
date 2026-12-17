@@ -28,25 +28,7 @@
     </div>
     {% endif %}
 
-    {% set reviewing = job.status in ('building', 'ready', 'sent') or job.report_ready %}
-    <ul class="status-line">
-      <li class="done">
-        <span class="t">Received</span>
-        <span class="d">{{ pretty(job.created_at) }}{% if files %} &middot; {{ files|length }} file{{ '' if files|length == 1 else 's' }}{% endif %}</span>
-      </li>
-      <li class="{{ 'done' if reviewing else 'now' }}">
-        <span class="t">I am looking at it</span>
-        <span class="d">{{ 'Done' if reviewing else 'Starts once payment clears' if unpaid else 'Paid, I will start shortly' }}</span>
-      </li>
-      <li class="{{ 'done' if job.report_ready else ('now' if reviewing else '') }}">
-        <span class="t">Pulse Check Ready</span>
-        <span class="d">{{ 'Ready to read' if job.report_ready else 'Usually the same day' }}</span>
-      </li>
-      <li class="{{ 'done' if job.sent_at else ('now' if job.report_ready and not job.sent_at else '') }}">
-        <span class="t">Sent to you</span>
-        <span class="d">{{ pretty(job.sent_at) if job.sent_at else 'You can reopen this page any time with your link' }}</span>
-      </li>
-    </ul>
+    {% include "_job_progress.html" %}
 
     {% if job.report_ready %}
     <div class="card" style="border-color:#9dc0b6">

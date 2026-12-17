@@ -317,7 +317,7 @@ if not con.execute("SELECT 1 FROM repairers WHERE email = 'apply.demo@example.co
     db.add_repairer(con, name="Nate Edwards", business="Redcliffe RV Fix", phone="0412 555 199",
                     email="apply.demo@example.com", area="Redcliffe peninsula",
                     categories="Fridge, 12V, water", service_type="mobile",
-                    hourly_rate="$95", licenses="Electrical (QLD)",
+                    hourly_rate="95", licenses="Electrical (QLD)",
                     approval_status="pending", agreed_at=at(1),
                     notes="Applied through the website. 12 years on the tools.")
     print("created: pending repairer application")

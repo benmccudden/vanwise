@@ -1016,6 +1016,90 @@ def stop(token):
     return render_template("stop.html", job=job)
 
 
+def job_progress(job, refs, audience, ref=None):
+    """One progress tracker for every job page. Same steps and look for each
+    account; the labels and the current-step words are written for that
+    account. Repairers see only their own part: brief to complete."""
+    job = dict(job)
+    refs = [dict(r) for r in refs]
+    booked = next((r for r in refs if r["status"] in ("booked", "done")), None)
+    biz = lambda r: (r.get("repairer_business") or r.get("repairer_name")
+                     or (db.get_repairer(con, r["repairer_id"]) or {"business": "the repairer"})["business"])
+    if audience == "repairer" and ref is not None:
+        ref = dict(ref)
+        st = ref["status"]
+        mine = booked and booked["id"] == ref["id"]
+        if st == "declined" or (booked and not mine):
+            return {"stages": [], "title": "Nothing more to do",
+                    "text": ("You passed on this job." if st == "declined"
+                             else "The owner went with another repairer for this one.")}
+        steps = [("Brief received", True),
+                 ("Quote sent", st in ("quoted", "countered", "booked", "done")),
+                 ("Booked", st in ("booked", "done")),
+                 ("Repaired", bool(ref.get("repairer_done_at")) or st == "done"),
+                 ("Complete", st == "done")]
+        words = [None,
+                 ("Answer the owner's counter-offer", "They offered a different price. Accept it below, or message them.")
+                 if st == "countered" else ("Quote for this job", "Send a price and a time below, or pass."),
+                 ("Waiting for the owner", "They are deciding on your quote."),
+                 ("Booked in", "Mark the job done below once it is repaired."),
+                 ("Waiting for the owner to confirm", "They will check the repair and confirm.")]
+        if st == "countered":
+            steps[1] = ("Quote sent", False)
+    else:
+        quoted = any(r["status"] in ("quoted", "countered") for r in refs)
+        sent = job["status"] == "sent" or bool(job.get("sent_at"))
+        done = bool(booked) and booked["status"] == "done"
+        repaired = bool(booked) and (bool(booked.get("repairer_done_at")) or done)
+        owner = audience == "owner"
+        steps = [("Paid", bool(job["paid"]) or not job["amount_cents"]),
+                 ("Pulse Check ready" if owner else "Pulse Check built", bool(job["report_ready"])),
+                 ("Sent to you" if owner else "Sent to owner", sent),
+                 ("Sent to repairers" if owner else "Brief sent", bool(refs)),
+                 ("Quote in", quoted or bool(booked)),
+                 ("Booked", bool(booked)),
+                 ("Repaired", repaired),
+                 ("Complete", done)]
+        name = biz(booked) if booked else ""
+        if owner:
+            words = [("Pay to get started", "Your photos are saved. Ben starts once payment is through."),
+                     ("Ben is looking at it", "Your answer usually comes the same day."),
+                     ("Your answer is nearly ready", "Ben is finishing it now."),
+                     ("Read your answer", "When you are ready, Ben can send the job to a repairer for a quote."),
+                     ("Waiting for quotes", "Repairers are looking at the job now."),
+                     ("Accept or counter a quote", "Review the quote below."),
+                     ("Booked with " + name, name + " will mark it done once repaired."),
+                     ("Confirm the repair", name + " has marked it done. Check it and confirm below.")]
+        else:
+            words = [("Waiting for payment", "Text the owner their payment link, or mark it paid if they paid another way."),
+                     ("Build the Pulse Check", "Photos and story are in. The draft saves as you build."),
+                     ("Send the Pulse Check to the owner", "Published. Copy the message below; nothing sends automatically."),
+                     ("Send the brief to a repairer", "Pick a repairer below and text them the brief."),
+                     ("Waiting for a quote", "Chase repairers who have not replied in 3 days."),
+                     ("Owner deciding on a quote", "Waiting for the owner to accept it on their page."),
+                     ("Booked with " + name, "Check the appointment below, and chase if nothing happens after the date."),
+                     ("Waiting for the owner to confirm", name + " has marked the repair done.")]
+            if refs and all(r["status"] == "declined" for r in refs):
+                words[4] = ("Send the brief to another repairer",
+                            "Every repairer sent the brief so far has passed. Pick someone else below.")
+            elif any(r["status"] == "accepted" for r in refs):
+                acc = next(r for r in refs if r["status"] == "accepted")
+                words[4] = ("Waiting for a quote", biz(acc) + " can take the job and will send a quote.")
+            if booked and booked.get("review_at"):
+                words[7] = ("Review the finished job", name + " asked you to check the work. Read their note below, then close out the job.")
+    now = next((i for i, (_, ok) in enumerate(steps) if not ok), len(steps))
+    stages = [{"label": lab, "state": "done" if i < now else ("now" if i == now else "")}
+              for i, (lab, _) in enumerate(steps)]
+    if now >= len(steps):
+        title, text = "Job complete", "Repaired and confirmed. Nothing more to do."
+    else:
+        title, text = words[now] or ("", "")
+    if job.get("status") == "closed" and audience != "repairer":
+        return {"stages": [], "title": "Job closed",
+                "text": "Safety questions are free, so no Pulse Check was built for this one."}
+    return {"stages": stages, "title": title, "text": text}
+
+
 @app.get("/s/<token>")
 def status(token):
     job = db.by_token(con, token)
@@ -1034,6 +1118,7 @@ def status(token):
     return render_template("status.html", job=job, files=files, pretty=pretty,
                            messages=messages, appointments=appointments,
                            quotes=quotes, booked_ref=booked_ref,
+                           prog=job_progress(job, all_refs, "owner"),
                            price=price_of(job["amount_cents"]),
                            payment_url=os.environ.get("PAYMENT_URL", "").strip(),
                            csrf=csrf_token())
@@ -1827,6 +1912,7 @@ def admin_job(job_id):
                            pretty=pretty, money=money, message=message,
                            repairers=repairer_rows, rec_hint=rec_hint,
                            referrals=referral_rows,
+                           prog=job_progress(job, db.referrals(con, job["id"]), "admin"),
                            activity=activity,
                            appointments=[_appt_view(r) for r in
                                          db.appointments_for_job(con, job_id)],
@@ -3280,7 +3366,7 @@ def _appt_view(row):
     return d
 
 
-def _calendar_data(repairer_id=None):
+def _calendar_data(repairer_id=None, owner_email=None):
     import calendar as _cal
     today = datetime.date.today()
     try:
@@ -3299,10 +3385,13 @@ def _calendar_data(repairer_id=None):
     if repairer_id:
         where += " AND a.repairer_id = ?"
         params.append(repairer_id)
+    if owner_email:
+        where += " AND lower(j.email) = ?"
+        params.append(owner_email)
     rows = con.execute(
         "SELECT a.*, p.business AS repairer_business, p.name AS repairer_name,"
         " j.van AS van, j.category AS category, j.suburb AS suburb, j.name AS owner_name,"
-        " j.brief_token AS brief_token"
+        " j.brief_token AS brief_token, j.token AS job_token"
         " FROM appointments a"
         " LEFT JOIN repairers p ON p.id = a.repairer_id"
         " JOIN jobs j ON j.id = a.job_id " + where +
@@ -3343,6 +3432,34 @@ def repairer_calendar():
                            feed_last=feed_last, feed_has_token=bool(feed_token),
                            cal_repairer=True, pretty=pretty, csrf=csrf_token(),
                            **_calendar_data(None if aggregate else d["id"]))
+
+
+@app.get("/owner/calendar")
+@owner_required
+def owner_calendar():
+    """The owner's repair visits: same month grid as the other accounts."""
+    aggregate = bool(session.get("test_switch"))
+    email = "" if aggregate else (session.get("owner_email") or "").strip().lower()
+    today = datetime.date.today().isoformat()
+    sql = ("SELECT a.*, p.business AS repairer_business, p.name AS repairer_name,"
+           " j.van AS van, j.category AS category, j.suburb AS suburb,"
+           " j.name AS owner_name, j.token AS job_token"
+           " FROM appointments a LEFT JOIN repairers p ON p.id = a.repairer_id"
+           " JOIN jobs j ON j.id = a.job_id"
+           " WHERE a.appt_date >= ? AND a.status IN ('scheduled', 'done')")
+    params = [today]
+    if not aggregate:
+        sql += " AND lower(j.email) = ?"
+        params.append(email)
+    rows = con.execute(sql + " ORDER BY a.appt_date, a.start_time, a.slot", params).fetchall()
+    appts = []
+    for r in rows:
+        v = _appt_view(r)
+        v["job_token"] = r["job_token"]
+        appts.append(v)
+    return render_template("owner_calendar.html", appts=appts, cal_owner=True,
+                           pretty=pretty, csrf=csrf_token(),
+                           **_calendar_data(None, None if aggregate else email))
 
 
 @app.get("/calendar")
@@ -3753,7 +3870,7 @@ def _shared_chrome_css():
                            text, re.S)
         _CHROME_CSS["css"] = "\n".join(parts)
         _CHROME_CSS["mtime"] = mtime
-    return ("<style>\n:root { --line-soft: #eae6df; --radius: 12px; }\n"
+    return ("<style>\n:root { --line-soft: #eae6df; --radius: 12px; --accent-soft: #e6f9fc; --ink-soft: #3d444a; }\n"
             ".site-head, .loggedin-bottomnav { font-size: 17px; line-height: 1.55; }\n"
             "@media (min-width: 700px) { .site-head, .loggedin-bottomnav { font-size: 18px; } }\n"
             + _CHROME_CSS["css"]
@@ -3920,6 +4037,21 @@ def render_report_page(job, readonly=False, only=None, brief_token=""):
             booked_note = ("The owner went with another repairer for this one. "
                            "Thanks for taking a look.")
     page = page.replace("__BOOKED_NOTE__", booked_note)
+    progress_html = ""
+    if only == "repairer" and brief_token:
+        refs_p = db.referrals(con, job["id"])
+        mine = None
+        if session.get("repairer_id"):
+            mine = next((x for x in refs_p if x["repairer_id"] == session["repairer_id"]), None)
+        if not mine:
+            mine = next((x for x in refs_p if x["brief_token"] == brief_token), None) \
+                if refs_p and "brief_token" in refs_p[0].keys() else None
+        if not mine and refs_p:
+            mine = refs_p[0]
+        if mine:
+            progress_html = render_template(
+                "_job_progress.html", prog=job_progress(job, refs_p, "repairer", mine))
+    page = page.replace("__JOB_PROGRESS__", progress_html)
     counter_html = ""
     completion_html = ""
     if only == "repairer" and brief_token:
