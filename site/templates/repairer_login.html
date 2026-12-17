@@ -35,6 +35,13 @@
     <p class="muted" style="text-align:center;font-size:.88em">
       <a href="{{ url_for('index') }}">Back to the site</a>
     </p>
+    {% if account_switch and switch_accounts %}
+    {% set acct_switch_page = true %}
+    <div class="card acct-switch-card">
+      {% include "_acct_switch.html" %}
+      <p class="muted" style="font-size:.85em;margin:6px 10px 0">Testing only: no password needed.</p>
+    </div>
+    {% endif %}
   </div>
 </section>
 {% endblock %}

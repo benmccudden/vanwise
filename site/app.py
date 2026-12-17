@@ -156,10 +156,44 @@ CLERK_JWT_KEY = os.environ.get("CLERK_JWT_KEY", "").strip()
 ACCOUNT_SWITCH = os.environ.get("ACCOUNT_SWITCH", "").strip().lower() in ("1", "true", "yes")
 
 
+CONCIERGE_FULL_NAME = os.environ.get("CONCIERGE_FULL_NAME", "Ben McCudden").strip() or "Ben McCudden"
+
+
+def _switch_accounts():
+    """Every testing account, for the Switch Account picker. Accounts on the
+    job this page is about come first and are marked."""
+    try:
+        job = _job_from_path(request.path)
+    except Exception:
+        job = None
+    on_reps, on_owner = set(), ""
+    if job is not None:
+        on_reps = {r["repairer_id"] for r in db.referrals(con, job["id"])}
+        on_owner = (job["email"] or "").lower()
+    reps = [{"value": "repairer:" + r["id"], "name": r["business"] or r["name"],
+             "sub": r["name"] if r["business"] else (r["area"] or ""),
+             "here": r["id"] in on_reps, "on": session.get("repairer_id") == r["id"]}
+            for r in db.repairers(con, active_only=True)]
+    seen, owners = set(), []
+    for o in con.execute("SELECT name, email, van FROM jobs WHERE email != ''"
+                         " ORDER BY created_at DESC").fetchall():
+        key = o["email"].lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        owners.append({"value": "owner:" + key, "name": o["name"] or key, "sub": o["van"] or "",
+                       "here": key == on_owner,
+                       "on": bool(session.get("owner")) and (session.get("owner_email") or "").lower() == key})
+    here_first = lambda xs: sorted(xs, key=lambda x: (not x["here"], x["name"].lower()))  # noqa: E731
+    return {"admin": [{"value": "admin", "name": CONCIERGE_FULL_NAME, "sub": "Concierge",
+                       "here": False, "on": bool(session.get("admin"))}],
+            "repairer": here_first(reps), "owner": here_first(owners)}
+
+
 def _local_account():
     """Signed-in local (non-Clerk) identity for the account dropdown."""
     if session.get("admin"):
-        return {"name": ADMIN_NAME, "email": EMAIL, "type": "Concierge"}
+        return {"name": CONCIERGE_FULL_NAME, "email": EMAIL, "type": "Concierge"}
     rid = session.get("repairer_id")
     if rid:
         r = db.get_repairer(con, rid)
@@ -167,9 +201,11 @@ def _local_account():
             return {"name": r["business"] or r["name"],
                     "email": r["email"] or "", "type": "Repairer"}
     if session.get("owner"):
-        return {"name": "Test Owner",
-                "email": session.get("owner_email") or "owner@example.com",
-                "type": "Owner"}
+        email = session.get("owner_email") or "owner@example.com"
+        row = con.execute("SELECT name FROM jobs WHERE lower(email) = ? ORDER BY created_at DESC LIMIT 1",
+                          (email.lower(),)).fetchone()
+        return {"name": (row["name"] if row else "") or "Test Owner",
+                "email": email, "type": "Owner"}
     return None
 
 
@@ -186,6 +222,7 @@ def site_identity():
         "base_url": base_url,
         "clerk_publishable_key": CLERK_PUBLISHABLE_KEY,
         "local_account": _local_account(),
+        "switch_accounts": _switch_accounts() if ACCOUNT_SWITCH else None,
         "account_switch": ACCOUNT_SWITCH,
         "messages_unread": _unread_total(),
         "csrf": csrf_token(),
@@ -469,13 +506,16 @@ def account_switch():
         abort(404)
     if not check_csrf():
         abort(400)
-    account = clean(request.form.get("account"), 20)
+    account = clean(request.form.get("account"), 200)
+    account, _, pick_id = account.partition(":")
     nxt = request.form.get("next") or ""
     if not nxt.startswith("/") or nxt.startswith("//"):
         nxt = ""
     job_here = _job_from_path(nxt)
     current_rid = session.get("repairer_id") or ""
-    if job_here is not None and account == "repairer":
+    if pick_id and account == "repairer":
+        current_rid = pick_id
+    elif job_here is not None and account == "repairer":
         on_job = [r for r in db.referrals(con, job_here["id"])]
         pick = next((r for r in on_job if r["status"] in ("booked", "done")), None) \
             or next((r for r in on_job if r["status"] != "declined"), None) \
@@ -486,7 +526,7 @@ def account_switch():
     session.pop("repairer_id", None)
     session.pop("owner", None)
     session.pop("owner_email", None)
-    session["test_switch"] = True
+    session.pop("test_switch", None)
     session.permanent = True
     if account == "admin":
         session["admin"] = True
@@ -502,8 +542,14 @@ def account_switch():
         flash("No active repairer account to switch to yet.", "error")
         return redirect(url_for("index"))
     if account == "owner":
+        email = pick_id.strip().lower()
+        if not email and job_here is not None:
+            email = (job_here["email"] or "").lower()
+        if not email:
+            row = con.execute("SELECT email FROM jobs WHERE email != '' ORDER BY created_at DESC LIMIT 1").fetchone()
+            email = (row["email"] if row else "owner@example.com").lower()
         session["owner"] = True
-        session["owner_email"] = "owner@example.com"
+        session["owner_email"] = email
         return redirect(_switch_target(nxt, "owner", job_here) or url_for("owner_dashboard"))
     abort(400)
 

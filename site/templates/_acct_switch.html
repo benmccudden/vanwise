@@ -1,0 +1,38 @@
+{# Switch Account (Testing): pick a type, then a specific account. #}
+          <form method="post" action="{{ url_for('account_switch') }}" class="acct-switch">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="next" value="{{ '' if acct_switch_page else (request.full_path if request.query_string else request.path) }}">
+            <span class="acct-switch-title">Switch Account (Testing)</span>
+            {% set cur = 'admin' if local_account and local_account.type == 'Concierge' else ('repairer' if local_account and local_account.type == 'Repairer' else ('owner' if local_account and local_account.type == 'Owner' else '')) %}
+            <span class="acct-switch-btns" role="tablist">
+              {% for key, label in [('admin', 'Concierge'), ('repairer', 'Repairer'), ('owner', 'Owner')] %}
+              <button type="button" class="acct-sw-btn{{ ' on' if cur == key }}" data-acct-type="{{ key }}" aria-expanded="false">{{ label }}</button>
+              {% endfor %}
+            </span>
+            {% for key in ['admin', 'repairer', 'owner'] %}
+            <span class="acct-pick" data-acct-list="{{ key }}" hidden>
+              {% for a in switch_accounts[key] %}
+              <button type="submit" name="account" value="{{ a.value }}" class="acct-pick-item{{ ' on' if a.on }}">
+                <span class="acct-pick-name">{{ a.name }}{% if a.here %} <em>on this job</em>{% endif %}</span>
+                {% if a.sub %}<span class="acct-pick-sub">{{ a.sub }}</span>{% endif %}
+              </button>
+              {% else %}
+              <span class="acct-pick-sub">No accounts yet.</span>
+              {% endfor %}
+            </span>
+            {% endfor %}
+            <script>
+            (function () {
+              var form = document.currentScript.closest("form");
+              form.querySelectorAll("[data-acct-type]").forEach(function (b) {
+                b.addEventListener("click", function (e) {
+                  e.preventDefault(); e.stopPropagation();
+                  var key = b.getAttribute("data-acct-type"), open = b.getAttribute("aria-expanded") !== "true";
+                  form.querySelectorAll("[data-acct-type]").forEach(function (x) { x.setAttribute("aria-expanded", "false"); x.classList.remove("open"); });
+                  form.querySelectorAll("[data-acct-list]").forEach(function (l) { l.hidden = !open || l.getAttribute("data-acct-list") !== key; });
+                  if (open) { b.setAttribute("aria-expanded", "true"); b.classList.add("open"); }
+                });
+              });
+            })();
+            </script>
+          </form>

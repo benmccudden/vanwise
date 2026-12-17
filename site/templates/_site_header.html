@@ -55,16 +55,7 @@
             <span class="acct-note">Signed in with Clerk. Manage account opens your Clerk profile and security settings.</span>
           </span>
           {% if account_switch %}
-          <form method="post" action="{{ url_for('account_switch') }}" class="acct-switch">
-            <input type="hidden" name="csrf" value="{{ csrf }}">
-            <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
-            <span class="acct-switch-title">Switch Account (Testing)</span>
-            <span class="acct-switch-btns">
-              <button type="submit" name="account" value="admin" class="acct-sw-btn{{ ' on' if local_account and local_account.type == 'Concierge' }}">Concierge</button>
-              <button type="submit" name="account" value="repairer" class="acct-sw-btn{{ ' on' if local_account and local_account.type == 'Repairer' }}">Repairer</button>
-              <button type="submit" name="account" value="owner" class="acct-sw-btn{{ ' on' if local_account and local_account.type == 'Owner' }}">Owner</button>
-            </span>
-          </form>
+          {% include "_acct_switch.html" %}
           {% endif %}
         </span>
       </span>

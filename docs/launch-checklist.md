@@ -19,8 +19,8 @@ Hervey Bay corridor, then widen.
 - [ ] Optional alerts: `BEN_NOTIFY_EMAIL` + SMTP, or `NOTIFY_WEBHOOK_URL`
       (ntfy works well). Without them, alerts are logged on the job only.
 - [ ] Public liability insurance bound; ABN on site footer/terms
-- [ ] Start the live DB empty. Never run `tools/seed-examples.py` or
-      `tools/seed-demo-jobs.py` on it: they add made-up repairers and jobs.
+- [ ] Start the live DB empty. Never run `tools/seed-demo.py` on it: it wipes the
+      database and fills it with made-up repairers and jobs.
       Real repairers go in during Week 2
 
 ## Week 2 — Repairer bench ($30 per booked job)
