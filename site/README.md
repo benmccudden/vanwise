@@ -26,7 +26,7 @@ for local testing only. Set a real password before anything is public.
 | `ADMIN_PASSWORD` | Yes, in production | Password for `/admin/login`. Without it the admin cannot log in. |
 | `SECRET_KEY` | No | Session signing key. If unset, one is generated into `data/secret_key`. Set it in production so it survives data resets. |
 | `PAYMENT_URL` | For card payment | A Stripe Payment Link. Empty means the thanks page tells the customer to ring Ben and pay by phone. The job id is appended as `client_reference_id`, so the Stripe payment carries the job ref. |
-| `STRIPE_WEBHOOK_SECRET` | For payment records | `whsec_...` for `POST /stripe/webhook`. Jobs are treated as paid on arrival (payment is taken in the intake flow before the job reaches Ben); when Stripe sends `checkout.session.completed`, the payment intent is recorded on the job timeline as the reference. Empty disables the endpoint (503). |
+| `STRIPE_WEBHOOK_SECRET` | For payment records | `whsec_...` for `POST /stripe/webhook`. Jobs start unpaid. When Stripe sends `checkout.session.completed`, the job is marked paid with the payment intent as its reference. Empty disables the endpoint (503), and Ben marks jobs paid by hand on the job page. |
 | `BEN_NOTIFY_EMAIL` | No | Where new-job / safety / paid alerts are emailed. Defaults to `EMAIL`. |
 | `NOTIFY_WEBHOOK_URL` | No | Alerts are also POSTed as JSON here (ntfy topic URL, a relay, etc.): `{kind, job, subject, body, link}`. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_USE_TLS` | For email | Email sending (owner "assessment ready" mail, Ben alerts). With no `SMTP_HOST`, attempts are still recorded on the job timeline as "not configured" and everything else keeps working. |
@@ -45,10 +45,10 @@ for local testing only. Set a real password before anything is public.
    lands on an advice page instead – no payment step.
 2. Everyone else lands on the thanks page with their job link
    (`/s/<token>`) and, if `PAYMENT_URL` is set, a pay-by-card button. The
-   customer stays on this site. Jobs are treated as paid on arrival &mdash;
-   payment is taken before the job comes to Ben, so there is no unpaid
-   chasing in the admin. With `STRIPE_WEBHOOK_SECRET` set, Stripe's webhook
-   records the payment intent on the job timeline.
+   customer stays on this site. Jobs start unpaid: with
+   `STRIPE_WEBHOOK_SECRET` set, Stripe's webhook marks them paid, otherwise
+   Ben marks them paid on the job page. The pay button is also on the
+   customer's job page.
 3. Ben logs in at `/admin/login` and works the job list / dashboard.
 4. **Open report builder** builds the one-page report from the job data
    (nothing retyped), saves a draft to the job as he types, and Ben marks
@@ -122,7 +122,8 @@ Production checklist:
 ## Tests
 
 ```bash
-python3 tools/test-report-assemble.js     # report wording and assembly rules
+node tools/test-report-assemble.js        # report wording and assembly rules
+python3 tools/test-payment.py            # paid/unpaid flow and login redirect, throwaway database
 python3 tools/test-site.py http://127.0.0.1:8099 <job-id> <job-token> <admin-password>
 ```
 

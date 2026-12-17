@@ -36,6 +36,9 @@
     {% if closed %}
       {% set step_title = 'Safety, no charge — job closed' %}
       {% set step_text = 'Safety questions are free, so no assessment was built for this one.' %}
+    {% elif job.amount_cents and not job.paid %}
+      {% set step_title = 'Waiting for payment' %}
+      {% set step_text = 'Not paid yet. Text the owner their payment link, or mark it paid below if they paid another way.' %}
     {% elif not job.report_ready %}
       {% set step_title = 'Build the assessment' %}
       {% set step_text = 'Photos and story are in. The draft saves as you build.' %}
@@ -75,6 +78,24 @@
           {% endif %}
       </div>
     </section>
+
+    {% if job.amount_cents %}
+    <section class="card" id="payment" aria-label="Payment">
+      <h2>Payment</h2>
+      <p>{% if job.paid %}<span class="pill ready">paid</span> ${{ job.amount_cents // 100 }}{% if job.payment_ref %} &middot; {{ job.payment_ref }}{% endif %}{% else %}<span class="pill unpaid">unpaid</span> ${{ job.amount_cents // 100 }} owing{% endif %}</p>
+      <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="action" value="paid">
+        {% if not job.paid %}
+        <div class="field">
+          <label for="payment-ref">Payment reference (optional)</label>
+          <input id="payment-ref" type="text" name="payment_ref" maxlength="80" placeholder="e.g. paid by phone, bank transfer">
+        </div>
+        {% endif %}
+        <button class="btn quiet" type="submit">{{ 'Mark Unpaid' if job.paid else 'Mark Paid' }}</button>
+      </form>
+    </section>
+    {% endif %}
 
     {% if job.report_ready or referrals %}
       {% include "_repair_brief_card.html" %}

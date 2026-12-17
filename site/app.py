@@ -250,6 +250,19 @@ def check_csrf():
     return want and got and hmac.compare_digest(want, got)
 
 
+def safe_next(target):
+    """A path on this site to go to after login, or None.
+
+    Anything that could leave the site is refused: full URLs, "//host", and
+    the backslash or control-character tricks browsers read as "//host".
+    """
+    target = target or ""
+    if (not target.startswith("/") or target.startswith("//")
+            or "\\" in target or any(ord(c) < 33 for c in target)):
+        return None
+    return target
+
+
 def admin_required(view):
     @functools.wraps(view)
     def wrapped(*a, **kw):
@@ -972,13 +985,12 @@ def submit():
         category=category, story=story, safety=safety,
         intake_json=json.dumps(intake, ensure_ascii=False),
     )
-    db.update(con, job_id, paid=1)
     save_uploads(job_id, photos + request.files.getlist("video"))
     db.log_comm(con, job_id, "intake",
                 "Intake received · " + category + ((" · " + suburb) if suburb else ""),
                 channel="system")
     notify_ben(db.get(con, job_id), "new-job",
-               "New VanWise job " + job_id,
+               "New VanWise job " + job_id + " (not paid yet)",
                (name or "?") + " · " + (phone or "?") + "\n"
                + (category or "?") + ((" · " + suburb) if suburb else "") + "\n"
                + (story or "")[:300])
@@ -1022,6 +1034,8 @@ def status(token):
     return render_template("status.html", job=job, files=files, pretty=pretty,
                            messages=messages, appointments=appointments,
                            quotes=quotes, booked_ref=booked_ref,
+                           price=price_of(job["amount_cents"]),
+                           payment_url=os.environ.get("PAYMENT_URL", "").strip(),
                            csrf=csrf_token())
 
 
@@ -1621,7 +1635,8 @@ def login():
             session["admin"] = True
             session.pop("test_switch", None)
             session.permanent = True
-            return redirect(request.args.get("next") or url_for("dashboard"))
+            return redirect(safe_next(request.args.get("next"))
+                            or url_for("dashboard"))
         else:
             flash("Wrong password.", "error")
     return render_template("login.html")
@@ -2098,7 +2113,8 @@ def dashboard():
     all_jobs = db.listing(con)
     ready_count = sum(1 for j in all_jobs
                       if j["report_ready"] and j["status"] == "ready")
-    not_built = sum(1 for j in all_jobs if j["status"] in ("new", "building"))
+    not_built = sum(1 for j in all_jobs if j["status"] in ("new", "building")
+                    and (j["paid"] or not j["amount_cents"]))
     review_rows = con.execute(
         "SELECT r.job_id FROM referrals r"
         " WHERE r.status = 'booked' AND r.review_at != ''"

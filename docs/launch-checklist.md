@@ -19,8 +19,9 @@ Hervey Bay corridor, then widen.
 - [ ] Optional alerts: `BEN_NOTIFY_EMAIL` + SMTP, or `NOTIFY_WEBHOOK_URL`
       (ntfy works well). Without them, alerts are logged on the job only.
 - [ ] Public liability insurance bound; ABN on site footer/terms
-- [ ] Seed the live DB: `python3 tools/seed-examples.py` (then replace the
-      fictional repairers with real ones — see Week 2)
+- [ ] Start the live DB empty. Never run `tools/seed-examples.py` or
+      `tools/seed-demo-jobs.py` on it: they add made-up repairers and jobs.
+      Real repairers go in during Week 2
 
 ## Week 2 — Repairer bench ($30 per booked job)
 
@@ -35,7 +36,7 @@ Sunshine Coast, Brisbane North, Wide Bay.
       that don't convert. Fair?"
 - [ ] Agree terms in writing (text/email is fine): fee trigger = booked job,
       payment terms (e.g. 14 days), response-time expectation (same day)
-- [ ] Enter real details on `/admin/repairers` (replace seeded examples),
+- [ ] Enter real details on `/admin/repairers` (start from an empty list),
       categories/areas filled in so recommendations score properly
 - [ ] Each bench repairer receives one test brief link and taps through
       Accept / Quote once, so the auto-status flow is proven with them
