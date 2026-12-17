@@ -47,7 +47,7 @@
       {% set step_text = 'Repaired by ' ~ rep_name ~ ' and confirmed. Nothing more to do.' %}
     {% elif booked_ref and booked_ref.review_at %}
       {% set step_title = 'Review the finished job' %}
-      {% set step_text = rep_name ~ ' has asked you to check the work. See the repairer section below, then complete the job.' %}
+      {% set step_text = rep_name ~ ' has asked you to check the work. Read their note in the repairer section below, then close out the job.' %}
     {% elif booked_ref and booked_ref.repairer_done_at %}
       {% set step_title = 'Waiting for the owner to confirm' %}
       {% set step_text = rep_name ~ ' has marked the repair done. The owner needs to confirm it on their page.' %}
@@ -65,7 +65,7 @@
       {% set step_text = 'Assessment published. Copy the message below — nothing sends automatically.' %}
     {% elif quoted_ref %}
       {% set step_title = 'Owner deciding on a quote' %}
-      {% set step_text = (quoted_ref.repairer_business or quoted_ref.repairer_name) ~ ' has quoted. Once the owner accepts, mark it booked below.' %}
+      {% set step_text = (quoted_ref.repairer_business or quoted_ref.repairer_name) ~ ' has quoted. Waiting for the owner to accept it on their page.' %}
     {% elif accepted_ref %}
       {% set step_title = 'Waiting for a quote' %}
       {% set step_text = (accepted_ref.repairer_business or accepted_ref.repairer_name) ~ ' can take the job and will send a quote.' %}
@@ -195,7 +195,6 @@
               <div class="appt-row-actions">
                 <a class="btn quiet small" href="{{ url_for('appointment_ics', appointment_id=a.id) }}">Add to Calendar</a>
                 {% if a.status == 'scheduled' %}
-                <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="appt-done"><input type="hidden" name="appointment_id" value="{{ a.id }}"><button class="btn quiet small" type="submit">Mark Done</button></form>
                 <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="appt-cancel"><input type="hidden" name="appointment_id" value="{{ a.id }}"><button class="btn quiet small" type="submit">Cancel</button></form>
                 {% endif %}
               </div>

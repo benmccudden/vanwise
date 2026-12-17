@@ -66,24 +66,18 @@
               </span>
             </div>
             <p class="muted ref-meta">Sent {{ pretty(ref.sent_at) }}{% if ref.outcome %} &middot; {{ ref.outcome }}{% endif %}{% if ref.texted %} &middot; Texted &#10003;{% endif %}</p>
-            {% if ref.status in ('sent', 'accepted', 'quoted') %}
-            <form method="post" style="margin-top:8px">
-              <input type="hidden" name="csrf" value="{{ csrf }}">
-              <input type="hidden" name="action" value="ref-booked">
-              <input type="hidden" name="referral_id" value="{{ ref.id }}">
-              <button class="btn quiet small" type="submit">Mark Booked</button>
-            </form>
-            {% endif %}
             {% if ref.status == 'booked' and (ref.repairer_done_at or ref.owner_done_at or ref.review_at) %}
             <p class="muted ref-meta" style="margin-top:8px">
               Repairer done: {{ 'Yes' if ref.repairer_done_at else 'Not yet' }} &middot; Owner done: {{ 'Yes' if ref.owner_done_at else 'Not yet' }}
               {% if ref.review_at %}<br><b>Review requested</b> by {{ ref.review_by }}: {{ ref.review_note }}{% endif %}
             </p>
+            {% endif %}
+            {% if ref.status == 'booked' and ref.review_at %}
             <form method="post" style="margin-top:8px">
               <input type="hidden" name="csrf" value="{{ csrf }}">
               <input type="hidden" name="action" value="ref-manual-complete">
               <input type="hidden" name="referral_id" value="{{ ref.id }}">
-              <button class="btn quiet small" type="submit">Complete Job Manually</button>
+              <button class="btn quiet small" type="submit">Close Out Job</button>
             </form>
             {% endif %}
           </div>
