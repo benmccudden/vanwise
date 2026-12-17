@@ -8,7 +8,7 @@
               <span class="pill {{ 'ready' if ref.status in ('accepted', 'booked', 'done') else 'building' if ref.status in ('quoted', 'countered') else '' }}">{{ 'not chosen' if ref.lost else ref.status }}</span>
             </span>
             {% if ref.owner_first %}<span class="brief-owner">{{ ref.owner_first }}</span>{% endif %}
-            <span class="brief-meta">{% if aggregate %}{{ ref.repairer_business or ref.repairer_name }} &middot; {% endif %}{{ ref.category }}{% if ref.suburb %} &middot; {{ ref.suburb }}{% endif %}</span>
+            <span class="brief-meta">{% if aggregate %}{{ ref.repairer_business or ref.repairer_name }} &middot; {% endif %}{{ ref.category }}{% if ref.suburb %} &middot; {{ ref.suburb|with_state }}{% endif %}</span>
             {% if ref.fix %}<span class="brief-line"><span class="brief-label">Likely fix</span>{{ ref.fix }}</span>{% endif %}
           </a>
           <div class="job-card-row">

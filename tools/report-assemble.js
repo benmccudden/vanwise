@@ -511,6 +511,13 @@
     return null;
   }
 
+  // A place always carries its state; VanPulse works in Queensland.
+  function withState(v) {
+    var t = text(v);
+    if (!t) return "";
+    return /\b(QLD|NSW|VIC|TAS|SA|WA|ACT|NT)\.?$/i.test(t) ? t.replace(/\.\s*$/, "") : t + " QLD";
+  }
+
   function text(v) {
     return typeof v === "string" ? v.trim() : "";
   }
@@ -629,7 +636,7 @@
     }
     lines.push(
       "Photos and video available. Located " +
-      (text(state.located) || "to confirm") + ", " +
+      (withState(state.located) || "to confirm") + ", " +
       (text(state.moving) || "stationary") + "."
     );
     lines.push("Please quote supply and fit as one fitted price.");
@@ -875,7 +882,7 @@
     repairerBrief.push({ kind: "kv", label: "Suspected:",
       value: sentence(text(state.suspected) || primaryCause) || "to confirm" });
     repairerBrief.push({ kind: "kv", label: "Where:",
-      value: (text(state.located) || "to confirm") +
+      value: (withState(state.located) || "to confirm") +
         (text(state.moving) ? " \u00b7 " + text(state.moving) : "") });
     repairerBrief.push({ kind: "kv", cls: safety && safety.id === "stop" ? "alert" : "",
       label: "Safety:", value: safety ? safety.short : "not set" });

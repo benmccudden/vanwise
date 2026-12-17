@@ -12,7 +12,7 @@
     <p style="margin:0 0 14px"><a href="{{ url_for('messages_inbox') }}">&larr; All Messages</a></p>
 
     <div class="card" id="messages">
-      <p class="muted" style="margin-top:0">{{ conversation.category }}{% if conversation.suburb %} &middot; {{ conversation.suburb }}{% endif %} &middot; Job {{ conversation.id }}</p>
+      <p class="muted" style="margin-top:0">{{ conversation.category }}{% if conversation.suburb %} &middot; {{ conversation.suburb|with_state }}{% endif %} &middot; Job {{ conversation.id }}</p>
       {% if thread %}
       <ul class="comm-list">
         {% for m in thread %}
@@ -45,7 +45,7 @@
             <h2 style="font-size:1.15em;margin:0">{% set c_owner = (c.job.name.split()[0] if actor[0] == 'repairer' and c.job.name else c.job.name or '') %}{% if c_owner %}{{ c_owner }} &mdash; {% endif %}{{ c.job.van or c.job.category or 'Van' }}</h2>
             {% if c.unread %}<span class="pill building">{{ c.unread }} new</span>{% endif %}
           </div>
-          <p class="muted" style="margin:6px 0 0">{{ c.job.category }}{% if c.job.suburb %} &middot; {{ c.job.suburb }}{% endif %} &middot; Started {{ pretty(c.job.created_at) }}</p>
+          <p class="muted" style="margin:6px 0 0">{{ c.job.category }}{% if c.job.suburb %} &middot; {{ c.job.suburb|with_state }}{% endif %} &middot; Started {{ pretty(c.job.created_at) }}</p>
           {% if c.last %}
           <p style="margin:8px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>{{ c.last.label }}:</b> {{ c.last.body }}</p>
           <p class="muted" style="margin:2px 0 0;font-size:.88em">{{ c.last.when }}</p>

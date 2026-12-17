@@ -156,6 +156,20 @@ CLERK_JWT_KEY = os.environ.get("CLERK_JWT_KEY", "").strip()
 ACCOUNT_SWITCH = os.environ.get("ACCOUNT_SWITCH", "").strip().lower() in ("1", "true", "yes")
 
 
+STATE_RE = re.compile(r"\b(QLD|NSW|VIC|TAS|SA|WA|ACT|NT)\.?$", re.I)
+
+
+def _with_state(place):
+    """A suburb or area with its state abbreviation (QLD unless one is given)."""
+    t = re.sub(r"[\s.]+$", "", (place or "").strip())
+    if not t:
+        return ""
+    return t if STATE_RE.search(t) else t + " QLD"
+
+
+app.jinja_env.filters["with_state"] = _with_state
+
+
 CONCIERGE_FULL_NAME = os.environ.get("CONCIERGE_FULL_NAME", "Ben McCudden").strip() or "Ben McCudden"
 
 
@@ -171,7 +185,7 @@ def _switch_accounts():
         on_reps = {r["repairer_id"] for r in db.referrals(con, job["id"])}
         on_owner = (job["email"] or "").lower()
     reps = [{"value": "repairer:" + r["id"], "name": r["business"] or r["name"],
-             "sub": r["name"] if r["business"] else (r["area"] or ""),
+             "sub": r["name"] if r["business"] else _with_state(r["area"]),
              "here": r["id"] in on_reps, "on": session.get("repairer_id") == r["id"]}
             for r in db.repairers(con, active_only=True)]
     seen, owners = set(), []
@@ -1251,8 +1265,7 @@ def _progress_facts(job, refs, audience, ref, biz):
     """Key details under the progress tracker: who, price, visit, payments."""
     facts = []
     if audience == "repairer":
-        facts.append(("Owner", (_first_name(job.get("name") or "") or "Owner")
-                      + (" · " + job["suburb"] if job.get("suburb") else "")))
+        pass  # the owner and place are in the job header card
     elif ref:
         facts.append(("Your repairer" if audience == "owner" else "Repairer", biz(ref)))
     elif refs and audience != "owner":
@@ -2088,7 +2101,7 @@ def admin_job(job_id):
     brief_link = brief_url(job)
     brief_message = (
         "Hi, Ben at VanPulse here. A remote assessment for a "
-        + (job["van"] or "caravan") + ((" in " + job["suburb"]) if job["suburb"] else "")
+        + (job["van"] or "caravan") + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "")
         + " (" + job["id"] + ").\n\n"
         "Repair brief: " + brief_link + "\n\n"
         "The owner is expecting a quote for this work. Likely part and fitted price band are in the brief "
@@ -2125,12 +2138,7 @@ def admin_job(job_id):
                       "looking through them now and I'll have your assessment ready "
                       "for you soon. No need to do anything else just now; I'll be in "
                       "touch.\n\nBen")
-    suburb_text = (job["suburb"] or "").strip()
-    if suburb_text and not re.search(r"\b(QLD|NSW|VIC|TAS|SA|WA|ACT|NT)\.?$",
-                                     suburb_text, re.I):
-        location_label = suburb_text + " QLD"
-    else:
-        location_label = re.sub(r"\.\s*$", "", suburb_text)
+    location_label = _with_state(job["suburb"])
     comms_rows = db.comms(con, job_id)
     _rep_names = {x["id"]: (x["business"] or x["name"]) for x in db.repairers(con)}
     activity = _activity_items(comms_rows, _rep_names, job["name"] or "Owner")
@@ -2178,7 +2186,7 @@ def admin_job(job_id):
             covered = True
         if covered:
             score += 30
-            reasons.append("Covers " + (job["suburb"] or ""))
+            reasons.append("Covers " + _with_state(job["suburb"]))
         if _fx == "mobile" and "mobile" in (area + " " + cats):
             score += 10
             reasons.append("Mobile service")
@@ -2210,7 +2218,7 @@ def admin_job(job_id):
                     + ", Ben from VanPulse here — just following up on the repair brief "
                     "I sent on " + pretty(d["sent_at"]) + " for a "
                     + (job["van"] or "caravan")
-                    + ((" in " + job["suburb"]) if job["suburb"] else "")
+                    + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "")
                     + " (" + job["id"] + ").\n\n"
                     "Repair brief: " + brief_link + "\n\n"
                     "Did you get a chance to look at it? Happy to resend photos or "
@@ -2517,7 +2525,7 @@ def dashboard():
                         + ", Ben from VanPulse here — just following up on the repair "
                         "brief I sent on " + pretty(d["sent_at"]) + " for a "
                         + (job["van"] or "caravan")
-                        + ((" in " + job["suburb"]) if job["suburb"] else "")
+                        + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "")
                         + " (" + job["id"] + ").\n\n"
                         "Repair brief: " + brief_url(job) + "\n\n"
                         "Did you get a chance to look at it? Happy to resend photos "
@@ -2683,7 +2691,7 @@ def _fee_statement(business, summary):
     lines = [f"VanPulse referral fees for {business or 'your business'}:"]
     for d in due:
         when = (d.get("booked_at") or "")[:10]
-        place = (" · " + d["suburb"]) if d.get("suburb") else ""
+        place = (" · " + _with_state(d["suburb"])) if d.get("suburb") else ""
         lines.append(f"- {when} · {d.get('van') or d.get('job_id')}{place} — $30")
     lines.append(f"Total due: ${len(due) * 30}")
     lines.append("Please pay within 7 days. New briefs pause while fees are "
@@ -4540,7 +4548,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
                 when = (f" ({escape(tip['time_label'])})" if tip["time_label"] else "")
                 area_tip_html = (
                     f'<p class="brief-area-tip">You are already booked in '
-                    f'{escape(tip["suburb"])} on <b>{escape(tip["date_label"])}</b>{when}. '
+                    f'{escape(_with_state(tip["suburb"]))} on <b>{escape(tip["date_label"])}</b>{when}. '
                     f'<button type="button" class="brief-area-use" '
                     f'data-area-date="{escape(tip["date"])}" '
                     f'data-area-time="{escape(tip["suggest_time"])}">'

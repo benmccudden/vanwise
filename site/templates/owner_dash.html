@@ -96,7 +96,7 @@
             {% else %}with Ben{% endif %}
           </span>
         </span>
-        <span class="muted ref-meta">{{ job.category }}{% if job.suburb %} &middot; {{ job.suburb }}{% endif %} &middot; Started {{ pretty(job.created_at) }}</span>
+        <span class="muted ref-meta">{{ job.category }}{% if job.suburb %} &middot; {{ job.suburb|with_state }}{% endif %} &middot; Started {{ pretty(job.created_at) }}</span>
       </a>
       {% endmacro %}
       {% for job in active_jobs %}{{ owner_row(job) }}{% endfor %}

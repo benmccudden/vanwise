@@ -22,7 +22,7 @@
       {% if ref.status == 'countered' %}
         {% set _ = tasks.append({'p': 1, 'title': 'Answer a counter-offer', 'text': 'The owner offered ' ~ (ref.quote.counter_amount_label or 'a different price') ~ ' for ' ~ who ~ '.', 'href': link, 'btn': 'Respond', 'main': True}) %}
       {% elif ref.status == 'sent' %}
-        {% set _ = tasks.append({'p': 2, 'title': 'Reply to a new brief', 'text': who ~ (' in ' ~ ref.suburb if ref.suburb else '') ~ '. Quote for it, or pass.', 'href': link, 'btn': 'Reply', 'main': True}) %}
+        {% set _ = tasks.append({'p': 2, 'title': 'Reply to a new brief', 'text': who ~ (' in ' ~ (ref.suburb|with_state) if ref.suburb else '') ~ '. Quote for it, or pass.', 'href': link, 'btn': 'Reply', 'main': True}) %}
       {% elif ref.status == 'accepted' %}
         {% set _ = tasks.append({'p': 3, 'title': 'Send your quote', 'text': 'You said you can take ' ~ who ~ '. The owner is waiting on a price.', 'href': link, 'btn': 'Quote', 'main': True}) %}
       {% elif ref.status == 'booked' and not ref.repairer_done_at and visit_due(ref) %}

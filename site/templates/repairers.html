@@ -31,7 +31,7 @@
         </div>
         <dl class="job-rows" style="margin-top:8px">
           <div class="job-rowline"><dt>Contact</dt><dd>{{ r.name }}{% if r.phone %} &middot; {{ r.phone }}{% endif %}{% if r.email %} &middot; <a href="mailto:{{ r.email }}">{{ r.email }}</a>{% endif %}</dd></div>
-          {% if r.area %}<div class="job-rowline"><dt>Area</dt><dd>{{ r.area }}</dd></div>{% endif %}
+          {% if r.area %}<div class="job-rowline"><dt>Area</dt><dd>{{ r.area|with_state }}</dd></div>{% endif %}
           {% if r.categories %}<div class="job-rowline"><dt>Categories</dt><dd>{{ r.categories }}</dd></div>{% endif %}
           {% if r.service_type %}<div class="job-rowline"><dt>Service Type</dt><dd>{{ service_labels[r.service_type] }}</dd></div>{% endif %}
           {% if r.payments %}<div class="job-rowline"><dt>Payments</dt><dd>{{ r.payments }}</dd></div>{% endif %}
@@ -155,7 +155,7 @@
           <div class="job-rowline"><dt>Email</dt><dd><a href="mailto:{{ r.email }}">{{ r.email }}</a></dd></div>
           {% endif %}
           {% if r.area %}
-          <div class="job-rowline"><dt>Area</dt><dd>{{ r.area }}</dd></div>
+          <div class="job-rowline"><dt>Area</dt><dd>{{ r.area|with_state }}</dd></div>
           {% endif %}
           {% if r.categories %}
           <div class="job-rowline"><dt>Categories</dt><dd>{{ r.categories }}</dd></div>
@@ -186,7 +186,7 @@
           <summary>Fee Statement</summary>
           <textarea readonly rows="8" style="width:100%;box-sizing:border-box;margin-top:8px" onclick="this.select()">{{ r.fee_statement }}</textarea>
           {% for f in r.fee_unbilled + r.fee_billed_unpaid %}
-          <div class="muted ref-meta" style="margin:8px 0 0">{{ (f.booked_at or '')[:10] }} &middot; {{ f.van or f.job_id }}{% if f.suburb %} &middot; {{ f.suburb }}{% endif %} &middot; $30
+          <div class="muted ref-meta" style="margin:8px 0 0">{{ (f.booked_at or '')[:10] }} &middot; {{ f.van or f.job_id }}{% if f.suburb %} &middot; {{ f.suburb|with_state }}{% endif %} &middot; $30
             <form method="post" style="display:inline">
               <input type="hidden" name="csrf" value="{{ csrf }}">
               <input type="hidden" name="action" value="fee-waive">

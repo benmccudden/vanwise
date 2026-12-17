@@ -50,7 +50,7 @@
         </span>
         <span class="meta">
           {{ job.name or 'No name' }}
-          {% if job.suburb %} &middot; {{ job.suburb }}{% endif %}
+          {% if job.suburb %} &middot; {{ job.suburb|with_state }}{% endif %}
           &middot; {{ pretty(job.created_at) }}
           &middot; {{ job.files }} file{{ '' if job.files == 1 else 's' }}
         </span>
