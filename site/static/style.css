@@ -1598,5 +1598,17 @@ a.owner-job-row { display: block; color: inherit; }
 .quote-split { list-style: none; margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid #dde2e6; font-size: .8em; color: var(--muted); }
 .quote-split li { display: flex; justify-content: space-between; gap: 8px; line-height: 1.4; }
 .quote-split i { font-style: normal; color: var(--ink, #1d2a33); white-space: nowrap; }
-.quote-box-figs { align-items: start; }
+.quote-box-figs { align-items: stretch; }
 .quote-split span { text-transform: none; letter-spacing: 0; }
+/* Job pages: cards sorted by what needs doing first (inline order) */
+.cta-sorted { display: flex; flex-direction: column; gap: 14px; }
+.cta-sorted > * { order: 50; margin-top: 0 !important; margin-bottom: 0 !important; }
+.cta-sorted > .flash { order: -3; }
+.cta-sorted > .job-head2 { order: -2; }
+.cta-sorted > .job-progress-card, .cta-sorted > [aria-label="Job progress"] { order: -1; }
+.job-assessment .job-actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.job-assessment .job-actions-grid form { margin: 0; }
+.job-assessment .job-actions-grid .btn { width: 100%; }
+#finish-job .job-completion form { margin: 0; }
+#finish-job .job-completion .brief-btn { width: 100%; }
+#finish-job .job-completion form:last-of-type .brief-btn { background: var(--accent) !important; color: #fff !important; border-color: var(--accent) !important; }

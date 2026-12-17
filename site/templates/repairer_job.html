@@ -3,7 +3,7 @@
 {% block bodyclass %}admin-page{% endblock %}
 {% block content %}
 <section class="section-tight">
-  <div class="wrap-wide job-page-wrap">
+  <div class="wrap-wide job-page-wrap cta-sorted">
 
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}
@@ -27,7 +27,7 @@
     {% if prog %}{% include "_job_progress.html" %}{% endif %}
 
     {% if where and where.mode == 'mobile' and not (ref and ref.status == 'done') %}
-    <section class="card where-card" id="van-location" aria-label="Where the van is">
+    <section class="card where-card" id="van-location" aria-label="Where the van is" style="order:5">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Where the van is</h2>
       {% if where.set %}
       <p class="where-line">{% for l in where.lines %}{{ l }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
@@ -38,7 +38,7 @@
       {% endif %}
     </section>
     {% elif where and where.mode == 'workshop' and not where.address %}
-    <section class="card where-card" aria-label="Workshop address">
+    <section class="card where-card" aria-label="Workshop address" style="order:3">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Your workshop address</h2>
       <p class="muted" style="margin:0 0 10px">The owner is dropping the van at your workshop, but your profile has no workshop address yet.</p>
       <a class="btn quiet" href="{{ url_for('repairer_profile') }}#workshop-field">Add it to your profile</a>
@@ -46,26 +46,26 @@
     {% endif %}
 
     {% set finished = ref and ref.status == 'done' %}
-    {% if not finished %}
-    <section class="card job-next job-actions" aria-label="Actions">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 11-12h-7l1-8z"/></svg>Actions</h2>
-      <a class="btn wide job-primary" href="{{ url_for('brief_page', token=token) }}">Open Repair Brief</a>
-      <div class="job-actions-grid">
-        {% if not (ref and ref.status in ('booked', 'done', 'declined')) %}<a class="btn quiet" href="#brief-actions">Quote or reply</a>{% endif %}
-        <a class="btn quiet" href="#brief-messages">Messages</a>
-      </div>
+    {% if ref and ref.status == 'booked' %}
+    <section class="card job-actions" id="finish-job" aria-label="Finish the job" style="order:1" hidden>
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Finish the job</h2>
     </section>
     {% endif %}
 
+    <section class="card" aria-label="Repair brief" style="order:10">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>Repair brief</h2>
+      <p style="margin:0 0 12px">The fault, the likely fix and the photos for this job.</p>
+      <a class="btn quiet" href="{{ url_for('brief_page', token=token) }}">Open repair brief</a>
+    </section>
+
 
     {% if finished %}
-    <section class="card repairer-actions-wrap job-finished" aria-label="Messages">
+    <section class="card repairer-actions-wrap job-finished" aria-label="Messages" style="order:20">
       <h2 class="icon-h">Messages</h2>
       {{ actions_html }}
-      <p style="margin:14px 0 0"><a class="btn quiet small" href="{{ url_for('brief_page', token=token) }}">Open Repair Brief</a></p>
     </section>
     {% else %}
-    <section class="card repairer-actions-wrap" aria-label="Quote and messages">
+    <section class="card repairer-actions-wrap" aria-label="Quote and messages" style="order:{{ 1 if not ref or ref.status in ('sent', 'countered') else 20 }}">
       {{ actions_html }}
     </section>
     {% endif %}

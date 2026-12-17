@@ -183,14 +183,15 @@
         var qn = document.getElementById("brief-quoted-note");
         if (qn) qn.style.display = "none";
         /* Booked: the status is in the progress card, so drop the repeat and
-           move Mark done / Request review up into the page's Actions card. */
+           move Mark done / Request review into the page's Finish the job card. */
         var bh = ba && ba.querySelector("h2");
         bookedNote.style.display = "none";
         var comp = document.getElementById("brief-completion");
         var acts = document.querySelector(".job-actions");
         if (comp && acts && comp.textContent.trim()) {
           comp.classList.add("job-completion");
-          acts.insertBefore(comp, acts.querySelector("h2").nextSibling);
+          acts.appendChild(comp);
+          acts.hidden = false;
         }
         if (bh) bh.textContent = "Messages";
       } else if (bookedNote) {

@@ -4,7 +4,7 @@
 
 {% block content %}
 <section class="section-tight">
-  <div class="wrap-wide job-page-wrap">
+  <div class="wrap-wide job-page-wrap cta-sorted">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}
         <div class="flash {{ category }}">{{ message }}</div>
@@ -31,36 +31,30 @@
     {% include "_job_progress.html" %}
 
 
-    {% if not finished %}
-    <section class="card job-next job-actions" aria-label="Actions">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 11-12h-7l1-8z"/></svg>Actions</h2>
-      {% if unpaid %}
-        {% if payment_url %}
-        <a class="btn wide job-primary" id="payment" href="{{ payment_url }}{% if '?' in payment_url %}&amp;{% else %}?{% endif %}client_reference_id={{ job.id }}">Pay ${{ price }} by card</a>
-        <p class="muted" style="margin:8px 0 0">Your photos are saved. Just paid? It can take a minute to show here.</p>
-        {% else %}
-        <p class="muted" id="payment" style="margin:8px 0 0">Payment needed: ${{ price }}. Concierge will ring you to take payment.</p>
-        {% endif %}
-      {% elif booked_ref and booked_ref.status == 'booked' and booked_ref.repairer_done_at and not booked_ref.owner_done_at %}
-        <a class="btn wide job-primary" href="#quote">Confirm the repair</a>
-      {% elif not booked_ref and quotes %}
-        <a class="btn wide job-primary" href="#quote">Review your quote</a>
-      {% elif job.report_ready %}
-        <a class="btn wide job-primary" href="{{ url_for('status_report', token=job.token) }}">Open Your Pulse Check</a>
+    {% if unpaid %}
+    <section class="card" id="payment" aria-label="Payment" style="order:1">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Payment</h2>
+      {% if payment_url %}
+      <p style="margin:0 0 12px">Your photos are saved. Pay ${{ price }} and Ben starts on your Pulse Check.</p>
+      <a class="btn wide" href="{{ payment_url }}{% if '?' in payment_url %}&amp;{% else %}?{% endif %}client_reference_id={{ job.id }}">Pay ${{ price }} by card</a>
+      <p class="muted" style="margin:8px 0 0">Just paid? It can take a minute to show here.</p>
+      {% else %}
+      <p class="muted" style="margin:0">Payment needed: ${{ price }}. Concierge will ring you to take payment.</p>
       {% endif %}
-      <div class="job-actions-grid">
-        {% if job.report_ready and (unpaid or booked_ref or quotes) %}<a class="btn quiet" href="{{ url_for('status_report', token=job.token) }}">Pulse Check</a>{% endif %}
-        <a class="btn quiet" href="#messages">Messages</a>
-        {% if not booked_ref %}<a class="btn quiet" href="#add-photos">Add photos</a>{% endif %}
-        {% set next_appt = appointments|selectattr('status', 'equalto', 'scheduled')|first %}
-        {% if next_appt %}<a class="btn quiet" href="{{ url_for('appointment_ics', appointment_id=next_appt.id, t=job.token) }}">Add to calendar</a>{% endif %}
-      </div>
+    </section>
+    {% endif %}
+
+    {% if job.report_ready %}
+    <section class="card" aria-label="Your Pulse Check" style="order:{{ 3 if not (booked_ref or quotes) else 30 }}">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>Your Pulse Check</h2>
+      <p style="margin:0 0 12px">{{ 'What Ben found, whether it is safe, and what the fix should cost.' if not (booked_ref or quotes) else 'Ben\'s answer on what is wrong and what the fix should cost.' }}</p>
+      <a class="btn {{ 'wide' if not (booked_ref or quotes) else 'quiet' }}" href="{{ url_for('status_report', token=job.token) }}">Open Your Pulse Check</a>
     </section>
     {% endif %}
 
     {% if where and not finished %}
     {% if where.mode == 'workshop' %}
-    <section class="card where-card" id="van-location" aria-label="Workshop">
+    <section class="card where-card" id="van-location" aria-label="Workshop" style="order:15">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Where to take your van</h2>
       {% if where.address %}
       <p class="where-line"><b>{{ where.biz }}</b><br>{{ where.address }}</p>
@@ -70,7 +64,7 @@
       {% endif %}
     </section>
     {% elif where.mode == 'mobile' %}
-    <section class="card where-card" id="van-location" aria-label="Where your van is">
+    <section class="card where-card" id="van-location" aria-label="Where your van is" style="order:{{ 2 if where.editable and not where.set else 25 }}">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Where's your van?</h2>
       {% if where.set %}
       <p class="where-line">{% for l in where.lines %}{{ l }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
@@ -134,7 +128,7 @@
     {% endif %}
     {% endif %}
 
-    <div class="card">
+    <div class="card" style="order:40">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>What You Sent</h2>
       {% if job.story %}
       <p style="white-space:pre-wrap">{{ job.story }}</p>
@@ -149,7 +143,8 @@
     </div>
 
     {% if booked_ref and not finished %}
-    <div class="card" id="quote">
+    {% set owner_turn = (booked_ref.status == 'booked' and booked_ref.repairer_done_at and not booked_ref.owner_done_at) or (booked_ref.status == 'done' and not booked_ref.paid_at) %}
+    <div class="card" id="quote" style="order:{{ 1 if owner_turn else 10 }}">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Booked</h2>
       <p style="margin:0">You have booked <b>{{ booked_ref.business }}</b>{% if booked_ref.amount_label %} for <b>{{ booked_ref.amount_label }}</b>{% endif %}.{% if not appointments %} Date to be arranged. Concierge will confirm the time shortly.{% endif %}</p>
       {% if booked_ref.status == 'booked' %}
@@ -176,10 +171,12 @@
         <p style="margin:10px 0 0">{{ booked_ref.business }} has marked this job done. Please confirm the repair is finished.</p>
         <form method="post" action="{{ url_for('status_complete', token=job.token) }}" class="confirm-booking-form">
           <input type="hidden" name="csrf" value="{{ csrf }}">
-          <button class="btn quiet" type="submit">Confirm Repair Done</button>
+          <button class="btn wide" type="submit">Confirm repair done</button>
         </form>
         {% else %}
         <p class="muted" style="margin:10px 0 0">Booked in. The repairer will mark it done once the work is finished, then you can confirm.</p>
+        {% set next_appt = appointments|selectattr('status', 'equalto', 'scheduled')|first %}
+        {% if next_appt %}<a class="btn quiet" style="margin-top:12px" href="{{ url_for('appointment_ics', appointment_id=next_appt.id, t=job.token) }}">Add to calendar</a>{% endif %}
         {% endif %}
       {% elif booked_ref.status == 'done' %}
         {% if booked_ref.paid_at %}
@@ -194,7 +191,7 @@
       {% endif %}
     </div>
     {% elif quotes %}
-    <div class="card" id="quote">
+    <div class="card" id="quote" style="order:{{ 1 if quotes|selectattr('status', 'equalto', 'quoted')|list else 10 }}">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Quote Received</h2>
       {% for q in quotes %}
       <div class="quote-box">
@@ -250,7 +247,7 @@
     {% endif %}
 
 
-    <div class="card" id="messages">
+    <div class="card" id="messages" style="order:35">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Messages</h2>
       {% if messages %}
       <ul class="comm-list">
@@ -274,7 +271,7 @@
     </div>
 
     {% if not booked_ref %}
-    <div class="card" id="add-photos">
+    <div class="card" id="add-photos" style="order:45">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Add More Photos</h2>
       <p class="muted" style="font-size:.93em">
         If I ask for another photo, or you remember something else, add it here. It
