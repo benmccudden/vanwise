@@ -194,6 +194,9 @@ def site_identity():
 
 # ---------------------------------------------------------------- helpers
 
+# Day without a leading zero: "%-d" is Linux/macOS only, Windows needs "%#d".
+DAY_FMT = "%#d %b" if os.name == "nt" else "%-d %b"
+
 def money(cents):
     return "$%d" % (cents // 100)
 
@@ -210,7 +213,7 @@ def pretty(stamp):
         when = datetime.datetime.fromisoformat(stamp)
     except ValueError:
         return stamp
-    return when.strftime("%-d %b %H:%M")
+    return when.strftime(DAY_FMT + " %H:%M")
 
 
 def _fmt_mins(mins):
@@ -2815,7 +2818,7 @@ def _quote_view(ref):
             q_time, q_end, q_dur = _mins_to_hhmm(win[0]), _mins_to_hhmm(win[1]), win[2]
     time_label = _window_label(q_time, q_end)
     try:
-        date_label = datetime.date.fromisoformat(appt_date).strftime("%a %-d %b") if appt_date else ""
+        date_label = datetime.date.fromisoformat(appt_date).strftime("%a " + DAY_FMT) if appt_date else ""
     except ValueError:
         date_label = ""
     business = ref.get("repairer_business") or ref.get("repairer_name") or ""
@@ -2832,7 +2835,7 @@ def _quote_view(ref):
         if win:
             c_time, c_end, c_dur = _mins_to_hhmm(win[0]), _mins_to_hhmm(win[1]), win[2]
     try:
-        counter_label = datetime.date.fromisoformat(counter_date).strftime("%a %-d %b") if counter_date else ""
+        counter_label = datetime.date.fromisoformat(counter_date).strftime("%a " + DAY_FMT) if counter_date else ""
     except ValueError:
         counter_label = ""
     return {"id": ref["id"], "repairer_id": ref["repairer_id"],
@@ -3192,7 +3195,7 @@ def _repairer_area_tip(job, repairer_id):
     if win and win[1] <= 18 * 60:
         suggest = _mins_to_hhmm(win[0])
     try:
-        date_label = datetime.date.fromisoformat(first_date).strftime("%a %-d %b")
+        date_label = datetime.date.fromisoformat(first_date).strftime("%a " + DAY_FMT)
     except ValueError:
         return None
     return {"date": first_date, "date_label": date_label,
@@ -3204,7 +3207,7 @@ def _repairer_area_tip(job, repairer_id):
 def _appt_view(row):
     d = dict(row)
     try:
-        d["date_label"] = datetime.date.fromisoformat(d["appt_date"]).strftime("%a %-d %b")
+        d["date_label"] = datetime.date.fromisoformat(d["appt_date"]).strftime("%a " + DAY_FMT)
     except ValueError:
         d["date_label"] = d.get("appt_date") or ""
     start_time = d.get("start_time") or ""
@@ -3700,7 +3703,7 @@ def render_report_page(job, readonly=False, only=None, brief_token=""):
     fault_trim = sentences[0][:180] if sentences else ""
     intake = json.loads(job["intake_json"] or "{}")
     cat = (job["category"] or "").lower()
-    today = datetime.datetime.now().strftime("%-d %b")
+    today = datetime.datetime.now().strftime(DAY_FMT)
     defaults = {
         "branch": BRANCH.get(cat, "other"),
         "ref": job["id"],
