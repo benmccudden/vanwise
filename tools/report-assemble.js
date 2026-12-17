@@ -425,6 +425,37 @@
     };
   }
 
+  // Dollar figures in a band string, e.g. "$300\u2013$450" -> [300, 450].
+  function bandNumbers(v) {
+    var nums = [], m, re = /\$?(\d[\d,]*)/g;
+    while ((m = re.exec(v || ""))) nums.push(parseFloat(m[1].replace(/,/g, "")));
+    return nums.length ? [Math.min.apply(null, nums), Math.max.apply(null, nums)] : null;
+  }
+
+  // The fitted price shown on the report and brief. Labour hours x the
+  // repairer rate (+ part) wins whenever it can be worked out; a typed
+  // price is only used when Ben explicitly overrode it (bandManual), or
+  // when there is nothing to calculate from.
+  function fittedBand(state) {
+    var auto = autoBand(state);
+    var typed = moneyBand(text(state.bandExact) || text(state.band));
+    if (auto && state.bandManual !== true) return auto.text;
+    return typed || (auto ? auto.text : "");
+  }
+
+  // A typed price that doesn't overlap labour x rate is almost always a slip.
+  function bandMismatch(state) {
+    var auto = autoBand(state);
+    if (!auto || state.bandManual !== true) return "";
+    var typed = bandNumbers(text(state.bandExact) || text(state.band));
+    if (!typed) return "";
+    if (typed[1] < auto.low || typed[0] > auto.high) {
+      return "Typed price " + moneyBand(text(state.bandExact) || text(state.band)) +
+        " doesn't match labour \u00d7 rate (" + auto.text + ").";
+    }
+    return "";
+  }
+
   var BANDS = [
     "under $200", "$200\u2013$400", "$400\u2013$700", "$700\u2013$1,000",
     "$1,000\u2013$1,500", "over $1,500", "quote only"
@@ -710,9 +741,7 @@
       text: "Labour: " + (text(state.labour) || "not set") +
         (text(state.labourNote) ? ", " + sentence(state.labourNote) : "")
     });
-    var auto = autoBand(state);
-    var band = moneyBand(text(state.bandExact) || text(state.band));
-    if (!band && auto) band = auto.text;
+    var band = fittedBand(state);
     s6.push({
       kind: "band",
       text: band ? band : "not set",
@@ -979,6 +1008,7 @@
     if (!text(state.band) && !text(state.bandExact) && !autoBand(state)) {
       w.push("Section 6 has no price band.");
     }
+    if (bandMismatch(state)) w.push(bandMismatch(state));
     if (!find(DIY, state.diy) && !text(state.diyOther)) w.push("Section 7 has no verdict.");
     if (state.diy === "owner" && state.safety === "stop") {
       w.push("Owner DIY next to a stop verdict: one of those is wrong.");
@@ -1034,6 +1064,8 @@
     CHANGES: CHANGES,
     PARTS: PARTS,
     LABOUR: LABOUR,
+    fittedBand: fittedBand,
+    bandMismatch: bandMismatch,
     BANDS: BANDS,
     RATES: RATES,
     LABOUR_HOURS: LABOUR_HOURS,

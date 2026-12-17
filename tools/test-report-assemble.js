@@ -36,7 +36,7 @@ const FRIDGE = {
   part: "dometic12",
   labour: "1\u20131.5 hours",
   band: "$200\u2013$400",
-  bandExact: "$250\u2013$450",
+  bandExact: "$250\u2013$450", bandManual: true,
   higherIf:
     "the feed has to be re-run from the tow plug, which is a couple of hours of labour",
   diy: "licensed",
@@ -79,7 +79,7 @@ const TOW = {
   labour: "0.5\u20131 hour",
   labourNote: "including a voltage-drop test after",
   band: "under $200",
-  bandExact: "$120\u2013$180",
+  bandExact: "$120\u2013$180", bandManual: true,
   higherIf:
     "the cable has also rubbed through behind the plug, which is another hour and a " +
     "new run",
@@ -338,6 +338,15 @@ check(
     R.autoBand({ part: "none", labour: "1\u20131.5 hours" }).text === "$100\u2013$225");
   check("assemble falls back to auto band",
     /PRICE BAND: \$75/.test(render(Object.assign({}, TOW, { bandExact: "", band: "" })).text));
+  const gas = { part: "none", labour: "1–1.5 hours", fixerType: "licensed",
+                bandExact: "$300–$450" };
+  check("saved price not marked typed follows labour x licensed rate",
+    R.fittedBand(gas) === "$150–$300");
+  check("price typed by hand still wins",
+    R.fittedBand(Object.assign({}, gas, { bandManual: true })) === "$300–$450");
+  check("typed price far from labour x rate warns",
+    /doesn't match labour/.test(R.bandMismatch(Object.assign({}, gas,
+      { bandManual: true, bandExact: "$500–$700" }))));
   const legacy = render(Object.assign({}, TOW, { scores: undefined, rankedCauses: undefined }));
   check("legacy single cause still prints as primary",
     legacy.out.sections[1].blocks[0].text.includes(TOW.cause.replace(/\.$/, "")));

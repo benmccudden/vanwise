@@ -2067,7 +2067,8 @@ __ASSEMBLE__
       part: (s.custom && s.custom.part) || null,
       diy: (s.custom && s.custom.diy) || null
     };
-    bandManual = s.bandManual !== undefined ? !!s.bandManual : !!s.bandExact;
+    // Only an explicit override counts as typed; older saves follow labour x rate.
+    bandManual = s.bandManual === true;
     lastAutoBand = "";
     labourTouched = s.labourManual !== undefined ? !!s.labourManual : !!s.labour;
     diyTouched = s.diyManual !== undefined ? !!s.diyManual : !!(s.diy || s.diyOther);

@@ -194,30 +194,26 @@ def set_ref(fid, status=None, **fields):
 FRIDGE = {"fault": "Fridge not cooling on gas", "cause": "Gas jet partly blocked, so the burner flame is too small to drive the cooling unit.",
           "why": "It cools on 240V but not on gas, so the cooling unit itself is fine. The gas side is the weak link, and a sooted or partly blocked jet is the usual cause.",
           "suspected": "Partly blocked gas jet", "confirmed": "Cools normally on 240V",
-          "part": "none", "labour": "1–1.5 hours", "band": "$180–$320", "bandExact": "$180–$260",
-          "higherIf": "the thermocouple also needs replacing", "diy": "licensed",
-          "diyWhy": "Gas work: licensed gas fitter only.", "fixerType": "mobile",
+          "part": "none", "labour": "1–1.5 hours", "higherIf": "the thermocouple also needs replacing", "diy": "licensed",
+          "diyWhy": "Gas work: licensed gas fitter only.", "fixerType": "licensed",
           "change": "If cleaning the jet doesn't restore the flame, check the thermocouple next."}
 WATER = {"fault": "Water pump keeps cycling", "cause": "Small leak on the pressure side, so the pump keeps topping up pressure.",
          "why": "The pump runs in short bursts with every tap shut. Water is escaping somewhere after the pump, most often at a fitting under the sink or at the hot water service.",
          "suspected": "Leaking fitting on the pressure side", "confirmed": "Pump cycles with all taps off",
-         "part": "fittings", "labour": "1–2 hours", "band": "$150–$350", "bandExact": "$150–$280",
-         "higherIf": "the leak is inside a wall cavity", "diy": "maybe",
+         "part": "water-fittings", "labour": "1–1.5 hours", "higherIf": "the leak is inside a wall cavity", "diy": "maybe",
          "diyWhy": "Checking fittings is fine; opening wall cavities is a repairer job.", "fixerType": "mobile",
          "change": "If no leak is found, the pump's pressure switch is next."}
 POWER = {"fault": "House battery flat by morning", "cause": "Battery at end of life or a parasitic draw overnight.",
          "why": "Solar input shows during the day, yet the battery falls away overnight. Either the battery has lost capacity or something is drawing power all night.",
          "suspected": "Failing house battery", "confirmed": "Solar charging during the day",
-         "checks": ["volts"], "part": "battery", "labour": "0.5–1 hour", "band": "$400–$700",
-         "bandExact": "$350–$550", "higherIf": "the draw is in the charger circuit", "diy": "licensed",
+         "checks": ["volts"], "part": "battery", "labour": "0.5–1 hour", "higherIf": "the draw is in the charger circuit", "diy": "licensed",
          "diyWhy": "Battery and charger work: auto electrician recommended.", "fixerType": "workshop",
          "change": "If a load test passes the battery, trace the overnight draw."}
 AIRCON = {"fault": "Air-conditioner blowing warm air", "cause": "Low refrigerant from a slow leak, or a failed start capacitor on the compressor.",
           "why": "The fan runs but the air stays warm and the compressor clicks without starting. That pattern points to the compressor not running.",
           "suspected": "Failed compressor start capacitor", "confirmed": "Fan runs, no cold air",
-          "part": "capacitor", "labour": "1–2 hours", "band": "$250–$600", "bandExact": "$250–$450",
-          "higherIf": "it needs a regas and leak repair", "diy": "licensed",
-          "diyWhy": "Refrigerant and 240V work: licensed technician only.", "fixerType": "mobile",
+          "part": "none", "labour": "1–1.5 hours", "higherIf": "it needs a regas and leak repair", "diy": "licensed",
+          "diyWhy": "Refrigerant and 240V work: licensed technician only.", "fixerType": "licensed",
           "change": "If a new capacitor doesn't start it, a regas test is next."}
 
 
