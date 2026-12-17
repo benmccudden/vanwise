@@ -1,43 +1,115 @@
 {% extends "base.html" %}
-{% block title %}{{ brand }}: caravan diagnosis from photos, $39{% endblock %}
-{% block description %}Send photos and a short video of your caravan fault. Get a plain-English assessment and a repair brief for your repairer, with what it is, what it will cost and whether you can fix it yourself. $39, South East Queensland.{% endblock %}
-{% block head %}<link rel="preload" as="image" href="{{ url_for('static', filename='img/hero-coast-2400.webp') }}" media="(min-width: 641px)"><link rel="preload" as="image" href="{{ url_for('static', filename='img/hero-coast-mobile.webp') }}" media="(max-width: 640px)">{% endblock %}
+{% block title %}{{ brand }}: caravan diagnosis from photos, ${{ price }}{% endblock %}
+{% block description %}Send photos and a short video of your caravan fault. Get a plain-English assessment and a repair brief for your repairer, with what it is, what it will cost and whether you can fix it yourself. ${{ price }}, South East Queensland.{% endblock %}
+{% block head %}<link rel="preload" as="image" href="{{ url_for('static', filename='img/hero-coast-mobile.webp') }}" media="(max-width: 760px)"><link rel="preload" as="image" href="{{ url_for('static', filename='img/hero-coast-2400.webp') }}" media="(min-width: 761px)">{% endblock %}
+{% block bodyclass %}home{% endblock %}
 
 {% block content %}
-<section class="hero">
-  <svg class="hero-wave" viewBox="0 0 1600 90" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 90 L0 58 C430 28 910 62 1600 8 L1600 90 Z" fill="#0d4472"/><path d="M0 58 C430 28 910 62 1600 8" fill="none" stroke="#2ea3e8" stroke-width="9"/></svg>
-  <div class="wrap hero-inner">
-    <div class="hero-copy">
-      <h1>Something stopped working? Find out what it is before you spend.</h1>
-      <p class="lede">
-        Send photos and a short video of the fault. Ben, a caravan repairer with three
-        years on the tools, sends back an assessment: a plain page for you, and a repair
-        brief for your repairer with the details.
-      </p>
+{# Mobile first: photo band, then the promise, then one thumb-sized button.
+   Everything after the hero answers "how does it work / what do I get". #}
+<section class="home-hero">
+  <div class="home-photo" role="img" aria-label="A caravan parked on a grassy headland above the coast at sunrise"></div>
+  <div class="wrap home-hero-copy">
+    <p class="home-kicker"><span class="pulse-dot" aria-hidden="true"></span>Caravan fault? Get a Pulse Check</p>
+    <h1>Find out what&rsquo;s wrong before you spend.</h1>
+    <p class="home-lede">Send a few photos from your phone. Ben, a real caravan repairer, tells you what it is, if it&rsquo;s safe, and roughly what it&rsquo;ll cost.</p>
+    <a class="btn wide home-cta" id="hero-cta" href="{{ url_for('start') }}">Get a Pulse Check &middot; ${{ price }}</a>
+    <ul class="home-assure">
+      <li>About 6 minutes</li>
+      <li>Answer within 24&nbsp;hours</li>
+      <li>Not clear? Money back</li>
+    </ul>
+  </div>
+</section>
 
-      <div class="hero-price">
-        <span class="hero-amount">${{ price }}</span>
-        <span class="hero-price-meta"><b>flat fee</b><br>Clear next step &mdash; or your money back.</span>
-      </div>
+<section class="home-section">
+  <div class="wrap">
+    <h2 class="home-h2">How it works</h2>
+    <ol class="home-steps">
+      <li>
+        <span class="step-n" aria-hidden="true">1</span>
+        <div><b>Send photos and the story</b>
+        <p>Six short steps on your phone. A short video helps but isn&rsquo;t required.</p></div>
+      </li>
+      <li>
+        <span class="step-n" aria-hidden="true">2</span>
+        <div><b>Ben checks it</b>
+        <p>A real repairer looks at your photos, not software. Usually the same day.</p></div>
+      </li>
+      <li>
+        <span class="step-n" aria-hidden="true">3</span>
+        <div><b>Get your answer</b>
+        <p>One plain page for you, plus a repair brief your repairer can quote from.</p></div>
+      </li>
+      <li>
+        <span class="step-n optional" aria-hidden="true">4</span>
+        <div><b>Want it fixed? Pick a quote</b>
+        <p>Optional. Local repairers quote from the brief and you choose who to book.</p></div>
+      </li>
+    </ol>
+  </div>
+</section>
 
-      <div class="btn-row" style="margin:18px 0 12px">
-        <a class="btn" href="{{ url_for('start') }}">Get a Pulse Check &middot; ${{ price }}</a>
+<section class="home-section tint">
+  <div class="wrap">
+    <h2 class="home-h2">Your answer tells you</h2>
+    <ul class="home-gets">
+      <li><b>What&rsquo;s wrong</b><span>The most likely cause, in plain words</span></li>
+      <li><b>Is it safe?</b><span>Whether to keep using the van, and any limits</span></li>
+      <li><b>Rough cost</b><span>A price range, so a quote doesn&rsquo;t surprise you</span></li>
+      <li><b>Who should fix it</b><span>A job you can do, or one for a licensed repairer</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="home-section">
+  <div class="wrap">
+    <div class="home-safety">
+      <b>Smell gas or see smoke?</b>
+      <p>Turn the gas off at the bottle, get everyone out, and call 000. Safety questions are always answered free.</p>
+    </div>
+
+    <div class="home-price-card">
+      <div class="home-price-row">
+        <span class="home-amount">${{ price }}</span>
+        <span>flat fee, one fault<br><b>Not clear enough to act on? You don&rsquo;t pay.</b></span>
       </div>
-      <p class="muted hero-note">
-        Ben, a real caravan repairer, looks at your photos and tells you what&rsquo;s wrong.<br>
-        Takes about six minutes &middot; Safety questions are always free.
-      </p>
+      <a class="btn wide" href="{{ url_for('start') }}">Get a Pulse Check</a>
+    </div>
+
+    <div class="faq home-faq">
+      <details>
+        <summary>What photos do I need?</summary>
+        <div class="answer"><p>Whatever shows the problem: the faulty part, any labels or model plates, and a wide shot so Ben can see where it sits. The form tells you as you go.</p></div>
+      </details>
+      <details>
+        <summary>Is this an inspection?</summary>
+        <div class="answer"><p>No. A Pulse Check is an opinion from your photos, not a safety inspection or a roadworthy. Gas and electrical work is always done by licensed tradespeople.</p></div>
+      </details>
+      <details>
+        <summary>Do I have to use your repairers?</summary>
+        <div class="answer"><p>No. The repair brief is yours to give to anyone. Quotes from local repairers are there if you want them.</p></div>
+      </details>
     </div>
   </div>
 </section>
 
-<section class="section" style="padding-top:20px">
-  <div class="wrap">
-    <ul class="checks-list">
-      <li>Written by a person who has seen the fault before, not software</li>
-      <li>The repair brief for your repairer, with part numbers and the details</li>
-      <li>If it is not clear enough to act on, you do not pay</li>
-    </ul>
-  </div>
-</section>
+{# Sticky button for phones once the hero button scrolls away. #}
+<div class="home-sticky" id="home-sticky" hidden>
+  <a class="btn wide" href="{{ url_for('start') }}">Get a Pulse Check &middot; ${{ price }}</a>
+</div>
+<script>
+(function () {
+  // Show the bar only while no other Pulse Check button is on screen.
+  var bar = document.getElementById("home-sticky");
+  var btns = document.querySelectorAll("main .btn:not(#home-sticky .btn)");
+  if (!bar || !btns.length || !("IntersectionObserver" in window)) return;
+  var seen = new Set();
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); });
+    bar.hidden = seen.size > 0;
+  });
+  btns.forEach(function (b) { io.observe(b); });
+})();
+</script>
 {% endblock %}
