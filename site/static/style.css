@@ -1071,10 +1071,47 @@ body.home main { padding-bottom: 84px; }
   .home-hero-copy { align-self: center; max-width: 560px; margin-left: auto; padding: 48px 40px 48px 24px; }
   .home-hero h1 { font-size: 2.6em; }
   .btn.wide.home-cta { width: auto; padding-left: 36px; padding-right: 36px; }
-  .home-section .wrap { max-width: 760px; }
+  .home-section { padding: 48px 0; }
+  .home-section + .home-section .wrap { padding-top: 48px; }
+  .home-section .wrap { max-width: 1080px; }
+  .home-h2 { font-size: 1.7em; margin-bottom: 24px; }
   .home-gets { grid-template-columns: 1fr 1fr; }
   .home-sticky { display: none; }
   body.home main { padding-bottom: 0; }
+
+  /* Bottom block: price card left, safety + questions right. */
+  .home-bottom {
+    display: grid; grid-template-columns: minmax(240px, 380px) 1fr; gap: 0 clamp(24px, 4vw, 48px); align-items: start;
+    grid-template-areas: "price safety" "price faq";
+  }
+  .home-price-card { grid-area: price; margin: 0; padding: 28px; }
+  .home-price-row { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 22px; }
+  .home-amount { font-size: 3.4em; }
+  .home-safety { grid-area: safety; }
+  .home-faq { grid-area: faq; }
+}
+
+@media (min-width: 1000px) {
+  .home-photo { min-height: 560px; }
+  .home-hero-copy { max-width: 600px; padding: 64px 56px 64px 32px; }
+  .home-hero h1 { font-size: 3.2em; }
+  .home-lede { font-size: 1.15em; max-width: 30em; }
+
+  /* How it works: four steps across, joined by one line. */
+  .home-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; position: relative; }
+  .home-steps::before {
+    content: ""; position: absolute; left: 18px; right: 18px; top: 17px;
+    height: 2px; background: var(--line);
+  }
+  .home-steps li { flex-direction: column; gap: 12px; padding: 0; }
+  .home-steps li:not(:last-child)::after { display: none; }
+  .step-n { position: relative; z-index: 1; flex: none; width: 36px; align-self: flex-start;
+           box-shadow: 0 0 0 6px var(--paper); }
+  .home-steps b { margin-top: 0; }
+
+  .home-gets { grid-template-columns: repeat(4, 1fr); gap: 28px; }
+  .home-gets li { grid-template-columns: 1fr; gap: 10px; }
+  .home-gets svg { grid-row: auto; width: 46px; height: 46px; padding: 11px; }
 }
 
 /* ------------------------------------------------------------------- wizard */
