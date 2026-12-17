@@ -1287,6 +1287,28 @@ body.wizard-bg {
   font-size: .92em; min-height: 44px;
 }
 .attention-chip.warn { border-color: #e0c3b8; color: #8c3a22; background: #fbeee9; }
+/* Logged-in tab bar. Phones: full-width bar along the bottom. Desktop: the
+   same tabs as a see-through floating pill, fixed at the bottom centre.
+   It replaces the dark logged-in bar under the header at every width. */
+.loggedin-bar { display: none; }
+.loggedin-bottomnav a {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  gap: 2px; color: var(--muted); text-decoration: none;
+  font-size: .72em; font-weight: 650; min-width: 72px; min-height: 48px;
+  justify-content: center; border-radius: 12px; padding: 4px 8px;
+}
+.loggedin-bottomnav a:hover { color: var(--accent); }
+.loggedin-bottomnav a.on { color: var(--accent); background: var(--accent-soft); }
+.loggedin-bottomnav.type-concierge a.on { color: #1f6b46; background: #e2f2e7; }
+.loggedin-bottomnav.type-owner a.on { color: #9a5a13; background: #fdf1e0; }
+.loggedin-bottomnav .bn-icon { font-size: 1.5em; line-height: 1; font-weight: 800; }
+.loggedin-bottomnav .bn-badge {
+  position: absolute; top: 2px; right: 10px;
+  background: var(--accent); color: #fff; border-radius: 999px;
+  font-size: .85em; font-weight: 750; padding: 1px 7px; line-height: 1.5;
+}
+.loggedin-bottomnav .bn-badge.warn { background: #b3543a; }
+.loggedin-bottomnav .bn-svg { width: 22px; height: 22px; display: block; }
 @media (max-width: 820px) {
   .loggedin-bottomnav {
     display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 55;
@@ -1297,26 +1319,22 @@ body.wizard-bg {
     padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
     justify-content: space-around;
   }
-  .loggedin-bottomnav a {
-    position: relative; display: flex; flex-direction: column; align-items: center;
-    gap: 2px; color: var(--muted); text-decoration: none;
-    font-size: .72em; font-weight: 650; min-width: 72px; min-height: 48px;
-    justify-content: center; border-radius: 12px; padding: 4px 8px;
-  }
-  .loggedin-bottomnav a.on { color: var(--accent); background: var(--accent-soft); }
-  .loggedin-bottomnav.type-concierge a.on { color: #1f6b46; background: #e2f2e7; }
-  .loggedin-bottomnav.type-owner a.on { color: #9a5a13; background: #fdf1e0; }
-  .loggedin-bottomnav .bn-icon { font-size: 1.5em; line-height: 1; font-weight: 800; }
-  .loggedin-bottomnav .bn-badge {
-    position: absolute; top: 2px; right: 10px;
-    background: var(--accent); color: #fff; border-radius: 999px;
-    font-size: .85em; font-weight: 750; padding: 1px 7px; line-height: 1.5;
-  }
-  .loggedin-bottomnav .bn-badge.warn { background: #b3543a; }
   body.admin-page { padding-bottom: 84px; }
   body:has(.loggedin-bottomnav) { padding-bottom: 84px; }
-  .loggedin-bar { display: none; }
-  .loggedin-bottomnav .bn-svg { width: 22px; height: 22px; display: block; }
+}
+@media (min-width: 821px) {
+  .loggedin-bottomnav {
+    display: flex; gap: 4px; position: fixed; z-index: 55;
+    left: 50%; bottom: 18px; transform: translateX(-50%);
+    padding: 6px; border-radius: 22px;
+    background: rgba(255, 255, 255, .55);
+    -webkit-backdrop-filter: blur(14px) saturate(1.6);
+    backdrop-filter: blur(14px) saturate(1.6);
+    border: 1px solid rgba(18, 48, 71, .12);
+    box-shadow: 0 10px 30px rgba(18, 48, 71, .14);
+  }
+  .loggedin-bottomnav a { min-width: 84px; padding: 6px 12px; border-radius: 16px; }
+  body:has(.loggedin-bottomnav) { padding-bottom: 104px; }
 }
 
 /* Ben-facing admin pages run smaller than the customer-facing scale */
