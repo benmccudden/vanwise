@@ -105,6 +105,10 @@
   }
   .brief-message-send { width: auto; flex: 0 0 auto; }
   .brief-actions-card { max-width: none; margin: 0; }
+  #brief-quoted-note.your-quote { font-size: 1.05em; font-weight: 700; color: #123047; background: #e6f9fc;
+    border: 1px solid #bdeef5; border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
+  .brief-change-quote { margin: 0 0 12px; }
+  #brief-quote-form[hidden] { display: none; }
 </style>
     <div id="brief-actions" class="brief-actions-card">
       <h2>Can you do this job?</h2>
@@ -175,6 +179,26 @@
         if (bh) bh.textContent = "Job status";
       } else if (bookedNote) {
         bookedNote.style.display = "none";
+        var quotedNote = document.getElementById("brief-quoted-note");
+        if (quotedNote && quotedNote.textContent.trim()) {
+          var qh = ba && ba.querySelector("h2");
+          if (qh) qh.textContent = "Your quote";
+          quotedNote.classList.add("your-quote");
+          var qform = document.getElementById("brief-quote-form");
+          if (qform) {
+            qform.hidden = true;
+            var change = document.createElement("button");
+            change.type = "button";
+            change.className = "brief-btn ghost brief-change-quote";
+            change.textContent = "Change quote";
+            change.addEventListener("click", function () {
+              qform.hidden = !qform.hidden;
+              change.textContent = qform.hidden ? "Change quote" : "Keep my quote";
+            });
+            qform.parentNode.insertBefore(change, qform);
+          }
+          window.VP_QUOTED = true;
+        }
       }
       var rangeEl = document.getElementById("brief-quote-range");
       var rangeWrap = document.getElementById("brief-slider-wrap");
@@ -191,8 +215,8 @@
         if (sendBtn) {
           var v = parseInt(hiddenPrice.value, 10);
           sendBtn.textContent = isNaN(v)
-            ? "Accept & send quote"
-            : "Accept & send quote \u00b7 $" + v.toLocaleString("en-AU");
+            ? (window.VP_QUOTED ? "Update quote" : "Accept & send quote")
+            : (window.VP_QUOTED ? "Update quote" : "Accept & send quote") + " \u00b7 $" + v.toLocaleString("en-AU");
         }
       }
       if (rangeEl && quoteForm && amountEl) {
