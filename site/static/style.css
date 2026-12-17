@@ -1473,3 +1473,18 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
 .job-price { flex-wrap: nowrap; min-width: 0; }
 .job-price-main { min-width: 0; overflow: hidden; }
 .job-price-was { font-size: .78em; color: #9a6200; white-space: nowrap; }
+
+/* Lists: completed jobs tucked into their own section */
+.completed-section { margin-top: 18px; }
+.completed-section > summary { cursor: pointer; font-weight: 700; color: var(--ink-soft); padding: 10px 2px;
+  display: flex; align-items: center; gap: 8px; list-style: none; }
+.completed-section > summary::-webkit-details-marker { display: none; }
+.completed-section > summary::before { content: "\25B8"; color: var(--muted); }
+.completed-section[open] > summary::before { content: "\25BE"; }
+.job-next-step { display: block; margin-top: 6px; font-size: .88em; color: var(--muted); font-weight: 600; }
+.job-next-step.act { color: var(--brand-teal); }
+
+/* Finished jobs: no status card (the tracker says it), messages read-only */
+.job-finished .brief-actions-card > *:not(#brief-messages) { display: none !important; }
+.job-finished #brief-messages { border-top: 0; padding-top: 0; margin-top: 0; }
+.job-finished .brief-message-form { display: none !important; }

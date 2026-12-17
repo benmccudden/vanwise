@@ -5,7 +5,7 @@
           <a class="brief-card-link"{% if job_href %} href="{{ job_href }}"{% endif %}>
             <span class="ref-top">
               <b>{{ ref.van or ref.job_id }}</b>
-              <span class="pill {{ 'ready' if ref.status in ('accepted', 'booked', 'done') else 'building' if ref.status in ('quoted', 'countered') else '' }}">{{ ref.status }}</span>
+              <span class="pill {{ 'ready' if ref.status in ('accepted', 'booked', 'done') else 'building' if ref.status in ('quoted', 'countered') else '' }}">{{ 'not chosen' if ref.lost else ref.status }}</span>
             </span>
             {% if ref.owner_first %}<span class="brief-owner">{{ ref.owner_first }}</span>{% endif %}
             <span class="brief-meta">{% if aggregate %}{{ ref.repairer_business or ref.repairer_name }} &middot; {% endif %}{{ ref.category }}{% if ref.suburb %} &middot; {{ ref.suburb }}{% endif %}</span>

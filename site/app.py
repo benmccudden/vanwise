@@ -1153,7 +1153,10 @@ def job_progress(job, refs, audience, ref=None):
     stages = [{"label": lab, "state": "done" if i < now else ("now" if i == now else "")}
               for i, (lab, _) in enumerate(steps)]
     if now >= len(steps):
-        title, text = "Job complete", "Repaired and confirmed. Nothing more to do."
+        title = "Job complete"
+        text = {"owner": "Thanks for using VanPulse. We hope the van is running well.",
+                "repairer": "Thanks for doing this job. It's all wrapped up."}.get(
+                    audience, "Repaired and confirmed. Nothing more to do.")
     else:
         title, text = words[now] or ("", "")
     if job.get("status") == "closed" and audience != "repairer":
@@ -1407,11 +1410,15 @@ def owner_dashboard():
         j["booked_ref"] = next((_quote_view(r) for r in job_refs
                                 if r["status"] in ("booked", "done")), None)
         j["has_refs"] = bool(job_refs)
+        j["rank"] = _owner_rank(j, job_refs)
         jobs.append(j)
     first_unread = next((j for j in jobs if j["unread"]), None)
     first_quote = next((j for j in jobs if j["quoted_refs"]), None)
     first_ready = next((j for j in jobs if j["report_ready"]), None)
+    by_rank = sorted(jobs, key=lambda x: x["rank"])
     return render_template("owner_dash.html", jobs=jobs, pretty=pretty,
+                           active_jobs=[x for x in by_rank if x["rank"] < 90],
+                           completed_jobs=[x for x in by_rank if x["rank"] >= 90],
                            unread_total=unread_total,
                            first_unread_token=first_unread["token"] if first_unread else "",
                            first_quote_token=first_quote["token"] if first_quote else "",
@@ -1833,14 +1840,65 @@ def logout():
     return redirect(url_for("index"))
 
 
+def _owner_rank(job, refs):
+    """Where a job sits for its owner, most urgent first. 90+ is complete."""
+    booked = next((r for r in refs if r["status"] in ("booked", "done")), None)
+    if job["status"] == "closed" or (booked and booked["status"] == "done" and booked["paid_at"]):
+        return 90
+    if job["amount_cents"] and not job["paid"] and not job["report_ready"]:
+        return 1
+    if booked and booked["status"] == "booked" and booked["repairer_done_at"] and not booked["owner_done_at"]:
+        return 2
+    if not booked and any(r["status"] == "quoted" for r in refs):
+        return 3
+    if booked and booked["status"] == "done":
+        return 4
+    if job["report_ready"] and not refs:
+        return 5
+    return 6
+
+
+def _concierge_rank(job, refs):
+    """Where a job sits for Concierge: (priority, next step). 90+ is complete."""
+    if any(r["status"] == "done" for r in refs) or job["status"] == "closed":
+        return 90, ""
+    booked = next((r for r in refs if r["status"] == "booked"), None)
+    if booked and booked["review_at"]:
+        return 1, "Review the finished job"
+    if job["status"] == "ready":
+        return 2, "Send the Pulse Check"
+    paid = job["paid"] or not job["amount_cents"]
+    if job["status"] in ("new", "building") and paid:
+        return 3, "Build the Pulse Check"
+    if job["status"] == "sent" and (not refs or all(r["status"] == "declined" for r in refs)):
+        return 4, "Send the brief to a repairer"
+    if not paid:
+        return 5, "Waiting for payment"
+    if booked:
+        return 7, "Booked, waiting for the repair"
+    if any(r["status"] in ("quoted", "countered") for r in refs):
+        return 6, "Owner deciding on a quote"
+    if refs:
+        return 6, "Waiting for a quote"
+    return 8, "With the owner"
+
+
 @app.get("/admin")
 @admin_required
 def admin():
     status = request.args.get("status", "all")
-    jobs = db.listing(con, status)
+    jobs = [dict(j) for j in db.listing(con, status)]
+    refs_by_job = {}
+    for r in con.execute("SELECT job_id, status, review_at, repairer_done_at FROM referrals"):
+        refs_by_job.setdefault(r["job_id"], []).append(r)
+    for j in jobs:
+        j["rank"], j["next"] = _concierge_rank(j, refs_by_job.get(j["id"], []))
+    active = sorted((j for j in jobs if j["rank"] < 90), key=lambda j: j["rank"])
+    completed = [j for j in jobs if j["rank"] >= 90]
     labels = {"all": "All jobs", "new": "New", "in-progress": "In progress",
               "ready": "Ready", "done": "Done", "unpaid": "Unpaid"}
-    return render_template("admin_list.html", jobs=jobs, counts=db.counts(con),
+    return render_template("admin_list.html", jobs=active, completed=completed,
+                           counts=db.counts(con),
                            status=status, pretty=pretty, money=money,
                            status_label=labels.get(status,
                                                    status.replace("-", " ").title()),
@@ -3339,13 +3397,27 @@ def repairer_dashboard():
         ref["owner_first"] = _first_name(ref.get("owner_name") or "")
         ref["fix"], ref["estimate"] = _brief_info(ref["job_id"])
         ref["cta"] = _repairer_cta(ref)
-    refs.sort(key=lambda r: r["cta"][0])
-    return render_template("repairer_dash.html", repairer=d, refs=refs, aggregate=aggregate,
+    refs, completed_refs = _split_repairer_refs(refs)
+    return render_template("repairer_dash.html", repairer=d, refs=refs,
+                           completed_refs=completed_refs, aggregate=aggregate,
                            action_pending=sum(1 for x in refs if x["status"] == "sent"),
                            action_docs_expired=sum(1 for x in docs if x["status"] == "expired"),
                            action_docs_expiring=sum(1 for x in docs if x["status"] == "expiring"),
                            license_docs=docs,
                            pretty=pretty, csrf=csrf_token())
+
+
+def _split_repairer_refs(refs):
+    """Sorted by next step; finished, passed and lost jobs go to Completed."""
+    taken = {r["job_id"]: r["repairer_id"] for r in con.execute(
+        "SELECT job_id, repairer_id FROM referrals WHERE status IN ('booked', 'done')")}
+    active, completed = [], []
+    for r in sorted(refs, key=lambda x: x["cta"][0]):
+        lost = r["job_id"] in taken and taken[r["job_id"]] != r["repairer_id"] \
+            and r["status"] not in ("booked", "done")
+        r["lost"] = lost
+        (completed if lost or r["status"] in ("done", "declined") else active).append(r)
+    return active, completed
 
 
 def _repairer_cta(ref):
@@ -3379,8 +3451,9 @@ def repairer_briefs():
         ref["quote"] = _quote_view(ref)
         ref["owner_first"] = _first_name(ref.get("owner_name") or "")
         ref["cta"] = _repairer_cta(ref)
-    refs.sort(key=lambda r: r["cta"][0])
-    return render_template("repairer_briefs.html", repairer=d, refs=refs, aggregate=aggregate,
+    refs, completed_refs = _split_repairer_refs(refs)
+    return render_template("repairer_briefs.html", repairer=d, refs=refs,
+                           completed_refs=completed_refs, aggregate=aggregate,
                            pretty=pretty, csrf=csrf_token())
 
 

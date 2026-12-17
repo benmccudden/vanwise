@@ -11,6 +11,7 @@
       {% endfor %}
     {% endwith %}
     {% set unpaid = job.amount_cents and not job.paid and job.status != 'closed' %}
+    {% set finished = job.status == 'closed' or (booked_ref and booked_ref.status == 'done' and booked_ref.paid_at) %}
     <div class="job-head2">
       <div class="job-title-row">
         <h1>{{ job.van or 'Your van' }}</h1>
@@ -22,6 +23,7 @@
     {% include "_job_progress.html" %}
 
 
+    {% if not finished %}
     <section class="card job-next job-actions" aria-label="Actions">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 11-12h-7l1-8z"/></svg>Actions</h2>
       {% if unpaid %}
@@ -45,6 +47,7 @@
         {% if appointments %}<a class="btn quiet" href="#appointments">Visit</a>{% endif %}
       </div>
     </section>
+    {% endif %}
 
     <div class="card">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>What You Sent</h2>
@@ -60,7 +63,7 @@
       </p>
     </div>
 
-    {% if booked_ref %}
+    {% if booked_ref and not finished %}
     <div class="card" id="quote">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Booked</h2>
       <p style="margin:0">You have booked <b>{{ booked_ref.business }}</b>{% if booked_ref.amount_label %} for <b>{{ booked_ref.amount_label }}</b>{% endif %}.{% if not appointments %} Date to be arranged — Concierge will confirm the time shortly.{% endif %}</p>
@@ -183,6 +186,7 @@
       {% else %}
       <p class="muted">No messages yet. Concierge and your repairer can message you here.</p>
       {% endif %}
+{% if not finished %}
       <form method="post" action="{{ url_for('status_message', token=job.token) }}" style="margin-top:14px">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <div class="field">
@@ -191,6 +195,7 @@
         </div>
         <button class="btn quiet" type="submit">Send Message</button>
       </form>
+      {% endif %}
     </div>
 
     {% if not booked_ref %}

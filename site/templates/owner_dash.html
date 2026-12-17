@@ -81,7 +81,7 @@
     {% if jobs %}
     <section class="card" aria-label="Your Pulse Checks">
       <h2>Your Pulse Checks</h2>
-      {% for job in jobs %}
+      {% macro owner_row(job) %}
       {% set b = job.booked_ref %}
       <a class="ref-item owner-job-row" href="{{ url_for('status', token=job.token) }}">
         <span class="ref-top">
@@ -98,7 +98,15 @@
         </span>
         <span class="muted ref-meta">{{ job.category }}{% if job.suburb %} &middot; {{ job.suburb }}{% endif %} &middot; Started {{ pretty(job.created_at) }}</span>
       </a>
-      {% endfor %}
+      {% endmacro %}
+      {% for job in active_jobs %}{{ owner_row(job) }}{% endfor %}
+      {% if not active_jobs %}<p class="muted" style="margin:0">Nothing in progress.</p>{% endif %}
+      {% if completed_jobs %}
+      <details class="completed-section">
+        <summary>Completed <span class="todo-count">{{ completed_jobs|length }}</span></summary>
+        {% for job in completed_jobs %}{{ owner_row(job) }}{% endfor %}
+      </details>
+      {% endif %}
     </section>
     {% endif %}
 

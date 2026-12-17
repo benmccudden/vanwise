@@ -26,6 +26,8 @@
 
     {% if prog %}{% include "_job_progress.html" %}{% endif %}
 
+    {% set finished = ref and ref.status == 'done' %}
+    {% if not finished %}
     <section class="card job-next job-actions" aria-label="Actions">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 11-12h-7l1-8z"/></svg>Actions</h2>
       <a class="btn wide job-primary" href="{{ url_for('brief_page', token=token) }}">Open Repair Brief</a>
@@ -34,6 +36,7 @@
         <a class="btn quiet" href="#brief-messages">Messages</a>
       </div>
     </section>
+    {% endif %}
 
     {% if appt %}
     <section class="card" aria-label="Visit">
@@ -48,9 +51,17 @@
     </section>
     {% endif %}
 
+    {% if finished %}
+    <section class="card repairer-actions-wrap job-finished" aria-label="Messages">
+      <h2 class="icon-h">Messages</h2>
+      {{ actions_html }}
+      <p style="margin:14px 0 0"><a class="btn quiet small" href="{{ url_for('brief_page', token=token) }}">Open Repair Brief</a></p>
+    </section>
+    {% else %}
     <section class="card repairer-actions-wrap" aria-label="Quote and messages">
       {{ actions_html }}
     </section>
+    {% endif %}
 
   </div>
 </section>

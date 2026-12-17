@@ -16,12 +16,18 @@
 
     <div class="card" id="briefs">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>Your Jobs</h2>
-      {% if not refs %}
+      {% if not refs and not completed_refs %}
         <p class="muted" style="margin:0">No jobs yet. When Concierge sends you a job, it will show up here.</p>
       {% else %}
         {% for ref in refs %}
         {% include "_job_card.html" %}
         {% endfor %}
+        {% if completed_refs %}
+        <details class="completed-section">
+          <summary>Completed <span class="todo-count">{{ completed_refs|length }}</span></summary>
+          {% for ref in completed_refs %}{% include "_job_card.html" %}{% endfor %}
+        </details>
+        {% endif %}
       {% endif %}
     </div>
 

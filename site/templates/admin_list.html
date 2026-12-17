@@ -33,18 +33,12 @@
 
     <div class="dash-listhead">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>{{ status_label }}</h2>
-      <span class="muted">{{ jobs|length }} job{{ '' if jobs|length == 1 else 's' }}</span>
+      <span class="muted">{{ jobs|length }} active{% if completed %} &middot; {{ completed|length }} completed{% endif %}</span>
     </div>
     <input class="dash-search" id="job-search" type="search"
            placeholder="Search van, owner, suburb or ref&hellip;" aria-label="Search jobs">
 
-    {% if not jobs %}
-      <div class="card">
-        <p style="margin:0" class="muted">No jobs here yet.</p>
-      </div>
-    {% else %}
-    <div class="job-list">
-      {% for job in jobs %}
+    {% macro job_row(job) %}
       <a class="job-row" data-status="{{ job.status }}" href="{{ url_for('admin_job', job_id=job.id) }}">
         <span class="top">
           <span class="id">{{ job.id }}</span>
@@ -60,9 +54,26 @@
           &middot; {{ pretty(job.created_at) }}
           &middot; {{ job.files }} file{{ '' if job.files == 1 else 's' }}
         </span>
+        {% if job.next %}<span class="job-next-step{{ ' act' if job.rank <= 4 }}">{{ job.next }}</span>{% endif %}
       </a>
-      {% endfor %}
+    {% endmacro %}
+
+    {% if not jobs and not completed %}
+      <div class="card">
+        <p style="margin:0" class="muted">No jobs here yet.</p>
+      </div>
+    {% else %}
+    <div class="job-list">
+      {% for job in jobs %}{{ job_row(job) }}{% endfor %}
     </div>
+    {% if completed %}
+    <details class="completed-section"{% if not jobs %} open{% endif %}>
+      <summary>Completed <span class="todo-count">{{ completed|length }}</span></summary>
+      <div class="job-list">
+        {% for job in completed %}{{ job_row(job) }}{% endfor %}
+      </div>
+    </details>
+    {% endif %}
     <p id="no-match" class="muted" hidden>No jobs match your search.</p>
     {% endif %}
 
@@ -79,6 +90,7 @@ if (jobSearch) {
     var visible = 0;
     document.querySelectorAll(".job-row").forEach(function (row) {
       var show = !q || row.textContent.toLowerCase().includes(q);
+      if (q && show) { var d = row.closest("details"); if (d) d.open = true; }
       row.style.display = show ? "" : "none";
       if (show) visible++;
     });
