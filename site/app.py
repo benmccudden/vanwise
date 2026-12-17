@@ -2078,6 +2078,32 @@ def admin_job_post(job_id):
     return redirect(url_for("admin_job", job_id=job_id))
 
 
+def _days_since(stamp):
+    """Whole days since an ISO stamp, as a short phrase: 'today', '1 day ago'."""
+    try:
+        when = datetime.datetime.fromisoformat(stamp)
+    except (TypeError, ValueError):
+        return ""
+    now = datetime.datetime.now(when.tzinfo) if when.tzinfo else datetime.datetime.now()
+    n = (now.date() - when.date()).days
+    return "today" if n <= 0 else ("1 day ago" if n == 1 else f"{n} days ago")
+
+
+def _last_text(job_id, prefix, after):
+    """Most recent 'Text sent' log for this job and audience that came at least
+    an hour after `after` (so the original send itself is not a reminder)."""
+    try:
+        floor = (datetime.datetime.fromisoformat(after)
+                 + datetime.timedelta(hours=1)).isoformat()
+    except (TypeError, ValueError):
+        floor = after or ""
+    row = con.execute(
+        "SELECT created_at FROM comms WHERE job_id = ? AND kind = 'texted'"
+        " AND message LIKE ? AND created_at > ? ORDER BY created_at DESC LIMIT 1",
+        (job_id, prefix + ": Text sent%", floor)).fetchone()
+    return row["created_at"] if row else None
+
+
 @app.get("/dashboard")
 @admin_required
 def dashboard():
@@ -2099,6 +2125,9 @@ def dashboard():
                         "\n\nThanks, Ben")
             d["reminder_sms_href"] = (sms_href(d["repairer_phone"], reminder)
                                       if d["repairer_phone"] else "")
+        d["sent_ago"] = _days_since(d["sent_at"])
+        last = _last_text(d["job_id"], "repairer:" + str(d["repairer_id"]), d["sent_at"])
+        d["last_text_ago"] = _days_since(last) if last else ""
         briefs.append(d)
     owners = []
     for j in raw_fu["owners"]:
@@ -2109,6 +2138,9 @@ def dashboard():
                     "or has anything not matched what I described? Just reply here "
                     "and I'll happily take another look.\n\nThanks, Ben")
         d["sms_href"] = sms_href(d["phone"], check_in) if d["phone"] else ""
+        d["sent_ago"] = _days_since(d["sent_at"])
+        last = _last_text(d["id"], "owner", d["sent_at"])
+        d["last_text_ago"] = _days_since(last) if last else ""
         owners.append(d)
     all_jobs = db.listing(con)
     ready_count = sum(1 for j in all_jobs

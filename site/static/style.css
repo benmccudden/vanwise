@@ -1386,6 +1386,11 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
 .todo-tag.owner { color: #9a5a13; background: #fdf1e0; }
 .todo-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .todo-body > span { color: var(--muted); font-size: .9em; }
+.todo-body .fu-line { display: grid; grid-template-columns: 74px 1fr; align-items: baseline; }
+.fu-k { font-size: .78em; font-weight: 750;
+  letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.todo-body .fu-next { color: var(--ink); }
+.fu-next .fu-k { color: var(--brand-teal); }
 .todo-item > .btn { flex: none; min-width: 84px; }
 .todo-actions { flex: none; display: flex; gap: 6px; align-items: center; }
 .todo-actions form { margin: 0; }
