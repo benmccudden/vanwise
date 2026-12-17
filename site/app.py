@@ -3361,6 +3361,19 @@ def repairer_briefs():
         ref["fix"], ref["estimate"] = _brief_info(ref["job_id"])
         ref["quote"] = _quote_view(ref)
         ref["owner_first"] = _first_name(ref.get("owner_name") or "")
+        st = ref["status"]
+        # The step only the repairer can take on this job, same order as the dashboard.
+        if st == "countered":
+            ref["cta"] = (1, "Answer counter-offer")
+        elif st == "sent":
+            ref["cta"] = (2, "Reply to brief")
+        elif st == "accepted":
+            ref["cta"] = (3, "Send your quote")
+        elif st == "booked" and not ref.get("repairer_done_at"):
+            ref["cta"] = (4, "Mark job done")
+        else:
+            ref["cta"] = ({"quoted": 5, "booked": 6, "done": 7}.get(st, 8), "")
+    refs.sort(key=lambda r: r["cta"][0])
     return render_template("repairer_briefs.html", repairer=d, refs=refs, aggregate=aggregate,
                            pretty=pretty, csrf=csrf_token())
 

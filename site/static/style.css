@@ -1445,3 +1445,6 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
 
 /* Repairer job page: the quote/reply card sits inside a site card */
 .repairer-actions-wrap .brief-actions-card { border: 0; padding: 0; border-radius: 0; background: none; }
+
+/* Repairer jobs list: the job's next step as a button */
+.brief-item-cta { margin-top: 10px; }

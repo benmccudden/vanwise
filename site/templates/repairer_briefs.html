@@ -33,8 +33,11 @@
             <span class="brief-line"><span class="brief-label">Estimated quote</span>{{ ref.estimate or 'To be quoted by you' }}</span>
             {% endif %}
             {% if ref.quote and ref.quote.amount_label %}<span class="brief-line"><span class="brief-label">Your quote</span>{{ ref.quote.amount_label }}{% if ref.quote.reason %} &mdash; {{ ref.quote.reason }}{% endif %}{% if ref.quote.proposed_date %} &middot; Proposed: {{ ref.quote.date_label }} ({{ ref.quote.slot_label }}){% endif %}</span>{% endif %}
-            <span class="brief-cta">View repair brief &rarr;</span>
+            {% if not ref.cta[1] %}<span class="brief-cta">Open job &rarr;</span>{% endif %}
           </a>
+          {% if ref.cta[1] and ref.brief_token %}
+          <a class="btn small brief-item-cta" href="{{ url_for('repairer_job', token=ref.brief_token) }}#brief-actions">{{ ref.cta[1] }}</a>
+          {% endif %}
         </div>
         {% endfor %}
       {% endif %}
