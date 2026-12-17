@@ -1076,13 +1076,14 @@ body.home main { padding-bottom: 84px; }
   .home-hero-copy { position: relative; z-index: 1; width: 100%; max-width: 1080px;
                     margin: 0 auto; padding: 48px 20px; }
   .home-hero-copy > * { max-width: 500px; }
-  /* Full-height white wash behind the text, fading out to the right so the
-     photo shows at full strength past the copy. */
+  /* Full-height white wash behind the text: clear at the left edge, soft white
+     behind the copy, clear again past it so the photo shows at full strength. */
   .home-hero::before {
     content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
     background: linear-gradient(90deg,
-      rgba(255, 255, 255, .92) 0,
-      rgba(255, 255, 255, .82) max(calc(50% - 40px), 520px),
+      rgba(255, 255, 255, 0) 0,
+      rgba(255, 255, 255, .85) max(calc(50% - 480px), 0px),
+      rgba(255, 255, 255, .85) max(calc(50% - 40px), 520px),
       rgba(255, 255, 255, 0) max(calc(50% + 220px), 760px));
   }
   .home-hero-copy { z-index: 2; }
