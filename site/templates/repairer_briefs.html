@@ -29,10 +29,28 @@
             {% if ref.owner_first %}<span class="brief-owner">{{ ref.owner_first }}</span>{% endif %}
             <span class="brief-meta">{% if aggregate %}{{ ref.repairer_business or ref.repairer_name }} &middot; {% endif %}{{ ref.category }}{% if ref.suburb %} &middot; {{ ref.suburb }}{% endif %}</span>
             {% if ref.fix %}<span class="brief-line"><span class="brief-label">Likely fix</span>{{ ref.fix }}</span>{% endif %}
-            {% if not (ref.quote and ref.quote.amount_label) and ref.status in ('sent', 'accepted') %}
-            <span class="brief-line"><span class="brief-label">Estimated quote</span>{{ ref.estimate or 'To be quoted by you' }}</span>
+            {% if ref.quote and ref.quote.amount_label %}
+            <span class="job-price">
+              <span class="job-price-main">
+                <span class="job-price-label">{{ 'Booked at' if ref.status in ('booked', 'done') else 'Your quote' }}</span>
+                <span class="job-price-amt">{{ ref.quote.amount_label }}</span>
+              </span>
+              {% if ref.status == 'countered' and ref.quote.counter_amount_label %}
+              <span class="job-price-main job-price-offer">
+                <span class="job-price-label">Owner offers</span>
+                <span class="job-price-amt">{{ ref.quote.counter_amount_label }}</span>
+              </span>
+              {% endif %}
+            </span>
+            {% if ref.quote.reason or ref.quote.proposed_date %}<span class="job-price-note">{% if ref.quote.reason %}{{ ref.quote.reason }}{% endif %}{% if ref.quote.reason and ref.quote.proposed_date %} &middot; {% endif %}{% if ref.quote.proposed_date %}Visit {{ ref.quote.date_label }} ({{ ref.quote.slot_label }}){% endif %}</span>{% endif %}
+            {% elif ref.status in ('sent', 'accepted') %}
+            <span class="job-price est">
+              <span class="job-price-main">
+                <span class="job-price-label">Estimated quote</span>
+                <span class="job-price-amt">{{ ref.estimate or 'Yours to set' }}</span>
+              </span>
+            </span>
             {% endif %}
-            {% if ref.quote and ref.quote.amount_label %}<span class="brief-line"><span class="brief-label">Your quote</span>{{ ref.quote.amount_label }}{% if ref.quote.reason %} &mdash; {{ ref.quote.reason }}{% endif %}{% if ref.quote.proposed_date %} &middot; Proposed: {{ ref.quote.date_label }} ({{ ref.quote.slot_label }}){% endif %}</span>{% endif %}
             {% if not ref.cta[1] %}<span class="brief-cta">Open job &rarr;</span>{% endif %}
           </a>
           {% if ref.cta[1] and ref.brief_token %}
