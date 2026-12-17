@@ -80,8 +80,29 @@
       {% set step_text = 'Sent ' + pretty(job.sent_at) + '. The assessment stays live on the owner page.' %}
     {% endif %}
 
-    <section class="card job-next" aria-label="Next Step">
-      <p class="eyebrow icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12h8m-4-4 4 4-4 4"/></svg>Next Step</p>
+    {% set stages = [
+      ('Paid', job.paid or not job.amount_cents),
+      ('Pulse Check built', job.report_ready),
+      ('Sent to owner', job.status == 'sent' or job.sent_at),
+      ('Brief sent', referrals|length > 0),
+      ('Quote in', quoted_ref or booked_ref),
+      ('Booked', booked_ref),
+      ('Repaired', booked_ref and (booked_ref.repairer_done_at or booked_ref.status == 'done')),
+      ('Complete', job_done),
+    ] %}
+    {% set ns = namespace(now=stages|length) %}
+    {% for label, done in stages %}{% if not done and ns.now == stages|length %}{% set ns.now = loop.index0 %}{% endif %}{% endfor %}
+    <section class="card job-next job-progress-card" aria-label="Job progress">
+      {% if not closed %}
+      <ol class="job-progress" aria-label="Progress: step {{ [ns.now + 1, stages|length]|min }} of {{ stages|length }}">
+        {% for label, done in stages %}
+        <li class="{{ 'done' if loop.index0 < ns.now else ('now' if loop.index0 == ns.now else '') }}"{% if loop.index0 == ns.now %} aria-current="step"{% endif %}>
+          <span class="jp-dot" aria-hidden="true">{% if loop.index0 < ns.now %}&#10003;{% else %}{{ loop.index }}{% endif %}</span>
+          <span class="jp-label">{{ label }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+      {% endif %}
       <h2>{{ step_title }}</h2>
       <p class="step-text">{{ step_text }}</p>
     </section>

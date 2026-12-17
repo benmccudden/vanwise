@@ -1402,3 +1402,30 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
   .todo-actions { width: 100%; }
   .todo-actions > *, .todo-actions form .btn { flex: 1; width: 100%; min-width: 0; padding-left: 6px; padding-right: 6px; }
 }
+
+/* Concierge job page: progress bar across the whole chain */
+.job-progress { list-style: none; margin: 0 0 16px; padding: 0; display: flex; }
+.job-progress li { flex: 1; position: relative; display: flex; flex-direction: column;
+  align-items: center; gap: 6px; text-align: center; min-width: 0; }
+.job-progress li + li::before { content: ""; position: absolute; top: 13px; right: 50%;
+  width: 100%; height: 3px; background: var(--line); z-index: 0; }
+.job-progress li.done + li::before, .job-progress li.done + li.now::before { background: var(--brand-teal); }
+.jp-dot { position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; font-size: .8em; font-weight: 800;
+  background: var(--paper); border: 2px solid var(--line); color: var(--muted); }
+.job-progress li.done .jp-dot { background: var(--brand-teal); border-color: var(--brand-teal); color: #fff; }
+.job-progress li.now .jp-dot { border-color: var(--accent); color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft); }
+.jp-label { font-size: .74em; font-weight: 650; color: var(--muted); line-height: 1.25; }
+.job-progress li.now .jp-label { color: var(--accent); font-weight: 800; }
+.job-progress-card h2 { margin-bottom: 4px; }
+@media (max-width: 640px) {
+  /* Phones: the bar stays, only the current step is labelled */
+  .jp-dot { width: 22px; height: 22px; font-size: .7em; }
+  .job-progress li + li::before { top: 10px; }
+  .job-progress li:not(.now) .jp-label { display: none; }
+  .job-progress li.now .jp-label { position: absolute; top: 28px; white-space: nowrap; }
+  .job-progress li.now:first-child .jp-label { left: 0; }
+  .job-progress li.now:last-child .jp-label { right: 0; }
+  .job-progress { margin-bottom: 34px; }
+}
