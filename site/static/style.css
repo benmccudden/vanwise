@@ -1612,3 +1612,4 @@ a.owner-job-row { display: block; color: inherit; }
 #finish-job .job-completion form { margin: 0; }
 #finish-job .job-completion .brief-btn { width: 100%; }
 #finish-job .job-completion form:last-of-type .brief-btn { background: var(--accent) !important; color: #fff !important; border-color: var(--accent) !important; }
+.brief-more { margin: 12px 0; }
