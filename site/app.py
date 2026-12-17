@@ -3352,13 +3352,13 @@ def _repairer_cta(ref):
     """The step only the repairer can take on a job: (priority, button)."""
     st = ref["status"]
     if st == "countered":
-        return (1, "Answer counter-offer")
+        return (1, "Respond")
     if st == "sent":
-        return (2, "Reply to brief")
+        return (2, "Reply")
     if st == "accepted":
-        return (3, "Send your quote")
+        return (3, "Quote")
     if st == "booked" and not ref.get("repairer_done_at"):
-        return (4, "Mark job done")
+        return (4, "Mark done")
     return ({"quoted": 5, "booked": 6, "done": 7}.get(st, 8), "")
 
 
