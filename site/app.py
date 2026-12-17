@@ -1162,7 +1162,7 @@ def job_progress(job, refs, audience, ref=None):
                  ("Complete", st == "done")]
         who = _first_name(job.get("name") or "") or "The owner"
         vd = _visit_date(ref)
-        vlabel = (vd.strftime("%A ") + str(vd.day) + vd.strftime(" %B")) if vd else "the visit day"
+        vlabel = (vd.strftime("%A ") + str(vd.day) + vd.strftime(" %B")) if vd else "the booked day"
         words = [None,
                  (f"{who} has offered you a different price",
                   "Accept their offer below, or message them about it.")
@@ -1172,7 +1172,7 @@ def job_progress(job, refs, audience, ref=None):
                  (f"{who} is looking at your quote", "We'll let you know as soon as they accept it."),
                  (f"You're booked in with {who}",
                   "Once the repair is finished, mark the job done below." if _visit_due(ref)
-                  else "You can mark the job done from the visit day."),
+                  else "You can mark the job done from the booked day."),
                  (f"Waiting for {who} to confirm",
                   "You've marked it done. They'll check the repair and confirm.")]
         if st == "countered":
@@ -1215,7 +1215,7 @@ def job_progress(job, refs, audience, ref=None):
                      (f"Find a repairer for {owner_first}", "Pick a repairer below and text them the brief."),
                      ("You're waiting on a quote", "Chase any repairer who hasn't replied in 3 days."),
                      (f"{owner_first} is choosing a quote", "Nothing for you to do until they accept one on their page."),
-                     (f"{owner_first} is booked in with " + name, "Check the visit below, and chase if nothing happens after the date."),
+                     (f"{owner_first} is booked in with " + name, "Check the booking below, and chase if nothing happens after the date."),
                      (f"Waiting on {owner_first} to confirm", name + " has marked the repair done.")]
             if refs and all(r["status"] == "declined" for r in refs):
                 words[4] = ("Send the brief to another repairer",
@@ -1247,7 +1247,7 @@ def job_progress(job, refs, audience, ref=None):
         if ap and ap["status"] == "cancelled":
             other = (_first_name(job.get("name") or "") or "the owner") if audience == "repairer" else biz(focus0)
             title = "Your booking was cancelled" if audience != "admin" else "This booking was cancelled"
-            text = f"The visit with {other} was cancelled, so there's nothing more to do."
+            text = f"The booking with {other} was cancelled, so there's nothing more to do."
     focus = ref if (audience == "repairer" and ref is not None) else booked
     return {"stages": stages, "title": title, "text": text,
             "facts": _progress_facts(job, refs, audience, focus, biz)}
@@ -1310,12 +1310,21 @@ def _progress_facts(job, refs, audience, ref, biz):
             past = appt["appt_date"] < datetime.date.today().isoformat()
             if cancelled:
                 out.append(f"It was booked for {when}" + (f", at {_money_cents(cents)}." if cents else "."))
-            elif you_rep:
-                out.append(f"Your visit {'was' if past else 'is'} {when}{price}.")
-            elif you_owner:
-                out.append(f"{rep} {'came' if past else 'is coming'} {when}{price}.")
             else:
-                out.append(f"{rep} {'visited' if past else 'visits'} {when}{price}.")
+                mode = _job_mode(ref)
+                if mode == "mobile":
+                    out.append(f"Your visit {'was' if past else 'is'} {when}{price}." if you_rep else
+                               f"{rep} {'came' if past else 'is coming'} to your van {when}{price}." if you_owner else
+                               f"{rep} {'visited' if past else 'visits'} {owner}'s van {when}{price}.")
+                elif mode == "workshop":
+                    out.append(f"{owner} {'dropped' if past else 'drops'} the van at your workshop {when}{price}." if you_rep else
+                               (f"You dropped your van at {rep} {when}{price}." if past
+                                else f"Drop your van at {rep} {when}{price}.") if you_owner else
+                               f"{owner} {'dropped' if past else 'drops'} the van at {rep} {when}{price}.")
+                else:
+                    out.append(f"The job {'was' if past else 'is'} booked on {when}{price}." if you_rep else
+                               f"You {'were' if past else 'are'} booked with {rep} on {when}{price}." if you_owner else
+                               f"{owner} {'was' if past else 'is'} booked with {rep} on {when}{price}.")
         if ref.get("review_at") and st != "done" and not admin:
             out.append(("You asked Ben to review it " if you_rep else
                         ("It went to Ben to review " if you_owner else "They asked you to review it "))
@@ -1842,7 +1851,7 @@ def brief_respond(token):
         if not ref or ref["status"] != "booked":
             abort(400)
         if not _visit_due(ref):
-            flash("You can mark this job done from the visit day.", "error")
+            flash("You can mark this job done from the booked day.", "error")
             return redirect(url_for("repairer_job", token=token) + "#brief-actions")
         _apply_completion(job, ref, "repairer")
         return redirect(url_for("repairer_job", token=token) + "?r=completed#brief-actions")
@@ -3599,6 +3608,14 @@ def _split_repairer_refs(refs):
     return active, completed
 
 
+def _job_mode(ref):
+    """mobile, workshop or '' (does both, or not set) for the repairer on a job."""
+    rid = ref.get("repairer_id") if hasattr(ref, "get") else ref["repairer_id"]
+    r = db.get_repairer(con, rid) if rid else None
+    t = ((r["service_type"] if r else "") or "").strip().lower()
+    return t if t in ("mobile", "workshop") else ""
+
+
 def _visit_date(ref):
     """The booked visit day for a referral, as a date (None if unknown)."""
     try:
@@ -4690,7 +4707,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
                          '— your confirmation finishes it.</p>')
             vday = _visit_date(chosen_c)
             if not _visit_due(chosen_c):
-                completion_html = ('<p class="muted" style="margin:0">You can mark this job done from the visit day, '
+                completion_html = ('<p class="muted" style="margin:0">You can mark this job done from the booked day, '
                                    + str(escape(f"{vday:%A} {vday.day} {vday:%B}")) + '.</p>')
             else:
               completion_html = (
