@@ -2974,7 +2974,9 @@ def repairer_admin_post():
     new_pw = request.form.get("password") or ""
     if new_pw.strip():
         fields["password_hash"] = generate_password_hash(new_pw[:200])
-    if action == "add":
+    if action in ("add", "edit") and not fields["hourly_rate"]:
+        flash("Please add the repairer's hourly rate. Quotes are worked out from it.", "error")
+    elif action == "add":
         if not fields["name"]:
             flash("A repairer needs a name.", "error")
         else:
@@ -4499,6 +4501,9 @@ def repairer_profile_update():
             hours[day] = None
     if any(request.form.get(f"hours_{d}_start") for d, _ in WEEK_DAYS):
         fields["hours"] = json.dumps(hours)
+    if not fields["hourly_rate"]:
+        flash("Please add your hourly rate. Your quote range is worked out from it.", "error")
+        return redirect(url_for("repairer_profile") + "#p-hourly")
     db.update_repairer(con, rid, **fields)
     _save_repairer_logo(rid, request.files.get("logo"))
     flash("Profile saved.", "ok")

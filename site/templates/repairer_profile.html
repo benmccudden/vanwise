@@ -51,8 +51,8 @@
         </div>
         <div class="field">
           <label for="p-hourly">Hourly Rate ($/hr)</label>
-          <input id="p-hourly" type="number" name="hourly_rate" min="1" max="999" step="1" inputmode="numeric" value="{{ repairer.hourly_rate or '' }}" placeholder="e.g. 120">
-          <p class="help">Your exact hourly rate — Ben passes this on instead of a price band, so quotes come out accurate.</p>
+          <input id="p-hourly" type="number" name="hourly_rate" min="1" max="999" step="1" inputmode="numeric" value="{{ repairer.hourly_rate or '' }}" placeholder="e.g. 120" required>
+          <p class="help">Required. Your quote range is worked out from it: labour hours × your rate + parts.</p>
         </div>
         <div class="field">
           <label class="label">Service Type</label>
