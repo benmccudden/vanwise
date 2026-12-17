@@ -24,6 +24,9 @@
       {% if job.amount_cents and not job.paid and job.status != 'closed' and not job.report_ready %}
         {% set _ = tasks.append({'p': 1, 'title': 'Pay for your Pulse Check', 'text': 'For ' ~ van ~ '. Ben starts once payment is through.', 'href': url_for('status', token=job.token), 'btn': 'Pay', 'main': True}) %}
       {% endif %}
+      {% if job.needs_location %}
+        {% set _ = tasks.append({'p': 2, 'title': 'Tell ' ~ b.business ~ ' where your van is', 'text': 'They are coming to ' ~ van ~ (' on ' ~ b.date_label if b.date_label else '') ~ '. Add the address or caravan park.', 'href': url_for('status', token=job.token) ~ '#van-location', 'btn': 'Add', 'main': True}) %}
+      {% endif %}
       {% if b and b.status == 'booked' and b.repairer_done_at and not b.owner_done_at %}
         {% set _ = tasks.append({'p': 2, 'title': 'Confirm the repair is done', 'text': b.business ~ ' has marked ' ~ van ~ ' as repaired. Check it and confirm.', 'href': url_for('status', token=job.token) ~ '#quote', 'btn': 'Confirm', 'main': True}) %}
       {% endif %}

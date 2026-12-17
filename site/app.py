@@ -1691,6 +1691,8 @@ def owner_dashboard():
                                    if r["status"] == "countered"), None)
         j["booked_ref"] = next((_quote_view(r) for r in job_refs
                                 if r["status"] in ("booked", "done")), None)
+        _w = _where_view(j, next((r for r in job_refs if r["status"] in ("booked", "done")), None), "owner")
+        j["needs_location"] = bool(_w and _w["mode"] == "mobile" and not _w["set"] and _w["editable"])
         j["has_refs"] = bool(job_refs)
         j["rank"] = _owner_rank(j, job_refs)
         jobs.append(j)
