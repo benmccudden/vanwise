@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Your Profile &middot; {{ brand }}{% endblock %}
-{% block bodyclass %}login{% endblock %}
+{% block bodyclass %}admin-page{% endblock %}
 
 {% block content %}
-<section class="section-tight type-repairer-page" style="padding-top:22px">
+<section class="section-tight type-repairer-page">
   <div class="wrap-wide job-page-wrap">
 
     {% with messages = get_flashed_messages(with_categories=true) %}

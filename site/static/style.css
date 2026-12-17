@@ -183,8 +183,15 @@ img.acct-avatar[hidden], .acct-avatar[hidden] { display: none; }
 
 /* ---------------------------------------------------------------- blocks */
 
+/* Page layout standard: every page is one .section-tight (22px top, 40px
+   bottom) holding a .wrap. Widths: 760px standard (.wrap / .job-page-wrap),
+   480px for sign-in and sign-up (.form-wrap), 1080px for the home page. */
 .section { padding: 40px 0; }
-.section-tight { padding: 26px 0; }
+.section-tight { padding: 22px 0 40px; }
+.wrap.form-wrap { max-width: 480px; }
+/* One page-title size everywhere (the home hero keeps its own). */
+main h1, body.admin-page main h1, body.login main h1 { font-size: 26px; }
+@media (min-width: 761px) { main h1, body.admin-page main h1, body.login main h1 { font-size: 30px; } }
 .section + .section { border-top: 1px solid var(--line-soft); }
 .lede { font-size: 1.1em; color: var(--ink-soft); }
 .muted { color: var(--muted); }

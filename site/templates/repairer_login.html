@@ -5,10 +5,10 @@
 
 {% block content %}
 <section class="section">
-  <div class="wrap" style="max-width:420px">
+  <div class="wrap form-wrap">
     <div class="card">
       <p class="eyebrow">{{ brand }}</p>
-      <h1 class="icon-h" style="font-size:1.4em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.7c2.3.2 4 1.6 4.6 4.3"/></svg>Repairer Login</h1>
+      <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.7c2.3.2 4 1.6 4.6 4.3"/></svg>Repairer Login</h1>
       <p class="muted" style="font-size:.94em">Your briefs and licence documents. Concierge sets up your login &mdash; ring them if you are locked out.</p>
 
       {% with messages = get_flashed_messages(with_categories=true) %}

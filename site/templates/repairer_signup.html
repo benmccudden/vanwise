@@ -4,10 +4,10 @@
 
 {% block content %}
 <section class="section">
-  <div class="wrap" style="max-width:560px">
+  <div class="wrap form-wrap">
     <div class="card">
       <p class="eyebrow">{{ brand }}</p>
-      <h1 class="icon-h" style="font-size:1.4em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>Join as a Repairer</h1>
+      <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>Join as a Repairer</h1>
       <p class="muted" style="font-size:.94em">Apply to join the VanPulse bench. Concierge reviews every application and will text you login details if approved. VanPulse charges $30 per booked job accepted from a brief.</p>
 
       {% with messages = get_flashed_messages(with_categories=true) %}

@@ -4,14 +4,14 @@
 
 {% block content %}
 <section class="section-tight">
-  <div class="wrap" style="max-width:700px">
+  <div class="wrap">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}
         <div class="flash {{ category }}">{{ message }}</div>
       {% endfor %}
     {% endwith %}
     <p class="eyebrow">Job {{ job.id }} &middot; {{ pretty(job.created_at) }}</p>
-    <h1 style="font-size:1.5em">{{ job.van or 'Your van' }}</h1>
+    <h1>{{ job.van or 'Your van' }}</h1>
     <p class="lede">{{ job.category }}{% if job.suburb %} &middot; {{ job.suburb }}{% endif %}</p>
 
     {% set unpaid = job.amount_cents and not job.paid and job.status != 'closed' %}
