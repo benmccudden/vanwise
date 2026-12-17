@@ -61,8 +61,7 @@
         {% endif %}
         {% for r in briefs %}
         <li class="todo-item">
-          <span class="todo-tag">Repairer</span>
-          <span class="todo-body"><b>Ask {{ r.repairer_business or r.repairer_name }} if they can take the job</b>
+          <span class="todo-body"><b>Ask <span class="name-pill repairer">{{ r.repairer_business or r.repairer_name }}</span> if they can take the job</b>
             <span>Brief for <a href="{{ url_for('admin_job', job_id=r.job_id) }}">{{ r.van or r.job_id }}</a> sent {{ r.sent_ago }}{% if r.last_text_ago %}, reminded {{ r.last_text_ago }}{% endif %}. No reply yet.</span></span>
           <span class="todo-actions">
             {% if r.reminder_sms_href %}<a class="btn small" href="{{ r.reminder_sms_href }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Text</a>{% endif %}
@@ -78,8 +77,7 @@
         {% endfor %}
         {% for job in owners %}
         <li class="todo-item">
-          <span class="todo-tag owner">Owner</span>
-          <span class="todo-body"><b>Ask {{ (job.name or 'the owner').split()[0] }} how the repair went</b>
+          <span class="todo-body"><b>Ask <span class="name-pill owner">{{ job.name or 'the owner' }}</span> how the repair went</b>
             <span>Pulse Check for <a href="{{ url_for('admin_job', job_id=job.id) }}">{{ job.van or job.id }}</a> sent {{ job.sent_ago }}{% if job.last_text_ago %}, checked in {{ job.last_text_ago }}{% endif %}.</span></span>
           <span class="todo-actions">
             {% if job.sms_href %}<a class="btn small" href="{{ job.sms_href }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Text</a>{% endif %}
