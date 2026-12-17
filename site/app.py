@@ -470,7 +470,18 @@ def account_switch():
     if not check_csrf():
         abort(400)
     account = clean(request.form.get("account"), 20)
+    nxt = request.form.get("next") or ""
+    if not nxt.startswith("/") or nxt.startswith("//"):
+        nxt = ""
+    job_here = _job_from_path(nxt)
     current_rid = session.get("repairer_id") or ""
+    if job_here is not None and account == "repairer":
+        on_job = [r for r in db.referrals(con, job_here["id"])]
+        pick = next((r for r in on_job if r["status"] in ("booked", "done")), None) \
+            or next((r for r in on_job if r["status"] != "declined"), None) \
+            or (on_job[0] if on_job else None)
+        if pick:
+            current_rid = pick["repairer_id"]
     session.pop("admin", None)
     session.pop("repairer_id", None)
     session.pop("owner", None)
@@ -479,7 +490,7 @@ def account_switch():
     session.permanent = True
     if account == "admin":
         session["admin"] = True
-        return redirect(url_for("dashboard"))
+        return redirect(_switch_target(nxt, "admin", job_here) or url_for("dashboard"))
     if account == "repairer":
         r = db.get_repairer(con, current_rid) if current_rid else None
         if not (r and r["active"]):
@@ -487,14 +498,65 @@ def account_switch():
             r = actives[0] if actives else None
         if r:
             session["repairer_id"] = r["id"]
-            return redirect(url_for("repairer_dashboard"))
+            return redirect(_switch_target(nxt, "repairer", job_here) or url_for("repairer_dashboard"))
         flash("No active repairer account to switch to yet.", "error")
         return redirect(url_for("index"))
     if account == "owner":
         session["owner"] = True
         session["owner_email"] = "owner@example.com"
-        return redirect(url_for("owner_dashboard"))
+        return redirect(_switch_target(nxt, "owner", job_here) or url_for("owner_dashboard"))
     abort(400)
+
+
+def _job_from_path(path):
+    """The job a page is about, from its URL, for any account's version of it."""
+    path = (path or "").split("?")[0].split("#")[0]
+    parts = [p for p in path.split("/") if p]
+    try:
+        if len(parts) >= 3 and parts[0] == "admin" and parts[1] == "job":
+            return db.get(con, parts[2])
+        if len(parts) >= 2 and parts[0] == "s":
+            return db.by_token(con, parts[1])
+        if len(parts) >= 2 and parts[0] in ("brief", "job"):
+            return db.by_brief_token(con, parts[1])
+        if len(parts) >= 2 and parts[0] == "messages" and parts[1].startswith("J"):
+            return db.get(con, parts[1])
+    except Exception:
+        return None
+    return None
+
+
+def _switch_target(path, account, job):
+    """Same page, as the other account sees it. None means their dashboard."""
+    if not path:
+        return None
+    bare = path.split("?")[0].split("#")[0].rstrip("/") or "/"
+    parts = [p for p in bare.split("/") if p]
+    if job is not None:
+        report = bare.endswith("/report") or bare.endswith("/preview") or (
+            parts[0] == "brief" and len(parts) == 2) or (parts[0] == "admin" and bare.endswith("/brief"))
+        if parts[0] == "messages":
+            return path
+        if account == "admin":
+            return url_for("admin_job", job_id=job["id"]) + ("/preview" if report else "")
+        if account == "owner":
+            return url_for("status_report" if report else "status", token=job["token"])
+        if job["brief_token"]:
+            return url_for("brief_page" if report else "repairer_job", token=job["brief_token"])
+        return None
+    groups = {
+        "dash": {"admin": "/dashboard", "repairer": "/repairer", "owner": "/owner"},
+        "jobs": {"admin": "/admin", "repairer": "/repairer/jobs", "owner": "/owner"},
+        "cal": {"admin": "/calendar", "repairer": "/repairer/calendar", "owner": "/owner/calendar"},
+    }
+    for g in groups.values():
+        if bare in g.values() or (bare == "/repairer/briefs" and g is groups["jobs"]):
+            if g is groups["jobs"] and bare == "/owner":
+                g = groups["dash"]
+            return g[account]
+    if parts and parts[0] in ("admin", "repairer", "owner", "calendar", "dashboard"):
+        return None
+    return path
 
 
 @app.get("/account/logout")
@@ -1450,6 +1512,7 @@ def brief_page(token):
 
 
 @app.get("/brief/<token>/job")
+@app.get("/job/<token>/brief")
 def repairer_job(token):
     """The repairer's job page: same layout as the Concierge job page.
     Progress, the quote and reply actions, the visit and messages. The

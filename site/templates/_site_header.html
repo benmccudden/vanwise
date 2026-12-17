@@ -57,6 +57,7 @@
           {% if account_switch %}
           <form method="post" action="{{ url_for('account_switch') }}" class="acct-switch">
             <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
             <span class="acct-switch-title">Switch Account (Testing)</span>
             <span class="acct-switch-btns">
               <button type="submit" name="account" value="admin" class="acct-sw-btn{{ ' on' if local_account and local_account.type == 'Concierge' }}">Concierge</button>
