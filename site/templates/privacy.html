@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Privacy &middot; {{ brand }}{% endblock %}
+
+{% block content %}
+<section class="section-tight">
+  <div class="wrap" style="max-width:680px">
+    <p class="eyebrow">Privacy</p>
+    <h1>Privacy</h1>
+    <p class="muted">
+      What I collect, why, who sees it, and how to get it deleted. Last updated {{ year }}.
+    </p>
+
+    <div class="card">
+      <h2>What I collect</h2>
+      <ul style="margin-bottom:0">
+        <li>Your name, mobile number, and email address if you give one.</li>
+        <li>Where the van is, the van's make, model and year, and what is not working.</li>
+        <li>Your description of the fault, and the photos and video you send.</li>
+        <li>The assessment I write about your van, and the notes behind it.</li>
+        <li>Payment confirmation from the payment provider. I do not see or store your card
+            number.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Why I collect it</h2>
+      <ul style="margin-bottom:0">
+        <li>To diagnose the fault and write the assessment you paid for.</li>
+        <li>To contact you about the job, including asking for a better photo.</li>
+        <li>To keep a record of what I advised, in case we need to look at it again.</li>
+        <li>To meet tax and record keeping obligations.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Who sees it</h2>
+      <p>
+        Me, and the people who help run the site and take payment. That means the hosting
+        provider that stores the files, and the payment provider that processes the card.
+        They see only what they need to do that job.
+      </p>
+      <p style="margin-bottom:0">
+        I do not sell your details, and I do not use them for advertising. When you buy a
+        diagnosis, you agree that I may send the repair brief you can see alongside the
+        assessment to a suitable repairer, so they can quote for and carry out the work.
+        The brief contains your van details, the suburb where it is, the fault and the
+        likely fix &mdash; it does not contain your name, phone number, email address or
+        your photos, and those are not sent to a repairer unless you ask me to. If
+        you'd rather I didn't pass the brief on, tell me when you order or reply to my
+        text or email and I won't.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>How long I keep it</h2>
+      <p style="margin-bottom:0">
+        Job records and assessments are kept for up to twelve months, so I can answer a question
+        about a diagnosis later. Photos and video are kept with the job. Ask me and I will
+        delete the files sooner, unless I am required to keep a record for tax or a dispute.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Your job link</h2>
+      <p style="margin-bottom:0">
+        Your job page is reachable by a long random link. Anyone with that link can see it,
+        so keep it to yourself. If you think it has been shared, ring me and I will issue a
+        new one.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Cookies</h2>
+      <p style="margin-bottom:0">
+        The site sets one session cookie so forms work. It is not used for tracking, and
+        there are no advertising cookies. The assessment builder keeps a draft in your own
+        browser while you work on it.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Getting a copy, or getting it deleted</h2>
+      <p style="margin-bottom:0">
+        Use the <a href="{{ url_for('start') }}">diagnosis form</a>{% if email %} or email {{ email }}{% endif %}
+        and say what you want.
+        I will confirm what I hold and either send it to you or delete it, normally within a
+        few days. If you are not happy with how I have handled it, you can contact the
+        Office of the Australian Information Commissioner.
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

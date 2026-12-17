@@ -1,0 +1,89 @@
+<div class="card">
+          <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.7c2.3.2 4 1.6 4.6 4.3"/></svg>Pick a Repairer</h2>
+          <p class="muted brief-intro">Send them the repair brief so they can quote for the work.</p>
+          {% if not job.report_ready %}
+          <p class="muted" style="margin:0 0 8px">Publish the assessment first &mdash; then the brief can be sent.</p>
+          {% endif %}
+          <ol class="brief-steps">
+              <li>
+                {% if repairers %}
+                {% set recs = repairers|selectattr('recommended')|list %}
+                <div class="rec-list" id="rec-list" role="radiogroup" aria-label="Repairers" data-ready="{{ '1' if job.report_ready else '0' }}">
+                  {% set others = repairers|rejectattr('recommended')|list %}
+                  {% set show_others = job.report_ready and recs|length < 3 %}
+                  {% set candidates = recs + (others if show_others else []) %}
+                  {% for r in candidates %}
+                  {% if loop.index0 == recs|length and show_others %}<p class="rec-others-title{% if loop.index > 4 %} rec-extra" hidden{% else %}">Others</p>{% endif %}{% endif %}
+                  <label class="rec-row{% if loop.index > 4 %} rec-extra{% endif %}"{% if loop.index > 4 %} hidden{% endif %}>
+                    <input type="radio" name="repairer_id" value="{{ r.id }}" data-sms="{{ r.sms_href }}" data-texted="{{ '1' if r.texted else '0' }}" data-reason="{{ r.reason }}" data-recommended="{{ '1' if r.recommended else '0' }}"{% if loop.first and r.recommended %} checked{% endif %} onchange="briefSms(this)">
+                    <span class="rec-main">
+                      {% if r.service_type %}<span class="rep-service-line">{% if r.service_type == 'Workshop' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="1.5"/><path d="M9.5 20v-4.5h5V20"/><path d="M8.5 8h2M13.5 8h2M8.5 11.5h2M13.5 11.5h2"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5h11v9h-11z"/><path d="M13.5 10h3.6l3 3v2.5h-6.6"/><circle cx="6.8" cy="17.8" r="1.7"/><circle cx="16.8" cy="17.8" r="1.7"/></svg>{% endif %}{{ {'Mobile': 'Mobile', 'Workshop': 'Workshop', 'Both': 'Mobile & Workshop'}[r.service_type] }}</span>{% endif %}
+                      <span class="rec-head">{% if r.logo_path %}<img class="rep-logo" src="{{ url_for('static', filename='img/repairer-logos/' ~ r.logo_path) }}" alt="">{% else %}<span class="rep-logo-fallback" style="background:{{ r.logo_color }}" aria-hidden="true">{{ r.initials }}</span>{% endif %}<span class="rec-name"><b>{{ r.business or r.name }}</b></span></span>
+                      {% if r.reason or r.area or r.hourly_rate %}<span class="rec-reason">{{ r.reason or r.area }}{% if r.hourly_rate %} &middot; ${{ r.hourly_rate }}/hr{% endif %}</span>{% endif %}
+                      {% if r.license_list %}<span class="rep-chips">{% for lic in r.license_list %}{% set lic_docs = r.license_docs|selectattr('license_type', 'equalto', lic)|list %}{% set lic_current = lic_docs|selectattr('status', 'equalto', 'current')|list %}{% set lic_expiring = lic_docs|selectattr('status', 'equalto', 'expiring')|list %}<span class="rep-chip {{ 'ok' if lic_current else 'warn' if lic_expiring else 'bad' if lic_docs else 'lic' }}">{% if lic_current or lic_expiring %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>{% endif %}{{ lic }}</span>{% endfor %}</span>{% endif %}
+                    </span>{% if r.recommended %}<span class="rec-badge rec-badge-corner">Recommended</span>{% endif %}
+                  </label>
+                  {% endfor %}
+                  {% if candidates|length > 4 %}
+                  <button type="button" class="btn quiet small rec-showmore" id="rec-showmore" onclick="document.querySelectorAll('.rec-row.rec-extra, .rec-others-title.rec-extra').forEach(function(e){e.hidden=false;});this.hidden=true;">Show more</button>
+                  {% endif %}
+                  {% if not recs and not job.report_ready %}
+                  <p class="muted" style="margin:0">No recommended repairers match this job yet.</p>
+                  {% endif %}
+                </div>
+                <p class="hint" id="brief-rec-hint">{{ rec_hint }}</p>
+                {% else %}
+                <p class="muted" style="margin:0">No repairers yet &mdash; <a href="{{ url_for('repairer_admin') }}">add one first</a>.</p>
+                {% endif %}
+              </li>
+              <li>
+                <h3 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>Send them the message</h3>
+                <div class="brief-send-btns">
+                  <a class="btn quiet off" id="brief-sms" href="#" onclick="return !this.classList.contains('off');"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Text Repairer</a>
+                  <form method="post">
+                    <input type="hidden" name="csrf" value="{{ csrf }}">
+                    <input type="hidden" name="action" value="texted">
+                    <input type="hidden" id="brief-audience" name="audience" value="">
+                    <input type="hidden" id="brief-sent" name="sent" value="1">
+                    <button class="btn quiet off" id="brief-mark-btn" type="submit" aria-pressed="false">Mark Texted</button>
+                  </form>
+                </div>
+              </li>
+            </ol>
+          {% if referrals %}
+          <h3 class="brief-sent-title icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Sent So Far</h3>
+          {% for ref in referrals %}
+          <div class="ref-item" data-referral-id="{{ ref.id }}">
+            <div class="ref-top">
+              <b>{{ ref.repairer_business or ref.repairer_name }}</b>
+              <span class="ref-actions">
+                {% if ref.repairer_phone %}<a class="btn quiet ref-icon-btn" href="tel:{{ ref.repairer_phone }}" aria-label="Call {{ ref.repairer_business or ref.repairer_name }}" title="Call {{ ref.repairer_business or ref.repairer_name }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>{% endif %}
+                {% if ref.reminder_sms_href %}<a class="btn quiet ref-icon-btn" href="{{ ref.reminder_sms_href }}" aria-label="Text a reminder to {{ ref.repairer_business or ref.repairer_name }}" title="Text a reminder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg></a>{% endif %}
+                <span class="pill {{ 'ready' if ref.status in ('accepted', 'booked', 'done') else 'building' if ref.status == 'quoted' else '' }}">{{ ref.status }}</span>
+              </span>
+            </div>
+            <p class="muted ref-meta">Sent {{ pretty(ref.sent_at) }}{% if ref.outcome %} &middot; {{ ref.outcome }}{% endif %}{% if ref.texted %} &middot; Texted &#10003;{% endif %}</p>
+            {% if ref.status in ('sent', 'accepted', 'quoted') %}
+            <form method="post" style="margin-top:8px">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="action" value="ref-booked">
+              <input type="hidden" name="referral_id" value="{{ ref.id }}">
+              <button class="btn quiet small" type="submit">Mark Booked</button>
+            </form>
+            {% endif %}
+            {% if ref.status == 'booked' and (ref.repairer_done_at or ref.owner_done_at or ref.review_at) %}
+            <p class="muted ref-meta" style="margin-top:8px">
+              Repairer done: {{ 'Yes' if ref.repairer_done_at else 'Not yet' }} &middot; Owner done: {{ 'Yes' if ref.owner_done_at else 'Not yet' }}
+              {% if ref.review_at %}<br><b>Review requested</b> by {{ ref.review_by }}: {{ ref.review_note }}{% endif %}
+            </p>
+            <form method="post" style="margin-top:8px">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="action" value="ref-manual-complete">
+              <input type="hidden" name="referral_id" value="{{ ref.id }}">
+              <button class="btn quiet small" type="submit">Complete Job Manually</button>
+            </form>
+            {% endif %}
+          </div>
+          {% endfor %}
+          {% endif %}
+        </div>

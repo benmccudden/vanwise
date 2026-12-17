@@ -1,0 +1,34 @@
+<details class="card opt-note" style="margin-bottom:16px"{% if feed_url or feed_last %} open{% endif %}>
+  <summary>Sync with Phone Calendar{% if feed_last %} &mdash; Last Synced {{ feed_last }}{% endif %}</summary>
+  {% if feed_url %}
+    <p class="muted" style="margin-top:10px">Copy this link, then add it as a subscribed calendar on your phone (below). Bookings update automatically when your phone refreshes.</p>
+    <div class="field">
+      <label for="cal-feed-url">Your calendar link</label>
+      <input id="cal-feed-url" type="text" readonly value="{{ feed_url }}" onclick="this.select()">
+    </div>
+    <button class="btn quiet small" type="button" data-copy-feed-url>Copy Link</button>
+    <p class="muted" style="margin:10px 0 0"><b>iPhone:</b> Settings &rarr; Calendar &rarr; Accounts &rarr; Add Account &rarr; Other &rarr; Add Subscribed Calendar, then paste the link.</p>
+    <p class="muted" style="margin:6px 0 0"><b>Android (Google Calendar):</b> calendar.google.com &rarr; Settings &rarr; Add calendar &rarr; From URL, then paste the link.</p>
+    <p style="margin:10px 0 0">{% if feed_last %}Last synced: <b>{{ feed_last }}</b>{% else %}Not synced yet — subscribe above and your bookings will appear on your phone.{% endif %}</p>
+  {% else %}
+    <p class="muted" style="margin-top:10px">Create your private calendar link, then add it on your phone as a subscribed calendar so bookings appear automatically.</p>
+    {% if feed_last %}<p style="margin:0 0 10px">Last synced: <b>{{ feed_last }}</b></p>{% endif %}
+  {% endif %}
+  <form method="post" action="{{ feed_action }}" style="margin-top:12px">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="btn quiet small" type="submit">{{ 'Create Calendar Link' if not feed_url else 'Regenerate Link' }}</button>
+    {% if feed_url %}<span class="muted" style="margin-left:8px">Regenerating stops the old link straight away.</span>{% endif %}
+  </form>
+</details>
+<script>
+document.querySelectorAll("[data-copy-feed-url]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var input = document.getElementById("cal-feed-url");
+    if (!input) return;
+    input.select();
+    if (navigator.clipboard) { navigator.clipboard.writeText(input.value); }
+    btn.textContent = "Copied";
+    setTimeout(function () { btn.textContent = "Copy Link"; }, 2000);
+  });
+});
+</script>

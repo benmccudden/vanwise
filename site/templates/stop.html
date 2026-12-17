@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Stop and read this &middot; {{ brand }}{% endblock %}
+{% block bodyclass %}safety{% endblock %}
+
+{% block content %}
+<section class="section-tight">
+  <div class="wrap" style="max-width:680px">
+    <p class="eyebrow" style="color:#8c3a22">&#9888; Safety warning &middot; no charge</p>
+
+    {% if job.safety == 'Smell of gas' %}
+    <h1>Get out. Do not touch any switches.</h1>
+    {% elif job.safety == 'Smoke or burning smell' %}
+    <h1>Get everyone out of the van.</h1>
+    {% elif job.safety == 'Sparks or hot wires' %}
+    <h1>Turn it off. Keep clear of it.</h1>
+    {% else %}
+    <h1>Do not touch the battery.</h1>
+    {% endif %}
+
+    <p class="lede" style="margin-bottom:18px">
+      You told me: <strong>{{ job.safety }}</strong>. That isn't something I can sort out from photos, so please don't use the van
+      until a qualified person has looked at it in person.
+    </p>
+
+    <p class="muted" style="text-align:center;font-size:.95em;font-weight:600;margin-bottom:8px">
+      Life-threatening emergency? Tap below.
+    </p>
+    <p style="margin-bottom:20px">
+      <a class="emergency-btn" href="tel:000" aria-label="Call 000, emergency">
+        <svg viewBox="0 0 96 40" aria-hidden="true"><use href="#i-handset"/></svg>
+        <span class="e-num">000</span>
+        <span class="e-word">EMERGENCY</span>
+      </a>
+    </p>
+
+    <div class="danger-now">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>Do This Now</h2>
+      {% if job.safety == 'Smell of gas' %}
+      <ol>
+        <li><span class="do-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-people"/></svg></span><span>Get everyone out of the van, and keep them out.</span></li>
+        <li><span class="do-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-bottle"/></svg></span><span>If you can reach the bottle safely, turn the gas off there. Do not reach past anything hot.</span></li>
+        <li><span class="do-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-switch-off"/></svg></span><span>Do not touch light switches, appliance switches or the battery isolator.</span></li>
+        <li><span class="do-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-flame-off"/></svg></span><span>No naked flames, no smoking, and do not start the car or the generator.</span></li>
+        <li><span class="do-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg></span><span>If you can still smell gas outside the van, move away and call 000.</span></li>
+      </ol>
+      {% elif job.safety == 'Smoke or burning smell' %}
+      <ol>
+        <li><span class="do-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-people"/></svg></span><span>Get everyone out of the van and away from it.</span></li>
+        <li><span class="do-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg></span><span>Flame or heavy smoke? Call 000 first.</span></li>
+        <li><span class="do-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-panel-off"/></svg></span><span>Do not open the battery compartment or the electrical panel to investigate.</span></li>
+        <li><span class="do-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-plug"/></svg></span><span>Turn off the power at the park outlet, only if it is safe to reach.</span></li>
+      </ol>
+      {% elif job.safety == 'Sparks or hot wires' %}
+      <ol>
+        <li><span class="do-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-plug"/></svg></span><span>Turn off the 240V inlet at the park outlet, if you can reach it safely.</span></li>
+        <li><span class="do-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-power"/></svg></span><span>Turn off the battery isolator, but do not touch a cable that is hot or scorched.</span></li>
+        <li><span class="do-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-plug-off"/></svg></span><span>Don't use anything plugged in near it.</span></li>
+        <li><span class="do-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-spray-off"/></svg></span><span>Do not cover it, and do not spray anything on it.</span></li>
+      </ol>
+      {% else %}
+      <ol>
+        <li><span class="do-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-battery-off"/></svg></span><span>Do not touch, move or charge the battery.</span></li>
+        <li><span class="do-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-sun"/></svg></span><span>Turn off the charger and the solar input, if there is a switch you can reach safely.</span></li>
+        <li><span class="do-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-wind"/></svg></span><span>Let fresh air in, and keep people away from the battery compartment.</span></li>
+        <li><span class="do-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg></span><span>Hissing, leaking or getting hotter? Get out and call 000.</span></li>
+      </ol>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2 class="icon-h" style="font-size:1.1em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Then, While You Wait</h2>
+      <ul style="margin-bottom:10px">
+        <li>Leave everything where it is. Do not lift panels, pull fuses or reset breakers to test it.</li>
+        <li>Keep kids, pets and bystanders clear of the van.</li>
+        <li>Only if it is safe and you are well away from the problem, write down the time and what happened, and take a photo if you can.</li>
+      </ul>
+      <p class="muted" style="margin-bottom:0">
+        These are general precautions, not a diagnosis. If you are unsure about any step
+        above, leave it alone.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2 class="icon-h" style="font-size:1.1em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>What Happens Now</h2>
+      <p style="margin-bottom:0">
+        So far I only have the danger you picked &ndash; no name or number yet, and nothing has
+        been charged. Tap Call Concierge below and we will sort out who looks at it in person.
+        If you would rather I deleted this record, say so and I will.
+      </p>
+    </div>
+
+    <p style="text-align:center;margin-top:26px">
+      <a class="btn call-pill" href="tel:{{ phone_link }}">&#9742; Call Concierge</a>
+    </p>
+    <p class="muted" style="text-align:center;font-size:.9em">
+      No charge for the call.
+    </p>
+  </div>
+</section>
+{% endblock %}

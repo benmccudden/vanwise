@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ brand }}{% endblock %}</title>
+<meta name="description" content="{% block description %}Remote caravan diagnosis from photos and a short video. One page, a clear next step, $39.{% endblock %}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261217">
+{% if clerk_publishable_key %}
+<script async crossorigin="anonymous" data-clerk-publishable-key="{{ clerk_publishable_key }}" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js" type="text/javascript"></script>
+{% endif %}
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='logo-mark.svg') }}">
+{% block head %}{% endblock %}
+</head>
+<body class="{% block bodyclass %}{% endblock %}">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-people" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.7c2.3.2 4 1.6 4.6 4.3"/></g></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.8" r="3.3"/><path d="M5 19.6c1.3-3.5 3.9-5.2 7-5.2s5.7 1.7 7 5.2"/></g></symbol>
+    <symbol id="i-bottle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7.5" y="8" width="9" height="12" rx="3"/><path d="M12 8V5.2M9 5.2h6M9.8 5.2L12 3l2.2 2.2"/></g></symbol>
+    <symbol id="i-switch-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9" width="17" height="6.5" rx="3.25"/><circle cx="8" cy="12.2" r="1.7" fill="currentColor" stroke="none"/><path d="M6.5 6.5l11 11"/></g></symbol>
+    <symbol id="i-flame-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2c.8 2.6-1.8 4-1.8 6.3a3.4 3.4 0 0 0 6.8 0c0-1.2-.5-2.1-1.2-3 .9 1.1 2.7 2.6 2.7 5a6.5 6.5 0 1 1-13 0C5.5 7.8 8.6 6 12 3.2z"/><path d="M6 6l12 12"/></g></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h4L10.3 8 8 9.8a12.5 12.5 0 0 0 6.2 6.2L16 13.7l4.5 1.3v4A1.8 1.8 0 0 1 18.6 21C10 20.5 3.5 14 3 5.4A1.8 1.8 0 0 1 5 3.5z"/></g></symbol>
+    <symbol id="i-panel-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4.5 4.5l15 15"/></g></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v4.5M15 3v4.5"/><path d="M6.8 7.5h10.4V11a5.2 5.2 0 0 1-10.4 0V7.5z"/><path d="M12 16v4.5"/></g></symbol>
+    <symbol id="i-plug-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v4.5M15 3v4.5"/><path d="M6.8 7.5h10.4V11a5.2 5.2 0 0 1-10.4 0V7.5z"/><path d="M12 16v4.5"/><path d="M4.5 4.5l15 15"/></g></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v7"/><path d="M6.6 6.2a7.5 7.5 0 1 0 10.8 0"/></g></symbol>
+    <symbol id="i-spray-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="9.5" width="7.5" height="10.5" rx="1.8"/><path d="M11.5 9.5V6.8h4.2v2.4M15.7 7.4l2.8-.8"/><circle cx="20" cy="5" r=".5" fill="currentColor" stroke="none"/><circle cx="19.2" cy="8.4" r=".5" fill="currentColor" stroke="none"/><path d="M4.5 4.5l15 15"/></g></symbol>
+    <symbol id="i-battery-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.8" y="8" width="15.5" height="8.5" rx="2"/><path d="M21.2 11v2.5"/><path d="M4 4l16 16"/></g></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.6"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/></g></symbol>
+    <symbol id="i-wind" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.2h9.2a2.9 2.9 0 1 0-2.9-2.9"/><path d="M2.2 12.2h13.4a2.9 2.9 0 1 1-2.9 2.9"/><path d="M3 16.4h6.5"/></g></symbol>
+    <symbol id="i-handset" viewBox="0 0 96 40"><path fill="#fff" d="M14 34V22C14 8 30 2 48 2s34 6 34 20v12H62V24c0-4-6-7-14-7s-14 3-14 7v10z"/><path stroke="#cf1710" stroke-width="2.5" d="M14 26h20M62 26h20"/></symbol>
+  </defs>
+</svg>
+
+{% block chrome %}
+<header class="site-head">
+  <div class="wrap-wide bar">
+    <a class="brand" href="{% if local_account and local_account.type == 'Concierge' %}{{ url_for('dashboard') }}{% elif local_account and local_account.type == 'Repairer' %}{{ url_for('repairer_dashboard') }}{% elif local_account and local_account.type == 'Owner' %}{{ url_for('owner_dashboard') }}{% else %}{{ url_for('index') }}{% endif %}">
+      <img class="brand-mark" src="{{ url_for('static', filename='logo-mark.svg') }}" alt="" width="62" height="34">
+      <span class="name">{% if brand == "VanWise" %}<span class="name-van">Van</span><span class="name-wise">Wise</span>{% else %}{{ brand }}{% endif %}</span>
+    </a>
+    {# Account icon + dropdown. Identities: local admin/repairer sessions
+       (server-rendered) and Clerk (populated by JS via @clerk/clerk-js and
+       /account/me when CLERK_PUBLISHABLE_KEY is set). #}
+    {% if not local_account %}<a id="clerk-signin" class="head-login" href="{{ url_for('login') }}">Log In</a>{% endif %}
+    <span class="nav-user-wrap" id="acct-wrap"{% if not local_account %} hidden{% endif %}>
+      <button type="button" id="nav-user-btn" class="nav-user{% if local_account %} type-{{ local_account.type|lower }}{% endif %}{{ ' on' if session.get('admin') or session.get('repairer_id') or session.get('owner') }}" aria-label="Account" aria-haspopup="true" aria-expanded="false" onclick="var w=this.parentNode; w.classList.toggle('open'); this.setAttribute('aria-expanded', w.classList.contains('open') ? 'true' : 'false');">{% if local_account %}<span class="nav-user-initial" aria-hidden="true">{{ local_account.name[:1]|upper }}</span>{% else %}<svg class="nav-user-icon" aria-hidden="true"><use href="#i-user"/></svg>{% endif %}</button>
+      <span class="nav-tip" role="menu" aria-label="Account">
+        <span class="acct-panel">
+          {% if local_account %}
+          <span class="acct-head">
+            <span class="acct-avatar" aria-hidden="true">{{ local_account.name[:1]|upper }}</span>
+            <span class="acct-id"><b>{{ local_account.name }}</b><span>{{ local_account.email }}</span></span>
+            <span class="acct-type type-{{ local_account.type|lower }}">{{ local_account.type }}</span>
+          </span>
+          <span class="acct-links">
+            {% if local_account.type == 'Concierge' %}
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('admin') }}">Jobs</a>
+            <a href="{{ url_for('repairer_admin') }}">Repairers</a>
+            <a href="{{ url_for('logout') }}">Sign Out</a>
+            {% elif local_account.type == 'Repairer' %}
+            <a href="{{ url_for('repairer_dashboard') }}">Repairer Dashboard</a>
+            <a href="{{ url_for('repairer_profile') }}">Profile</a>
+            <a href="{{ url_for('repairer_logout') }}">Sign Out</a>
+            {% else %}
+            <a href="{{ url_for('owner_dashboard') }}">My Assessments</a>
+            <a href="{{ url_for('account_logout') }}">Sign Out</a>
+            {% endif %}
+          </span>
+          {% endif %}
+          <span id="acct-clerk" hidden>
+            <span class="acct-head">
+              <img class="acct-avatar" id="acct-clerk-avatar" alt="" hidden>
+              <span class="acct-avatar" id="acct-clerk-initial" aria-hidden="true">?</span>
+              <span class="acct-id"><b id="acct-clerk-name">Account</b><span id="acct-clerk-email"></span></span>
+              <span class="acct-type type-owner" id="acct-clerk-type">Owner</span>
+            </span>
+            <span class="acct-links">
+              <span id="clerk-user-button"></span>
+              <a href="#" id="clerk-signout">Sign Out</a>
+            </span>
+            <span class="acct-note">Signed in with Clerk. Manage account opens your Clerk profile and security settings.</span>
+          </span>
+          {% if account_switch %}
+          <form method="post" action="{{ url_for('account_switch') }}" class="acct-switch">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <span class="acct-switch-title">Switch Account (Testing)</span>
+            <span class="acct-switch-btns">
+              <button type="submit" name="account" value="admin" class="acct-sw-btn{{ ' on' if local_account and local_account.type == 'Concierge' }}">Concierge</button>
+              <button type="submit" name="account" value="repairer" class="acct-sw-btn{{ ' on' if local_account and local_account.type == 'Repairer' }}">Repairer</button>
+              <button type="submit" name="account" value="owner" class="acct-sw-btn{{ ' on' if local_account and local_account.type == 'Owner' }}">Owner</button>
+            </span>
+          </form>
+          {% endif %}
+        </span>
+      </span>
+    </span>
+  </div>
+</header>
+{% block adminbar %}{% include "_loggedin_navbar.html" %}{% endblock %}
+{% endblock %}
+
+<main>
+{% block content %}{% endblock %}
+</main>
+
+{% block bottomnav %}{% if local_account %}{% include "_loggedin_bottomnav.html" %}{% endif %}{% endblock %}
+
+{% block footer %}
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-row">
+      <div class="brand">
+        <img class="brand-mark" src="{{ url_for('static', filename='logo-mark.svg') }}" alt="" width="54" height="30">
+        <span class="name">{% if brand == "VanWise" %}<span class="name-van">Van</span><span class="name-wise">Wise</span>{% else %}{{ brand }}{% endif %}</span>
+      </div>
+      <p class="foot-links">
+        <a href="{{ url_for('start') }}">Start a Diagnosis</a>{% if email %} &middot;
+        <a href="mailto:{{ email }}">{{ email }}</a>{% endif %} &middot;
+        <a href="{{ url_for('terms') }}">Terms</a> &middot;
+        <a href="{{ url_for('privacy') }}">Privacy</a> &middot;
+        <a href="{{ url_for('login') }}">Concierge Login</a> &middot;
+        <a href="{{ url_for('repairer_signup') }}">Join as a Repairer</a>
+      </p>
+    </div>
+    <div class="fine">
+      <p>{{ brand }}{% if abn %} &middot; ABN {{ abn }}{% endif %}</p>
+      <p>A remote opinion based on what you send. It is not an inspection, a certificate or a
+         roadworthy. Gas and electrical work is carried out by licensed tradespeople.</p>
+      <p>&copy; {{ year }} {{ brand }}</p>
+    </div>
+  </div>
+</footer>
+{% endblock %}
+
+{% block scripts %}{% endblock %}
+{% if clerk_publishable_key %}
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function setType(el, t) {
+    el.textContent = t;
+    el.className = "acct-type type-" + String(t).toLowerCase();
+  }
+  async function refreshClerkAccount() {
+    if (!window.Clerk) return;
+    try { await Clerk.load(); } catch (e) { return; }
+    var signinBtn = $("clerk-signin");
+    if (signinBtn) signinBtn.hidden = !!Clerk.isSignedIn;
+    if (!Clerk.isSignedIn || !Clerk.user) return;
+    var user = Clerk.user;
+    var email = "";
+    try { email = (user.primaryEmailAddress && user.primaryEmailAddress.emailAddress) || ""; } catch (e) {}
+    var name = user.fullName || ((user.firstName || "") + " " + (user.lastName || "")).trim() || email || "Account";
+    var type = "Owner";
+    var meta = user.publicMetadata || {};
+    var role = String(meta.role || meta.accountType || meta.account_type || "").toLowerCase();
+    if (role === "admin") type = "Concierge"; else if (role === "repairer") type = "Repairer";
+    var block = $("acct-clerk");
+    block.hidden = false;
+    var wrapEl = $("acct-wrap");
+    if (wrapEl) wrapEl.hidden = false;
+    var soEl = $("acct-signedout");
+    if (soEl) soEl.hidden = true;
+    $("acct-clerk-name").textContent = name;
+    $("acct-clerk-email").textContent = email;
+    setType($("acct-clerk-type"), type);
+    var initial = $("acct-clerk-initial");
+    initial.textContent = (name || "?").trim().charAt(0).toUpperCase();
+    if (user.imageUrl) {
+      var av = $("acct-clerk-avatar");
+      av.src = user.imageUrl; av.hidden = false; initial.hidden = true;
+      var nav = $("nav-user-btn");
+      if (nav) {
+        nav.innerHTML = "";
+        var img = document.createElement("img");
+        img.src = user.imageUrl; img.alt = ""; img.className = "nav-user-avatar";
+        nav.appendChild(img);
+      }
+    }
+    if (!user.imageUrl) {
+      var navBtn0 = $("nav-user-btn");
+      if (navBtn0) {
+        navBtn0.innerHTML = "";
+        var sp0 = document.createElement("span");
+        sp0.className = "nav-user-initial";
+        sp0.textContent = initial.textContent;
+        navBtn0.appendChild(sp0);
+      }
+    }
+    var ub = $("clerk-user-button");
+    if (ub && Clerk.mountUserButton) { try { Clerk.mountUserButton(ub); } catch (e) {} }
+    try {
+      var token = Clerk.session ? await Clerk.session.getToken() : null;
+      if (token) {
+        var r = await fetch("/account/me", { headers: { "Authorization": "Bearer " + token } });
+        if (r.ok) {
+          var me = await r.json();
+          if (me.name) { $("acct-clerk-name").textContent = me.name; initial.textContent = me.name.trim().charAt(0).toUpperCase(); }
+          if (me.email) $("acct-clerk-email").textContent = me.email;
+          if (me.type) setType($("acct-clerk-type"), me.type);
+        }
+      }
+    } catch (e) {}
+  }
+  window.addEventListener("load", refreshClerkAccount);
+  document.addEventListener("click", function (ev) {
+    if (ev.target && ev.target.id === "clerk-signin") {
+      ev.preventDefault();
+      if (window.Clerk && Clerk.openSignIn) Clerk.openSignIn({ afterSignInUrl: location.href });
+    }
+    if (ev.target && ev.target.id === "clerk-signout") {
+      ev.preventDefault();
+      if (window.Clerk && Clerk.signOut) Clerk.signOut().then(function () { location.reload(); });
+    }
+  });
+})();
+</script>
+{% endif %}
+<script>
+document.querySelectorAll("body.admin-page .flash, body.login .flash, body.owner-page .flash").forEach(function (el) {
+  el.setAttribute("role", "status");
+  el.setAttribute("aria-live", "polite");
+  var words = el.textContent.trim().split(/\s+/).length;
+  var ms = Math.min(12000, Math.max(5000, words * 320));
+  var timer = null;
+  var close = document.createElement("button");
+  close.type = "button";
+  close.className = "toast-close";
+  close.setAttribute("aria-label", "Dismiss");
+  close.textContent = "\u00d7";
+  el.appendChild(close);
+  function dismiss() {
+    el.classList.add("toast-out");
+    setTimeout(function () { el.remove(); }, 260);
+  }
+  function start() {
+    clearTimeout(timer);
+    timer = setTimeout(dismiss, ms);
+  }
+  close.addEventListener("click", function () { clearTimeout(timer); dismiss(); });
+  el.addEventListener("mouseenter", function () { clearTimeout(timer); });
+  el.addEventListener("mouseleave", start);
+  el.addEventListener("touchstart", function () { clearTimeout(timer); }, { passive: true });
+  el.addEventListener("touchend", start, { passive: true });
+  start();
+});
+</script>
+</body>
+</html>

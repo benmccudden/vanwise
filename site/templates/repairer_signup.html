@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Join as a Repairer &middot; {{ brand }}{% endblock %}
+{% block bodyclass %}login{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="wrap" style="max-width:560px">
+    <div class="card">
+      <p class="eyebrow">{{ brand }}</p>
+      <h1 class="icon-h" style="font-size:1.4em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>Join as a Repairer</h1>
+      <p class="muted" style="font-size:.94em">Apply to join the VanWise bench. Concierge reviews every application and will text you login details if approved. VanWise charges $30 per booked job accepted from a brief.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="field" style="display:none" aria-hidden="true">
+          <label for="su-website">Website</label>
+          <input id="su-website" type="text" name="website" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="su-business">Business Name</label>
+          <input id="su-business" type="text" name="business" value="{{ form.business or '' }}" autocomplete="organization" required>
+        </div>
+        <div class="field">
+          <label for="su-name">Your Name</label>
+          <input id="su-name" type="text" name="name" value="{{ form.name or '' }}" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label for="su-phone">Mobile</label>
+          <input id="su-phone" type="tel" name="phone" value="{{ form.phone or '' }}" autocomplete="tel" required>
+        </div>
+        <div class="field">
+          <label for="su-email">Email</label>
+          <input id="su-email" type="email" name="email" value="{{ form.email or '' }}" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="su-area">Area You Cover</label>
+          <input id="su-area" type="text" name="area" value="{{ form.area or '' }}" placeholder="e.g. Sunshine Coast, mobile" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <span class="label">Work Categories</span>
+          {% for c in signup_categories %}
+          <label class="pay-check"><input type="checkbox" name="categories" value="{{ c }}"{% if form.categories and c in form.categories %} checked{% endif %}> {{ c }}</label>
+          {% endfor %}
+        </div>
+        <div class="field">
+          <span class="label">How Do You Work?</span>
+          {% for s in service_types %}
+          <label class="pay-check"><input type="radio" name="service_type" value="{{ s }}"{% if form.service_type == s %} checked{% endif %}> {{ service_labels[s] }}</label>
+          {% endfor %}
+        </div>
+        <div class="field">
+          <span class="label">Payments Accepted</span>
+          {% for m in payment_methods %}
+          <label class="pay-check"><input type="checkbox" name="payments" value="{{ m }}"{% if form.payments and m in form.payments %} checked{% endif %}> {{ m }}</label>
+          {% endfor %}
+        </div>
+        <div class="field">
+          <label for="su-hourly">Hourly Rate ($/hr)</label>
+          <input id="su-hourly" type="number" name="hourly_rate" min="1" max="999" step="1" inputmode="numeric" value="{{ form.hourly_rate or '' }}" placeholder="e.g. 120" required>
+        </div>
+        <div class="field">
+          <label for="su-notes">Anything Else We Should Know (optional)</label>
+          <textarea id="su-notes" name="notes" rows="3">{{ form.notes or '' }}</textarea>
+        </div>
+        <label class="pay-check" style="display:block;margin:14px 0">
+          <input type="checkbox" name="agree"{% if form.agree %} checked{% endif %}>
+          I understand VanWise charges $30 per owner-confirmed booking, invoiced monthly and due within 7 days. Jobs cancelled before attendance are credited. Unpaid fees pause new briefs.
+        </label>
+        <button class="btn wide" type="submit">Send Application</button>
+      </form>
+      <p class="muted" style="text-align:center;font-size:.88em;margin-top:14px">
+        Already approved? <a href="{{ url_for('repairer_login') }}">Sign in</a>
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

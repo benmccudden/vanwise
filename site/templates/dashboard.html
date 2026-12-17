@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Dashboard &middot; {{ brand }}{% endblock %}
+{% block bodyclass %}admin-page{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<section class="section-tight type-concierge-page" style="padding-top:22px">
+  <div class="wrap-wide job-page-wrap">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="dash-head">
+      <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Dashboard</h1>
+    </div>
+
+    <section class="card dash-attention" aria-label="Needs your attention">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Needs your attention</h2>
+      {% if action_counts.total %}
+        {% if action_counts.ready %}
+        <a class="attention-row-item" href="{{ url_for('admin', status='ready') }}">
+          <span class="ai-n">{{ action_counts.ready }}</span>
+          <span class="ai-t">assessment{{ '' if action_counts.ready == 1 else 's' }} ready to send</span>
+          <span class="ai-go">Review &rarr;</span>
+        </a>
+        {% endif %}
+        {% if action_counts.not_built %}
+        <a class="attention-row-item" href="{{ url_for('admin', status='new') }}">
+          <span class="ai-n">{{ action_counts.not_built }}</span>
+          <span class="ai-t">assessment{{ '' if action_counts.not_built == 1 else 's' }} not yet built</span>
+          <span class="ai-go">Review &rarr;</span>
+        </a>
+        {% endif %}
+        {% if action_counts.followups %}
+        <a class="attention-row-item" href="#followups">
+          <span class="ai-n">{{ action_counts.followups }}</span>
+          <span class="ai-t">follow-up{{ '' if action_counts.followups == 1 else 's' }} due</span>
+          <span class="ai-go">Review &rarr;</span>
+        </a>
+        {% endif %}
+        {% if action_counts.reviews %}
+        <a class="attention-row-item" href="{{ url_for('admin_job', job_id=action_counts.first_review_job) }}">
+          <span class="ai-n">{{ action_counts.reviews }}</span>
+          <span class="ai-t">completion review{{ '' if action_counts.reviews == 1 else 's' }} requested</span>
+          <span class="ai-go">Review &rarr;</span>
+        </a>
+        {% endif %}
+        {% if action_counts.applications %}
+        <a class="attention-row-item" href="{{ url_for('repairer_admin') }}">
+          <span class="ai-n">{{ action_counts.applications }}</span>
+          <span class="ai-t">repairer application{{ '' if action_counts.applications == 1 else 's' }} awaiting approval</span>
+          <span class="ai-go">Review &rarr;</span>
+        </a>
+        {% endif %}
+        {% if action_counts.fee_overdue %}
+        <a class="attention-row-item" href="{{ url_for('repairer_admin') }}">
+          <span class="ai-n">{{ action_counts.fee_overdue }}</span>
+          <span class="ai-t">repairer{{ '' if action_counts.fee_overdue == 1 else 's' }} with overdue VanWise fees</span>
+          <span class="ai-go">Review &rarr;</span>
+        </a>
+        {% endif %}
+      {% else %}
+        <p class="muted" style="margin:0">All clear &mdash; nothing needs action right now.</p>
+      {% endif %}
+    </section>
+
+    {% if upcoming_appts %}
+    <section class="card" aria-label="Upcoming appointments">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Upcoming Appointments</h2>
+      {% for a in upcoming_appts %}
+      <div class="ref-item">
+        <div class="ref-top">
+          <b>{{ a.date_label }} &middot; {{ a.slot_label }}</b>
+          <span class="pill building">{{ a.status }}</span>
+        </div>
+        <p class="muted ref-meta"><a href="{{ url_for('admin_job', job_id=a.job_id) }}">{{ a.van or a.job_id }}</a> &middot; {{ a.business or 'No repairer yet' }}</p>
+      </div>
+      {% endfor %}
+      <p style="margin:10px 0 0"><a href="{{ url_for('concierge_calendar') }}">Open calendar &rarr;</a></p>
+    </section>
+    {% endif %}
+
+    <section class="card dash-times" aria-label="Time per job">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Time per job</h2>
+      <div class="time-row">
+        <div class="time-stat"><span class="tile-n">{{ time_stats.build }}</span><span class="tile-l">Build</span><span class="tile-s">intake to published</span></div>
+        <div class="time-stat"><span class="tile-n">{{ time_stats.send }}</span><span class="tile-l">Send</span><span class="tile-s">published to sent</span></div>
+        <div class="time-stat"><span class="tile-n">{{ time_stats.reply }}</span><span class="tile-l">Brief reply</span><span class="tile-s">sent to response</span></div>
+      </div>
+      <p class="muted time-note">Medians from {{ time_stats.build_n }} assessment{{ '' if time_stats.build_n == 1 else 's' }} &middot; {{ time_stats.send_n }} sent &middot; {{ time_stats.reply_n }} brief repl{{ 'y' if time_stats.reply_n == 1 else 'ies' }}.</p>
+    </section>
+
+    {% if briefs or owners %}
+    <section class="followups" id="followups">
+      <h2>Follow up</h2>
+
+      {% if briefs %}
+      <h3 class="fu-group-title fu-group-repairer icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.7c2.3.2 4 1.6 4.6 4.3"/></svg>Repairers who haven&rsquo;t replied</h3>
+      <div class="job-list">
+      {% for r in briefs %}
+        <div class="job-row fu-jobrow fu-brief" data-status="{{ r.job_status }}">
+          <a class="fu-top" href="{{ url_for('admin_job', job_id=r.job_id) }}">
+            <span class="top">
+              <span class="id">{{ r.job_id }}</span>
+              <span class="van">{{ r.van or 'Van not given' }}</span>
+              <span class="right">
+                <span class="pill {{ r.job_status }}">{{ r.job_status }}</span>
+              </span>
+            </span>
+            <span class="meta">Brief sent to {{ r.repairer_business or r.repairer_name }} on {{ pretty(r.sent_at) }} &mdash; chase the reply</span>
+          </a>
+          <span class="fu-actions">
+            {% if r.repairer_phone %}<a class="btn quiet small" href="tel:{{ r.repairer_phone }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Call</a>{% endif %}
+            {% if r.reminder_sms_href %}<a class="btn quiet small" href="{{ r.reminder_sms_href }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Text</a>{% endif %}
+            <form method="post" action="{{ url_for('followup_mark') }}">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="job_id" value="{{ r.job_id }}">
+              <input type="hidden" name="audience" value="repairer:{{ r.repairer_id }}">
+              <button class="btn quiet small" type="submit">Mark texted</button>
+            </form>
+          </span>
+        </div>
+      {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if owners %}
+      <h3 class="fu-group-title fu-group-owner icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Owners to check in with</h3>
+      <div class="job-list">
+      {% for job in owners %}
+        <div class="job-row fu-jobrow fu-owner" data-status="{{ job.status }}">
+          <a class="fu-top" href="{{ url_for('admin_job', job_id=job.id) }}">
+            <span class="top">
+              <span class="id">{{ job.id }}</span>
+              <span class="van">{{ job.van or 'Van not given' }}</span>
+              <span class="right">
+                <span class="pill {{ job.status }}">{{ job.status }}</span>
+              </span>
+            </span>
+            <span class="meta">Assessment sent to {{ job.name or 'owner' }} on {{ pretty(job.sent_at) }} &mdash; check how it went</span>
+          </a>
+          <span class="fu-actions">
+            {% if job.phone %}<a class="btn quiet small" href="tel:{{ job.phone }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Call</a>{% endif %}
+            {% if job.sms_href %}<a class="btn quiet small" href="{{ job.sms_href }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Text</a>{% endif %}
+            <form method="post" action="{{ url_for('followup_mark') }}">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="job_id" value="{{ job.id }}">
+              <input type="hidden" name="audience" value="owner">
+              <button class="btn quiet small" type="submit">Mark texted</button>
+            </form>
+          </span>
+        </div>
+      {% endfor %}
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    
+
+  </div>
+</section>
+{% endblock %}

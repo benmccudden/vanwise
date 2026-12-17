@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ brand }}: caravan diagnosis from photos, $39{% endblock %}
+{% block description %}Send photos and a short video of your caravan fault. Get a plain-English assessment and a repair brief for your repairer, with what it is, what it will cost and whether you can fix it yourself. $39, South East Queensland.{% endblock %}
+{% block head %}<link rel="preload" as="image" href="{{ url_for('static', filename='img/hero-coast-2400.webp') }}" media="(min-width: 641px)"><link rel="preload" as="image" href="{{ url_for('static', filename='img/hero-coast-mobile.webp') }}" media="(max-width: 640px)">{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <svg class="hero-wave" viewBox="0 0 1600 90" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 90 L0 58 C430 28 910 62 1600 8 L1600 90 Z" fill="#0d4472"/><path d="M0 58 C430 28 910 62 1600 8" fill="none" stroke="#2ea3e8" stroke-width="9"/></svg>
+  <div class="wrap hero-inner">
+    <div class="hero-copy">
+      <h1>Something stopped working? Find out what it is before you spend.</h1>
+      <p class="lede">
+        Send photos and a short video of the fault. Ben, a caravan repairer with three
+        years on the tools, sends back an assessment: a plain page for you, and a repair
+        brief for your repairer with the details.
+      </p>
+
+      <div class="hero-price">
+        <span class="hero-amount">${{ price }}</span>
+        <span class="hero-price-meta"><b>flat fee, GST included</b><br>Clear next step &mdash; or your money back.</span>
+      </div>
+
+      <div class="btn-row" style="margin:18px 0 12px">
+        <a class="btn" href="{{ url_for('start') }}">Start a Diagnosis</a>
+      </div>
+      <p class="muted hero-note">
+        Takes about six minutes &middot; Safety questions are always free.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:20px">
+  <div class="wrap">
+    <ul class="checks-list">
+      <li>Written by a person who has seen the fault before, not software</li>
+      <li>The repair brief for your repairer, with part numbers and the details</li>
+      <li>If it is not clear enough to act on, you do not pay</li>
+    </ul>
+  </div>
+</section>
+{% endblock %}

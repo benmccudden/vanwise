@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Repairer Login &middot; {{ brand }}{% endblock %}
+{% block bodyclass %}login{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="wrap" style="max-width:420px">
+    <div class="card">
+      <p class="eyebrow">{{ brand }}</p>
+      <h1 class="icon-h" style="font-size:1.4em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.7c2.3.2 4 1.6 4.6 4.3"/></svg>Repairer Login</h1>
+      <p class="muted" style="font-size:.94em">Your briefs and licence documents. Concierge sets up your login &mdash; ring them if you are locked out.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="post">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" name="email" autocomplete="username" autofocus required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password" name="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn wide" type="submit">Sign in</button>
+      </form>
+      <p class="muted" style="text-align:center;font-size:.88em;margin-top:14px">
+        New repairer? <a href="{{ url_for('repairer_signup') }}">Apply to join VanWise</a>
+      </p>
+    </div>
+    <p class="muted" style="text-align:center;font-size:.88em">
+      <a href="{{ url_for('index') }}">Back to the site</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

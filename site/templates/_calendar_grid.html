@@ -1,0 +1,21 @@
+<div class="cal-nav">
+  <a class="btn quiet small" href="?y={{ prev_y }}&amp;m={{ prev_m }}">&larr; Prev</a>
+  <h3 class="cal-month">{{ month_label }}</h3>
+  <a class="btn quiet small" href="?y={{ next_y }}&amp;m={{ next_m }}">Next &rarr;</a>
+</div>
+<div class="cal-grid" role="grid" aria-label="Calendar">
+  <div class="cal-dow"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+  {% for week in weeks %}
+  <div class="cal-week">
+    {% for d in week %}
+    <div class="cal-cell{% if not d.in_month %} out{% endif %}{% if d.is_today %} today{% endif %}">
+      <span class="cal-daynum">{{ d.day }}</span>
+      {% for a in d.appts[:4] %}
+      <a class="cal-dot slot-{{ a.period }}" href="{% if cal_repairer %}{{ url_for('brief_page', token=a.brief_token) if a.brief_token else url_for('repairer_briefs') }}{% else %}{{ url_for('admin_job', job_id=a.job_id) }}{% endif %}" title="{{ a.van }} · {{ a.time_label }} · {{ a.business }} · {{ a.owner_first }}" aria-label="{{ a.van }} · {{ a.time_label }} · {{ a.business }}"><span class="cal-dot-core" aria-hidden="true"></span></a>
+      {% endfor %}
+      {% if d.appts|length > 4 %}<span class="cal-more">+{{ d.appts|length - 4 }} more</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>

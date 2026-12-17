@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}Job {{ job.id }} &middot; {{ brand }}{% endblock %}
+{% block bodyclass %}owner-page{% endblock %}
+
+{% block content %}
+<section class="section-tight">
+  <div class="wrap" style="max-width:700px">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    <p class="eyebrow">Job {{ job.id }} &middot; {{ pretty(job.created_at) }}</p>
+    <h1 style="font-size:1.5em">{{ job.van or 'Your van' }}</h1>
+    <p class="lede">{{ job.category }}{% if job.suburb %} &middot; {{ job.suburb }}{% endif %}</p>
+
+    {% set reviewing = job.status in ('building', 'ready', 'sent') or job.report_ready %}
+    <ul class="status-line">
+      <li class="done">
+        <span class="t">Received</span>
+        <span class="d">{{ pretty(job.created_at) }}{% if files %} &middot; {{ files|length }} file{{ '' if files|length == 1 else 's' }}{% endif %}</span>
+      </li>
+      <li class="{{ 'done' if reviewing else 'now' }}">
+        <span class="t">I am looking at it</span>
+        <span class="d">{{ 'Done' if reviewing else 'Starts once payment clears' }}</span>
+      </li>
+      <li class="{{ 'done' if job.report_ready else ('now' if reviewing else '') }}">
+        <span class="t">Assessment Ready</span>
+        <span class="d">{{ 'Ready to read' if job.report_ready else 'Usually the same day' }}</span>
+      </li>
+      <li class="{{ 'done' if job.sent_at else ('now' if job.report_ready and not job.sent_at else '') }}">
+        <span class="t">Sent to you</span>
+        <span class="d">{{ pretty(job.sent_at) if job.sent_at else 'You can reopen this page any time with your link' }}</span>
+      </li>
+    </ul>
+
+    {% if job.report_ready %}
+    <div class="card" style="border-color:#9dc0b6">
+      <h2 class="icon-h" style="font-size:1.1em;margin-bottom:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Assessment Ready</h2>
+      <p class="muted">
+        It explains in plain words what I found and what to do next. Open it, then use
+        Print in your browser to save a PDF or print it.
+      </p>
+      <p style="margin-bottom:0">
+        <a class="btn" href="{{ url_for('status_report', token=job.token) }}">Open the Assessment</a>
+      </p>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <h2 class="icon-h" style="font-size:1.05em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>What You Sent</h2>
+      {% if job.story %}
+      <p style="white-space:pre-wrap">{{ job.story }}</p>
+      {% endif %}
+      <p class="muted" style="margin-bottom:0">
+        {{ files|length }} file{{ '' if files|length == 1 else 's' }}
+        {% if files %}
+        ({% for f in files %}{{ f.kind }}{% if not loop.last %}, {% endif %}{% endfor %})
+        {% endif %}
+        saved with your job.
+      </p>
+    </div>
+
+    {% if booked_ref %}
+    <div class="card" id="quote" style="border-color:#9dc0b6">
+      <h2 class="icon-h" style="font-size:1.05em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Booked</h2>
+      <p style="margin:0">You have booked <b>{{ booked_ref.business }}</b>{% if booked_ref.amount_label %} for <b>{{ booked_ref.amount_label }}</b>{% endif %}.{% if not appointments %} Date to be arranged — Concierge will confirm the time shortly.{% endif %}</p>
+      {% if booked_ref.status == 'booked' %}
+        {% if booked_ref.owner_done_at and not booked_ref.repairer_done_at %}
+        <p class="muted" style="margin:10px 0 0">You confirmed the repair — waiting for {{ booked_ref.business }} to mark it done{% if booked_ref.review_by == 'owner' %}. <b>Review requested</b> — Concierge has your proof.{% endif %}</p>
+        {% if booked_ref.review_by != 'owner' %}
+        <details class="opt-note" style="margin-top:10px">
+          <summary>Ask Concierge to Review</summary>
+          <form method="post" action="{{ url_for('status_request_review', token=job.token) }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <div class="field">
+              <label for="owner-review-note">Proof note (required)</label>
+              <textarea id="owner-review-note" name="review_note" rows="3" required placeholder="e.g. Repairer attended Tue, fridge working, paid by bank transfer"></textarea>
+            </div>
+            <div class="field">
+              <label for="owner-review-proof">Proof photo (optional)</label>
+              <input id="owner-review-proof" type="file" name="proof" accept="image/*">
+            </div>
+            <button class="btn quiet" type="submit">Request Concierge Review</button>
+          </form>
+        </details>
+        {% endif %}
+        {% elif booked_ref.repairer_done_at and not booked_ref.owner_done_at %}
+        <p style="margin:10px 0 0">{{ booked_ref.business }} has marked this job done. Please confirm the repair is finished.</p>
+        <form method="post" action="{{ url_for('status_complete', token=job.token) }}" class="confirm-booking-form">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="btn quiet" type="submit">Confirm Repair Done</button>
+        </form>
+        {% else %}
+        <p class="muted" style="margin:10px 0 0">Booked in. The repairer will mark it done once the work is finished, then you can confirm.</p>
+        {% endif %}
+      {% elif booked_ref.status == 'done' %}
+        {% if booked_ref.paid_at %}
+        <p class="appt-line">Paid ✓</p>
+        {% else %}
+        <form method="post" action="{{ url_for('status_paid', token=job.token) }}" class="confirm-booking-form">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="btn" type="submit">Confirm Paid</button>
+        </form>
+        <p class="muted" style="margin:6px 0 0">Paid directly to your repairer outside this site.</p>
+        {% endif %}
+      {% endif %}
+    </div>
+    {% elif quotes %}
+    <div class="card" id="quote">
+      <h2 class="icon-h" style="font-size:1.05em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Quote Received</h2>
+      <p class="muted" style="margin-top:0">Confirm the repairer you want to book. Confirming locks in their quote.</p>
+      {% for q in quotes %}
+      <div class="ref-item">
+        <div class="ref-top">
+          <b>{{ q.business }}</b>
+          <span class="pill building">{{ q.status }}</span>
+        </div>
+        <p style="margin:6px 0 0"><b>{{ q.amount_label or 'Quote' }}</b>{% if q.reason %} &middot; {{ q.reason }}{% endif %}</p>
+        {% if q.proposed_date %}<p class="muted ref-meta">Proposed: {{ q.date_label }} &middot; {{ q.slot_label }}</p>{% endif %}
+        {% if q.status == 'countered' %}
+        <p class="muted ref-meta">You offered <b>{{ q.counter_amount_label }}</b>{% if q.counter_note %} &mdash; {{ q.counter_note }}{% endif %} &middot; waiting for {{ q.business }} to accept.</p>
+        {% else %}
+        <form method="post" action="{{ url_for('status_confirm_booking', token=job.token) }}" class="confirm-booking-form">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="referral_id" value="{{ q.id }}">
+          <div class="confirm-booking-actions">
+            <button class="btn quiet small" type="button" data-change-booking="change-booking-{{ q.id }}" aria-expanded="false" aria-controls="change-booking-{{ q.id }}">Change Booking</button>
+            <button class="btn small" type="submit">Confirm Booking</button>
+          </div>
+          <div class="change-booking-fields" id="change-booking-{{ q.id }}" hidden>
+            <div class="field">
+              <label for="offer-{{ q.id }}">Your offer ($)</label>
+              <input id="offer-{{ q.id }}" type="number" name="counter_amount" min="1" step="1" inputmode="numeric" value="{{ q.amount_dollars }}">
+              <p class="help">Leave as quoted to accept it, or change the amount to make a counteroffer.</p>
+            </div>
+            <div class="field">
+              <label for="cnote-{{ q.id }}">Message to repairer (required if you change the amount)</label>
+              <textarea id="cnote-{{ q.id }}" name="counter_note" rows="2"></textarea>
+            </div>
+            <div class="field">
+              <label for="cdate-{{ q.id }}">Visit date (optional — leave blank to use the proposed date)</label>
+              <input id="cdate-{{ q.id }}" type="date" name="appt_date" value="{{ q.proposed_date }}">
+            </div>
+            <div class="field">
+              <label for="cslot-{{ q.id }}">Start time (about {{ q.duration_label }})</label>
+              <select id="cslot-{{ q.id }}" name="appt_time">
+                {% for o in q.start_options %}<option value="{{ o.value }}"{% if o.selected %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+              </select>
+              <input type="hidden" name="appt_duration" value="{{ q.proposed_duration_mins }}">
+            </div>
+          </div>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if appointments %}
+    <div class="card" id="appointments">
+      <h2 class="icon-h" style="font-size:1.05em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Appointments</h2>
+      {% for a in appointments %}
+      <div class="ref-item">
+        <div class="ref-top">
+          <b>{{ a.date_label }} &middot; {{ a.slot_label }}</b>
+          <span class="pill {{ 'ready' if a.status == 'done' else 'building' if a.status == 'scheduled' else '' }}">{{ a.status }}</span>
+        </div>
+        <p class="muted ref-meta">{{ a.business or 'Repairer to be confirmed' }}{% if a.notes %} &middot; {{ a.notes }}{% endif %}</p>
+        <p style="margin:8px 0 0"><a class="btn quiet small" href="{{ url_for('appointment_ics', appointment_id=a.id, t=job.token) }}">Add to Calendar</a></p>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="card" id="messages">
+      <h2 class="icon-h" style="font-size:1.05em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Messages</h2>
+      {% if messages %}
+      <ul class="comm-list">
+        {% for m in messages %}
+        <li class="comm-item tone-msg-{{ m.role }}"><span class="comm-dot" aria-hidden="true"></span><span class="comm-body"><span class="comm-msg"><b>{{ 'You' if m.role == 'owner' else m.label }}:</b> {{ m.body }}</span><span class="comm-when">{{ m.when }}</span></span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">No messages yet. Concierge and your repairer can message you here.</p>
+      {% endif %}
+      <form method="post" action="{{ url_for('status_message', token=job.token) }}" style="margin-top:14px">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="field">
+          <label for="owner_message">Message Concierge</label>
+          <textarea id="owner_message" name="message_text" rows="2" required placeholder="e.g. That helped — the fridge is booked in for Friday."></textarea>
+        </div>
+        <button class="btn quiet" type="submit">Send Message</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2 class="icon-h" style="font-size:1.05em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Add More Photos</h2>
+      <p class="muted" style="font-size:.93em">
+        If I ask for another photo, or you remember something else, add it here. It
+        goes straight to Concierge with your job.
+      </p>
+      <form method="post" action="{{ url_for('status_add', token=job.token) }}"
+            enctype="multipart/form-data">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="field">
+          <label for="more">Photos or a short video</label>
+          <input id="more" type="file" name="photos" multiple accept="image/*,video/*">
+        </div>
+        <button class="btn quiet" type="submit">Add to this job</button>
+      </form>
+    </div>
+
+    <p class="muted" style="font-size:.9em">
+      Something not right? Add a photo or video above and Concierge will see it with your job.
+    </p>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll("[data-change-booking]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var target = document.getElementById(btn.getAttribute("data-change-booking"));
+    if (!target) return;
+    target.hidden = !target.hidden;
+    btn.setAttribute("aria-expanded", target.hidden ? "false" : "true");
+    btn.textContent = target.hidden ? "Change Booking" : "Hide Changes";
+  });
+});
+</script>
+{% endblock %}

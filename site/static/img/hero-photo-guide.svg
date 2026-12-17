@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6db8f0"/><stop offset=".62" stop-color="#cfe9f9"/><stop offset="1" stop-color="#eef7fc"/>
+    </linearGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b7cf9d"/><stop offset="1" stop-color="#7d9b62"/>
+    </linearGradient>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#e07b24"/>
+    </marker>
+  </defs>
+
+  <!-- scene -->
+  <rect width="1200" height="675" fill="url(#sky)"/>
+  <rect y="398" width="1200" height="86" fill="#9fcbe8"/>
+  <rect y="484" width="1200" height="191" fill="url(#grass)"/>
+  <circle cx="700" cy="432" r="26" fill="#ffd97a"/>
+  <ellipse cx="700" cy="460" rx="90" ry="10" fill="#fff2c4" opacity=".7"/>
+
+  <!-- caravan behind, right -->
+  <g>
+    <rect x="1005" y="438" width="178" height="112" rx="16" fill="#f8f6f1" stroke="#cfc8b8" stroke-width="3"/>
+    <rect x="1028" y="462" width="52" height="36" rx="7" fill="#26323c"/>
+    <rect x="1096" y="462" width="40" height="36" rx="7" fill="#26323c"/>
+    <circle cx="1145" cy="552" r="17" fill="#20262c"/>
+    <text x="1094" y="580" font-size="16" fill="#0d4472" text-anchor="middle">van behind you (blurred is fine)</text>
+  </g>
+
+  <!-- person: Ben, right third -->
+  <g>
+    <path d="M858 612 L872 352 Q930 300 988 352 L1002 612 Z" fill="#14679e"/>
+    <circle cx="930" cy="228" r="54" fill="#0d4472"/>
+    <path d="M962 350 Q1010 320 998 248" fill="none" stroke="#0d4472" stroke-width="26" stroke-linecap="round"/>
+    <circle cx="996" cy="240" r="17" fill="#0d4472"/>
+    <rect x="972" y="182" width="17" height="46" rx="7" transform="rotate(16 980 205)" fill="#16191c"/>
+    <path d="M888 352 Q838 400 846 470" fill="none" stroke="#0d4472" stroke-width="24" stroke-linecap="round"/>
+  </g>
+
+  <!-- facing arrow -->
+  <path d="M892 196 Q842 214 830 258" fill="none" stroke="#e07b24" stroke-width="6" marker-end="url(#arr)"/>
+
+  <!-- dashed zones -->
+  <rect x="36" y="36" width="540" height="330" rx="14" fill="none" stroke="#0d4472" stroke-width="3" stroke-dasharray="12 9"/>
+  <rect x="812" y="128" width="232" height="488" rx="14" fill="none" stroke="#e07b24" stroke-width="3" stroke-dasharray="12 9"/>
+  <rect x="742" y="10" width="446" height="655" rx="14" fill="none" stroke="#8c3a22" stroke-width="3" stroke-dasharray="4 8"/>
+
+  <!-- labels -->
+  <text x="56" y="82" font-size="27" font-weight="bold" fill="#0d4472">HEADLINE TEXT HERE</text>
+  <text x="56" y="114" font-size="20" fill="#0d4472">Keep this side empty, plain and light.</text>
+  <text x="56" y="142" font-size="20" fill="#0d4472">No trees, signs or clutter in this area.</text>
+
+  <text x="928" y="106" font-size="21" font-weight="bold" fill="#8c3a22" text-anchor="middle">PHONE SCREEN SHOWS ABOUT THIS MUCH</text>
+
+  <text x="928" y="152" font-size="20" font-weight="bold" fill="#b45f12" text-anchor="middle">YOU — about 60% of the frame height</text>
+
+  <text x="790" y="300" font-size="20" font-weight="bold" fill="#b45f12">Face the camera</text>
+  <text x="790" y="326" font-size="18" fill="#b45f12">(or 3/4 turn, smiling)</text>
+
+  <rect y="612" width="1200" height="63" fill="#0d4472"/>
+  <text x="600" y="652" font-size="23" font-weight="bold" fill="#ffffff" text-anchor="middle">Stand on the right · phone to your ear · shot by someone else, landscape, about 2–3 metres away</text>
+</svg>

@@ -1,0 +1,22 @@
+{% if local_account %}
+<div class="loggedin-bar type-{{ local_account.type|lower }}">
+  <div class="wrap-wide bar">
+    {% if local_account.type == 'Concierge' %}
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('admin') }}">Jobs</a>
+    <a href="{{ url_for('repairer_admin') }}">Repairers</a>
+    {% elif local_account.type == 'Repairer' %}
+    <a href="{{ url_for('repairer_dashboard') }}">My Dashboard</a>
+    <a href="{{ url_for('repairer_briefs') }}">Briefs</a>
+    <a href="{{ url_for('repairer_calendar') }}">Calendar</a>
+    <a href="{{ url_for('repairer_licences') }}">Licences</a>
+    <a href="{{ url_for('repairer_profile') }}">Profile</a>
+    {% else %}
+    <a href="{{ url_for('owner_dashboard') }}">My Assessments</a>
+    <a href="{{ url_for('start') }}">Start a Diagnosis</a>
+    {% endif %}
+    <a href="{{ url_for('index') }}" target="_blank">Public site</a>
+    <span class="who">{{ local_account.name }} &middot; {{ local_account.type }}</span>
+  </div>
+</div>
+{% endif %}

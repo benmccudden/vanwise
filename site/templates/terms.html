@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Terms &middot; {{ brand }}{% endblock %}
+
+{% block content %}
+<section class="section-tight">
+  <div class="wrap" style="max-width:680px">
+    <p class="eyebrow">Terms of service</p>
+    <h1>Terms</h1>
+    <p class="muted">Last updated {{ year }}. Plain English, because it is meant to be read.</p>
+
+    <div class="card">
+      <h2>1. Who you are dealing with</h2>
+      <p style="margin-bottom:0">
+        {{ brand }}{% if abn %} (ABN {{ abn }}){% endif %}, operated by Ben{% if email %} ({{ email }}){% endif %},
+        and reachable through this website. In these terms, "I" and "me" mean
+        that business, and "you" means the person buying the diagnosis.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>2. What you are buying</h2>
+      <p>
+        A remote opinion about one fault on one caravan, for ${{ price }}. It is based only
+        on what you send me: your description, your photos and your video, plus anything you
+        tell me afterwards. It includes the assessment, marked-up photos and a short
+        video. It also includes me passing the repair brief (the second page in your
+        report) to a suitable repairer so they can quote for the work, as described in
+        the privacy page &mdash; unless you tell me not to.
+      </p>
+      <p style="margin-bottom:0">
+        The opinion is about the fault you describe. If you ask about a second, unrelated
+        fault, that is a second diagnosis.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>3. What it is not</h2>
+      <ul>
+        <li>It is not an inspection, a certificate, a roadworthy or a compliance check.</li>
+        <li>It is not a warranty of any repair, part or repairer.</li>
+        <li>It does not replace a tradesperson examining the van in person.</li>
+        <li>It is not legal, insurance or engineering advice.</li>
+      </ul>
+      <p style="margin-bottom:0">
+        Where a fault involves 240V or gas, the assessment will say so. That work must be done
+        by a licensed electrician or gas fitter, and I check the Queensland licence register
+        before suggesting anyone.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>4. What I need from you</h2>
+      <ul>
+        <li>An honest description, and photos that show the fault and the gear around it.</li>
+        <li>Access to the van to take more photos if I ask.</li>
+        <li>That you do not dismantle, adjust or test anything you are not confident and
+            safe doing.</li>
+      </ul>
+      <p style="margin-bottom:0">
+        If the information you give me is wrong or incomplete, the opinion can be wrong
+        through no fault of mine. I will still look again, but the refund promise in clause
+        6 is about my diagnosis, not about information I was not given.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>5. Turnaround</h2>
+      <p style="margin-bottom:0">
+        I aim to send the assessment within a few hours during the day, and always within 24 hours
+        of having everything I need. If it will take longer, I will tell you. If I cannot
+        reach you or the photos are not usable, the clock waits until we sort that out.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>6. Refunds</h2>
+      <p>
+        <strong>If I cannot give you a clear next step, you do not pay.</strong> Tell me and
+        I will refund the ${{ price }} in full. That includes the case where the photos
+        never show enough and another angle does not fix it.
+      </p>
+      <p>
+        <strong>If my diagnosis is wrong, I will look again for free and refund the
+        ${{ price }}.</strong> Tell me what the repairer actually found. That is the fairest
+        test of whether I got it right.
+      </p>
+      <p style="margin-bottom:0">
+        If you change your mind before I start, I will refund in full. Once I have started,
+        the two promises above are the refund.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>7. Price bands</h2>
+      <p style="margin-bottom:0">
+        Part prices in the assessment are indicative retail prices at the time of writing, supply
+        only, freight extra, and valid for 30 days. Fitted price bands are what I would
+        expect a repairer to charge. Actual quotes vary with
+        location, access and what is found once the job is opened up. A band is not a quote
+        from me or from anyone else.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>8. Safety</h2>
+      <p style="margin-bottom:0">
+        Safety questions are answered free, whether or not you buy a diagnosis. If I tell
+        you to stop using the van, stop using it. If you smell gas, see smoke, or have a
+        battery that is hot, swollen or hissing, get out and call 000 before you call me.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>9. Liability</h2>
+      <p>
+        Nothing in these terms excludes or limits any right you have under the Australian
+        Consumer Law or any other law that cannot be excluded. Our services come with
+        consumer guarantees that cannot be excluded.
+      </p>
+      <p style="margin-bottom:0">
+        To the extent the law allows, my liability for any claim connected with a diagnosis
+        is limited to the fee you paid for it. I am not liable for a repair, a part, a delay
+        or a decision made by a third party, including a repairer you choose.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>10. Privacy and your files</h2>
+      <p style="margin-bottom:0">
+        What I collect and why is set out in the <a href="{{ url_for('privacy') }}">privacy
+        page</a>. Short version: your details and files are used to produce the assessment,
+        to stay in touch about the job, and (unless you tell me not to) to pass the repair
+        brief to a suitable repairer. They are not sold.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>11. If something goes wrong</h2>
+      <p style="margin-bottom:0">
+        Tell me first. Reply to any message from me, and I will try to
+        sort it out directly. These terms are governed by the law of Queensland, Australia.
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

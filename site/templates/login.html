@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Concierge Login &middot; {{ brand }}{% endblock %}
+{% block bodyclass %}login{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="wrap" style="max-width:420px">
+    <div class="card">
+      <p class="eyebrow">{{ brand }}</p>
+      <h1 class="icon-h" style="font-size:1.4em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Concierge Login</h1>
+      <p class="muted" style="font-size:.94em">Jobs, photos and assessments.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="post">
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password" name="password" autocomplete="current-password"
+                 autofocus required>
+        </div>
+        <button class="btn wide" type="submit">Sign in</button>
+      </form>
+    </div>
+    <p class="muted" style="text-align:center;font-size:.88em">
+      Repairer? <a href="{{ url_for('repairer_login') }}">Log in here</a> &middot;
+      New repairer? <a href="{{ url_for('repairer_signup') }}">Apply to join</a>
+    </p>
+    <p class="muted" style="text-align:center;font-size:.88em">
+      <a href="{{ url_for('index') }}">Back to the site</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+data/
+jobs/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+backups/
+site/.env
+.env
+# Form submissions with contact details
+submissions-readable.csv

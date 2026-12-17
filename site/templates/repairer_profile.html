@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Your Profile &middot; {{ brand }}{% endblock %}
+{% block bodyclass %}login{% endblock %}
+
+{% block content %}
+<section class="section-tight type-repairer-page" style="padding-top:22px">
+  <div class="wrap-wide job-page-wrap">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% include "_repairer_header.html" %}
+
+    <div class="card" id="profile">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>Your Profile</h2>
+      <p class="muted" style="margin-top:0">Keep these up to date — Ben uses them to match briefs and pass on your details.</p>
+      <form method="post" action="{{ url_for('repairer_profile_update') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="field">
+          <label for="p-business">Business</label>
+          <input id="p-business" type="text" name="business" value="{{ repairer.business or '' }}" autocomplete="organization">
+        </div>
+        <div class="field">
+          <label for="p-name">Your Name</label>
+          <input id="p-name" type="text" name="name" value="{{ repairer.name }}" required autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="p-phone">Mobile</label>
+          <input id="p-phone" type="tel" name="phone" value="{{ repairer.phone or '' }}" autocomplete="tel">
+        </div>
+        <div class="field">
+          <label for="p-email">Email</label>
+          <input id="p-email" type="email" name="email" value="{{ repairer.email or '' }}" autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="p-area">Area</label>
+          <input id="p-area" type="text" name="area" value="{{ repairer.area or '' }}" placeholder="e.g. Sunshine Coast, mobile">
+        </div>
+        <div class="field">
+          <label for="p-categories">Categories</label>
+          <input id="p-categories" type="text" name="categories" value="{{ repairer.categories or '' }}" placeholder="e.g. Fridge, 12V">
+        </div>
+        <div class="field">
+          <label class="label">Payments Accepted</label>
+          <div class="pay-checks">
+            {% for m in payment_methods %}<label class="pay-check"><input type="checkbox" name="payments" value="{{ m }}"{% if m in repairer.payment_list %} checked{% endif %}>{{ m }}</label>{% endfor %}
+          </div>
+        </div>
+        <div class="field">
+          <label for="p-hourly">Hourly Rate ($/hr)</label>
+          <input id="p-hourly" type="number" name="hourly_rate" min="1" max="999" step="1" inputmode="numeric" value="{{ repairer.hourly_rate or '' }}" placeholder="e.g. 120">
+          <p class="help">Your exact hourly rate — Ben passes this on instead of a price band, so quotes come out accurate.</p>
+        </div>
+        <div class="field">
+          <label class="label">Service Type</label>
+          <div class="pay-checks">
+            {% for s, label in service_labels.items() %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}"{% if repairer.service_type == s %} checked{% endif %}>{{ label }}</label>{% endfor %}
+          </div>
+        </div>
+        <div class="field">
+          <label for="p-logo">Logo (optional){% if repairer.logo_path %} — current logo shown on your card{% endif %}</label>
+          {% if repairer.logo_path %}<p style="margin:0 0 8px"><img class="rep-logo" src="{{ url_for('static', filename='img/repairer-logos/' ~ repairer.logo_path) }}" alt=""> {{ repairer.business or repairer.name }}</p>{% endif %}
+          <input id="p-logo" type="file" name="logo" accept="image/png,image/jpeg,image/webp">
+        </div>
+        <button class="btn" type="submit">Save Profile</button>
+      </form>
+    </div>
+
+
+  </div>
+</section>
+{% endblock %}

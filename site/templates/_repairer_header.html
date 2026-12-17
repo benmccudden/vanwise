@@ -1,0 +1,3 @@
+<div class="dash-head">
+  <h1 class="icon-h">{% if repairer.logo_path %}<img class="rep-logo rep-dash-logo" src="{{ url_for('static', filename='img/repairer-logos/' ~ repairer.logo_path) }}" alt="">{% else %}<span class="rep-logo-fallback rep-dash-logo" style="background:{{ repairer.logo_color }}" aria-hidden="true">{{ repairer.initials }}</span>{% endif %}<span class="rep-name">{{ repairer.business or repairer.name }}</span></h1>
+</div>

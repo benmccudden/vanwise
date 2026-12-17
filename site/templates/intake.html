@@ -1,0 +1,466 @@
+{% extends "base.html" %}
+{% block title %}Start a diagnosis &middot; {{ brand }}{% endblock %}
+{% block description %}Tell me what the van is doing and send photos. $39, paid at the end.{% endblock %}
+{% block bodyclass %}wizard-bg{% endblock %}
+
+{% block content %}
+<section class="section-tight">
+  <div class="wrap" style="max-width:640px">
+    <p class="eyebrow">Diagnosis &middot; ${{ price }}</p>
+    <h1 style="font-size:1.6em">Tell me about the van</h1>
+    <p class="lede">Six short steps, one at a time. Photos are the important one.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <form id="wiz" method="post" action="{{ url_for('submit') }}" enctype="multipart/form-data" novalidate>
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+
+      <div class="wiz-progress"><div class="wiz-bar" id="wiz-bar"></div></div>
+      <p class="wiz-count" id="wiz-count" aria-live="polite"></p>
+
+      <!-- Step 1: safety -->
+      <div class="form-block step" data-step>
+        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z"/></svg>Before Anything Else</h2>
+        <p class="muted">Is any of this happening right now?</p>
+        <div class="choices">
+          <label>
+            <input type="radio" name="safety" value="No" {% if form.get('safety', 'No') == 'No' %}checked{% endif %}>
+            <span>No, none of these.</span>
+          </label>
+          {% for item in danger %}
+          <label>
+            <input type="radio" name="safety" value="{{ item }}" {% if form.get('safety') == item %}checked{% endif %}>
+            <span>{{ item }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <p class="help">
+          If any of these is happening, a warning pops up straight away. Do not wait for
+          the assessment.
+        </p>
+        <p class="step-error" role="alert" hidden></p>
+        <div class="wiz-nav">
+          <button type="button" class="btn wiz-next">Continue</button>
+        </div>
+      </div>
+
+      <!-- Step 2: what is not working -->
+      <div class="form-block step" data-step>
+        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>What Is Not Working?</h2>
+        <p class="muted">Pick the closest one.</p>
+        <div class="choices">
+          {% for item in categories %}
+          <label>
+            <input type="radio" name="category" value="{{ item }}" {% if form.get('category') == item %}checked{% endif %}>
+            <span>{{ item }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <p class="step-error" role="alert" hidden></p>
+        <div class="wiz-nav">
+          <button type="button" class="btn quiet wiz-back">Back</button>
+          <button type="button" class="btn wiz-next">Continue</button>
+        </div>
+      </div>
+
+      <!-- Step 3: your details -->
+      <div class="form-block step" data-step>
+        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>Your Details</h2>
+        <p class="muted">So I can reach you, and so the assessment has the right van on it.</p>
+
+        <div class="field">
+          <label for="name">Your name</label>
+          <input id="name" type="text" name="name" autocomplete="name"
+                 value="{{ form.get('name', '') }}">
+        </div>
+        <div class="field">
+          <label for="phone">Mobile</label>
+          <input id="phone" type="tel" name="phone" autocomplete="tel"
+                 inputmode="tel" value="{{ form.get('phone', '') }}">
+        </div>
+        <div class="field">
+          <label for="van">Van make, model and year</label>
+          <input id="van" type="text" name="van" placeholder="2018 Jayco Silverline"
+                 value="{{ form.get('van', '') }}">
+        </div>
+        <div class="field">
+          <label for="suburb">Where is the van?</label>
+          <input id="suburb" type="text" name="suburb" placeholder="Town or suburb"
+                 value="{{ form.get('suburb', '') }}">
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="email">Email <small>(optional)</small></label>
+          <input id="email" type="email" name="email" autocomplete="email"
+                 value="{{ form.get('email', '') }}">
+        </div>
+        <p class="step-error" role="alert" hidden></p>
+        <div class="wiz-nav">
+          <button type="button" class="btn quiet wiz-back">Back</button>
+          <button type="button" class="btn wiz-next">Continue</button>
+        </div>
+      </div>
+
+      <!-- Step 4: the story -->
+      <div class="form-block step" data-step>
+        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>What Is Happening?</h2>
+        <p class="muted">In your own words. When it started, what you have tried, and what changes it.</p>
+        <div class="field" style="margin-bottom:0">
+          <label for="story">The story</label>
+          <textarea id="story" name="story" rows="6"
+            placeholder="The fridge works on 240V but not on 12V while driving. Started about a month ago. The battery shows 12.4V in the morning.">{{ form.get('story', '') }}</textarea>
+        </div>
+        <p class="step-error" role="alert" hidden></p>
+        <div class="wiz-nav">
+          <button type="button" class="btn quiet wiz-back">Back</button>
+          <button type="button" class="btn wiz-next">Continue</button>
+        </div>
+      </div>
+
+      <!-- Step 5: photos and video -->
+      <div class="form-block step" data-step>
+        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Photos and Video</h2>
+        <p class="muted">
+          Good photos make all the difference. Take them in daylight, get close, and
+          don't tidy anything up first &mdash; I need to see it as it is.
+        </p>
+        <div class="field">
+          <label for="photos">Photos <small>(at least one)</small></label>
+          <input id="photos" type="file" name="photos" multiple
+                 accept="image/*,.heic,.heif">
+          <p class="help">
+            Six to ten is plenty: the fault itself, the panel or fuse box, the battery and
+            its terminals, the plug or charger, and any label with a model number on it.
+          </p>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="video">A short video <small>(optional, but worth it)</small></label>
+          <input id="video" type="file" name="video" accept="video/*">
+          <p class="help">
+            Sixty seconds is plenty. Film what's happening, then any meter or screen.
+            Talk through what you're doing as you go.
+          </p>
+        </div>
+        <p class="step-error" role="alert" hidden></p>
+        <div class="wiz-nav">
+          <button type="button" class="btn quiet wiz-back">Back</button>
+          <button type="button" class="btn wiz-next">Continue</button>
+        </div>
+      </div>
+
+      <!-- Step 6: pay and send -->
+      <div class="form-block step" data-step>
+        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Pay and Send</h2>
+        <div class="wiz-summary" id="wiz-summary" hidden></div>
+        <div class="agree" style="margin-bottom:16px">
+          <input id="agree" type="checkbox" name="agree" value="yes"
+                 {% if form.get('agree') %}checked{% endif %}>
+          <span>
+            <label for="agree">
+              I understand this is the concierge's opinion based on what I send &mdash; not an inspection
+              or a certificate &mdash; and I agree to the
+              <a href="{{ url_for('terms') }}" target="_blank">terms</a>, including VanWise
+              sending my repair brief to a suitable repairer so they can quote for the work.
+            </label>
+          </span>
+        </div>
+        <p class="step-error" role="alert" hidden></p>
+        <div class="wiz-nav">
+          <button type="button" class="btn quiet wiz-back">Back</button>
+          <button type="submit" class="btn wiz-submit">Continue to Payment &ndash; ${{ price }}</button>
+        </div>
+        <button class="btn wide wiz-plain-submit" type="submit">
+          Continue to Payment &ndash; ${{ price }}
+        </button>
+        <p class="help" style="text-align:center;margin-top:10px">
+          You'll pay safely by card on the next screen, then get a link to follow your
+          job. Please keep that link safe.
+        </p>
+      </div>
+    </form>
+
+    <!-- Safety pop-up: shown the moment a danger answer is picked. The full
+         stop page still exists for the no-JavaScript path. -->
+    <div class="modal-backdrop" id="safety-modal" hidden>
+      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="safety-modal-title">
+        <div class="modal-icon" aria-hidden="true">&#9888;</div>
+        <p class="eyebrow" style="color:var(--warn)">Safety warning &middot; no charge</p>
+        <h2 id="safety-modal-title" tabindex="-1"></h2>
+        <p>
+          You told me: <strong id="safety-modal-what"></strong>. That is not something to
+          diagnose from photos, and do not use the van until someone qualified has looked at it.
+        </p>
+        <p class="muted" style="text-align:center;font-size:.95em;font-weight:600;margin:18px 0 8px">
+          Life-threatening emergency? Tap below.
+        </p>
+        <p style="margin:0 0 6px">
+          <a class="emergency-btn" href="tel:000" aria-label="Call 000, emergency">
+            <svg viewBox="0 0 96 40" aria-hidden="true"><use href="#i-handset"/></svg>
+            <span class="e-num">000</span>
+            <span class="e-word">EMERGENCY</span>
+          </a>
+        </p>
+        <div class="danger-now" style="margin:16px 0 0">
+          <h2 style="font-size:1.15em">&#9888; Do this now</h2>
+          <ol id="safety-modal-list"></ol>
+        </div>
+        <p class="muted" style="margin-top:16px">
+          Leave everything where it is after that: do not lift panels, pull fuses or reset
+          breakers to test it. These are general precautions, not a diagnosis. If you are
+          unsure about any step, leave it alone.
+        </p>
+        <div class="modal-actions">
+          <a class="btn call-pill" href="tel:{{ phone_link }}">&#9742; Call Concierge</a>
+          <button class="btn ghost" id="safety-modal-close" type="button">Back to the form</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var form = document.getElementById("wiz");
+  if (!form) return;
+  var steps = Array.prototype.slice.call(form.querySelectorAll("[data-step]"));
+  var bar = document.getElementById("wiz-bar");
+  var count = document.getElementById("wiz-count");
+  var current = 0;
+
+  form.classList.add("wizard");
+
+  function val(id) {
+    var el = document.getElementById(id);
+    return el ? el.value.trim() : "";
+  }
+  function checked(name) {
+    var el = form.querySelector('input[name="' + name + '"]:checked');
+    return el ? el.value : "";
+  }
+
+  // A danger answer pops up the warning straight away, in place. Behind the
+  // pop-up the pick is still logged as a free closed job (no page change), so
+  // Ben sees it in the admin. The full stop page remains the no-JS path.
+  var DANGER = {{ danger|tojson }};
+  var DANGER_ACTIONS = {
+    "Smell of gas": {
+      title: "Get out. Do not touch any switches.",
+      icons: ["people", "bottle", "switch-off", "flame-off", "phone"],
+      items: [
+        "Get everyone out of the van, and keep them out.",
+        "If you can reach the bottle safely, turn the gas off there. Do not reach past anything hot.",
+        "Do not touch light switches, appliance switches or the battery isolator.",
+        "No naked flames, no smoking, and do not start the car or the generator.",
+        "If you can still smell gas outside the van, move away and call 000."
+      ]
+    },
+    "Smoke or burning smell": {
+      title: "Get everyone out of the van.",
+      icons: ["people", "phone", "panel-off", "plug"],
+      items: [
+        "Get everyone out of the van and away from it.",
+        "Flame or heavy smoke? Call 000 first.",
+        "Do not open the battery compartment or the electrical panel to investigate.",
+        "Disconnect 240V at the park outlet only if it is safe to reach."
+      ]
+    },
+    "Sparks or hot wires": {
+      title: "Turn it off. Keep clear of it.",
+      icons: ["plug", "power", "plug-off", "spray-off"],
+      items: [
+        "Turn off the 240V inlet at the park outlet, if you can reach it safely.",
+        "Turn off the battery isolator, but do not touch a cable that is hot or scorched.",
+        "Do not use any appliance on that circuit.",
+        "Do not cover it, and do not spray anything on it."
+      ]
+    },
+    "A battery that is hot, swollen or hissing": {
+      title: "Do not touch the battery.",
+      icons: ["battery-off", "sun", "wind", "phone"],
+      items: [
+        "Do not touch, move or charge the battery.",
+        "Turn off the charger and the solar input, if there is a switch you can reach safely.",
+        "Keep the van ventilated, and keep people away from the battery compartment.",
+        "Hissing, leaking or getting hotter? Get out and call 000."
+      ]
+    }
+  };
+
+  var modal = document.getElementById("safety-modal");
+  var modalPanel = modal ? modal.querySelector(".modal-panel") : null;
+  var loggedDanger = {};
+
+  function logDanger(value) {
+    if (loggedDanger[value]) return;
+    loggedDanger[value] = true;
+    try {
+      fetch(form.action, { method: "POST", body: new FormData(form),
+                           credentials: "same-origin" }).catch(function () {});
+    } catch (e) { /* the warning matters, the log does not */ }
+  }
+
+  function openSafety(value) {
+    if (!modal) { form.submit(); return; }
+    var spec = DANGER_ACTIONS[value];
+    if (!spec) return;
+    document.getElementById("safety-modal-title").textContent = spec.title;
+    document.getElementById("safety-modal-what").textContent = value;
+    var list = document.getElementById("safety-modal-list");
+    list.innerHTML = "";
+    spec.items.forEach(function (text, idx) {
+      var li = document.createElement("li");
+      var icon = document.createElement("span");
+      icon.className = "do-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.innerHTML = '<svg viewBox="0 0 24 24"><use href="#i-' + spec.icons[idx] + '"/></svg>';
+      var sp = document.createElement("span");
+      sp.textContent = text;
+      li.appendChild(icon);
+      li.appendChild(sp);
+      list.appendChild(li);
+    });
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+    logDanger(value);
+    document.getElementById("safety-modal-title").focus();
+  }
+
+  function closeSafety() {
+    if (!modal) return;
+    modal.hidden = true;
+    document.body.style.overflow = "";
+    var r = form.querySelector('input[name="safety"]:checked');
+    if (r) r.focus();
+  }
+
+  if (modal) {
+    document.getElementById("safety-modal-close").addEventListener("click", closeSafety);
+    modal.addEventListener("click", function (e) { if (e.target === modal) closeSafety(); });
+    document.addEventListener("keydown", function (e) {
+      if (modal.hidden) return;
+      if (e.key === "Escape") { closeSafety(); return; }
+      if (e.key === "Tab") {
+        var f = Array.prototype.slice.call(
+          modalPanel.querySelectorAll('a[href], button'));
+        var first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault(); first.focus();
+        }
+      }
+    });
+  }
+
+  form.querySelectorAll('input[name="safety"]').forEach(function (r) {
+    r.addEventListener("change", function () {
+      var v = checked("safety");
+      if (DANGER.indexOf(v) >= 0) openSafety(v);
+    });
+  });
+
+  // What each step needs before Continue. Returns a plain message or "".
+  var validators = [
+    function () { return ""; },
+    function () { return checked("category") ? "" : "Pick the closest one, or choose Something else if you are not sure."; },
+    function () {
+      var missing = [];
+      if (!val("name")) missing.push("your name");
+      if (!val("phone")) missing.push("a mobile number");
+      return missing.length ? "Still needed: " + missing.join(" and ") + "." : "";
+    },
+    function () { return val("story") ? "" : "Tell me what is happening, even in a sentence or two."; },
+    function () {
+      var f = document.getElementById("photos");
+      return f && f.files && f.files.length ? "" : "Add at least one photo. That is the part the answer is built on.";
+    },
+    function () {
+      return document.getElementById("agree").checked ? "" : "Tick the box to agree, then continue to payment.";
+    }
+  ];
+
+  function showError(step, msg) {
+    var box = step.querySelector(".step-error");
+    if (!box) return;
+    box.textContent = msg || "";
+    box.hidden = !msg;
+  }
+
+  function summary() {
+    var box = document.getElementById("wiz-summary");
+    if (!box) return;
+    var story = val("story");
+    if (story.length > 140) story = story.slice(0, 140) + "…";
+    var photos = document.getElementById("photos");
+    var n = photos && photos.files ? photos.files.length : 0;
+    var lines = [];
+    lines.push("<p><strong>" + (val("name") || "Name not given") +
+      "</strong> · " + (checked("category") || "Problem not picked") + "</p>");
+    var vanLine = [val("van"), val("suburb")].filter(Boolean).join(" · ");
+    if (vanLine) lines.push("<p>" + vanLine + "</p>");
+    if (story) lines.push("<p>“" + story.replace(/</g, "&lt;") + "”</p>");
+    lines.push("<p>" + (n ? n + (n === 1 ? " photo" : " photos") : "No photos added yet") +
+      " · ${{ price }} on the next screen</p>");
+    box.innerHTML = lines.join("");
+    box.hidden = false;
+  }
+
+  function show(i, scroll) {
+    current = Math.max(0, Math.min(i, steps.length - 1));
+    steps.forEach(function (s, k) { s.classList.toggle("active", k === current); });
+    bar.style.width = ((current + 1) / steps.length * 100) + "%";
+    count.textContent = "Step " + (current + 1) + " of " + steps.length;
+    if (current === steps.length - 1) summary();
+    var h = steps[current].querySelector("h2");
+    if (h) h.focus({ preventScroll: true });
+    if (scroll !== false) steps[current].scrollIntoView({ block: "start" });
+  }
+
+  function advance() {
+    if (current === 0 && DANGER.indexOf(checked("safety")) >= 0) { openSafety(checked("safety")); return; }
+    var msg = validators[current]();
+    showError(steps[current], msg);
+    if (msg) return;
+    show(current + 1);
+  }
+
+  steps.forEach(function (step, i) {
+    var next = step.querySelector(".wiz-next");
+    var back = step.querySelector(".wiz-back");
+    if (next) next.addEventListener("click", advance);
+    if (back) back.addEventListener("click", function () { show(i - 1); });
+  });
+
+  // Enter anywhere except the last step means Continue, not submit.
+  form.addEventListener("submit", function (e) {
+    if (current < steps.length - 1) {
+      e.preventDefault();
+      advance();
+      return;
+    }
+    var msg = validators[steps.length - 1]();
+    if (msg) {
+      e.preventDefault();
+      showError(steps[steps.length - 1], msg);
+      document.getElementById("agree").focus();
+    }
+  });
+
+  // If the server sent the form back with a warning, reopen at the first
+  // step that is still incomplete rather than making them start again.
+  var start = 0;
+  if (document.querySelector(".flash")) {
+    for (var i = 0; i < validators.length; i++) {
+      if (validators[i]()) { start = i; break; }
+    }
+  }
+  show(start, false);
+})();
+</script>
+{% endblock %}

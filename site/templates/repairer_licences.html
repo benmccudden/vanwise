@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Your Licences &middot; {{ brand }}{% endblock %}
+{% block bodyclass %}login{% endblock %}
+
+{% block content %}
+<section class="section-tight type-repairer-page" style="padding-top:22px">
+  <div class="wrap-wide job-page-wrap">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% include "_repairer_header.html" %}
+
+    <div class="card" id="licences">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z"/><path d="m8.8 11.8 2.2 2.2 4.2-4.4"/></svg>Your Licences</h2>
+      <p class="muted" style="margin-top:0">Upload a photo or PDF of each licence you hold. Concierge can see what is on file and when it expires.</p>
+      {% if license_docs %}
+        {% for doc in license_docs %}
+        <div class="rep-doc-row">
+          <span><b>{{ doc.license_type or 'Licence' }}</b>{% if doc.expires_at %} &middot; Expires {{ doc.expires_at }}{% endif %}
+            <span class="rep-chip {{ 'bad' if doc.status == 'expired' else 'warn' if doc.status == 'expiring' else 'ok' }}" style="margin-left:6px">{% if doc.status == 'expired' %}Expired{% elif doc.status == 'expiring' %}Expiring Soon{% else %}On File{% endif %}</span></span>
+          <span style="display:inline-flex;gap:8px;align-items:center">
+            <a class="btn quiet small" href="{{ url_for('repairer_license_file', license_id=doc.id) }}">View</a>
+            <form method="post" action="{{ url_for('repairer_license_delete') }}" style="margin:0">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="license_id" value="{{ doc.id }}">
+              <button class="btn danger small" type="submit">Remove</button>
+            </form>
+          </span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted">No licence documents uploaded yet.</p>
+      {% endif %}
+      <form method="post" action="{{ url_for('repairer_license_upload') }}" enctype="multipart/form-data" style="margin-top:16px">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="field">
+          <label for="lic-type">Licence Type</label>
+          <select id="lic-type" name="license_type">
+            {% for t in license_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="lic-expires">Expiry Date (optional)</label>
+          <input id="lic-expires" type="date" name="expires_at">
+        </div>
+        <div class="field">
+          <label for="lic-file">Document (PDF or photo, max 5 MB)</label>
+          <input id="lic-file" type="file" name="license_file" accept=".pdf,.png,.jpg,.jpeg,.webp" required>
+        </div>
+        <button class="btn" type="submit">Upload Licence</button>
+      </form>
+    </div>
+
+  </div>
+</section>
+{% endblock %}

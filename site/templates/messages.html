@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Messages &middot; {{ brand }}{% endblock %}
+{% block bodyclass %}{{ 'admin-page' if actor[0] == 'admin' else 'owner-page' if actor[0] == 'owner' else 'login' }}{% endblock %}
+
+{% block content %}
+<section class="section-tight">
+  <div class="wrap-wide job-page-wrap">
+    {% if conversation %}
+    <div class="dash-head">
+      <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>{% set t_owner = (conversation.name.split()[0] if actor[0] == 'repairer' and conversation.name else conversation.name or '') %}{% if t_owner %}{{ t_owner }} &mdash; {% endif %}{{ conversation.van or 'Your Van' }}</h1>
+    </div>
+    <p style="margin:0 0 14px"><a href="{{ url_for('messages_inbox') }}">&larr; All Messages</a></p>
+
+    <div class="card" id="messages">
+      <p class="muted" style="margin-top:0">{{ conversation.category }}{% if conversation.suburb %} &middot; {{ conversation.suburb }}{% endif %} &middot; Job {{ conversation.id }}</p>
+      {% if thread %}
+      <ul class="comm-list">
+        {% for m in thread %}
+        {% set mine = (m.role == actor[0]) and (actor[0] != 'repairer' or m.rid == actor[2]) %}
+        <li class="comm-item tone-msg-{{ m.role }} actor-{{ m.role }}"><span class="comm-dot" aria-hidden="true"></span><span class="comm-body"><span class="comm-msg"><b>{{ 'You' if mine else m.label }}:</b> {{ m.body }}</span><span class="comm-when">{{ m.when }}</span></span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">No messages yet. Say hello below.</p>
+      {% endif %}
+      <form method="post" action="{{ url_for('message_send', job_id=conversation.id) }}" style="margin-top:14px">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="field">
+          <label for="messages_text">Message</label>
+          <textarea id="messages_text" name="message_text" rows="3" required maxlength="1000" placeholder="Type your message"></textarea>
+        </div>
+        <button class="btn" type="submit">Send Message</button>
+      </form>
+    </div>
+    {% else %}
+    <div class="dash-head">
+      <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Messages</h1>
+    </div>
+
+    {% if conversations %}
+      {% for c in conversations %}
+      <div class="card">
+        <a class="job-card-link" href="{{ url_for('message_thread', job_id=c.job.id) }}">
+          <div class="ref-top">
+            <h2 style="font-size:1.15em;margin:0">{% set c_owner = (c.job.name.split()[0] if actor[0] == 'repairer' and c.job.name else c.job.name or '') %}{% if c_owner %}{{ c_owner }} &mdash; {% endif %}{{ c.job.van or c.job.category or 'Van' }}</h2>
+            {% if c.unread %}<span class="pill building">{{ c.unread }} new</span>{% endif %}
+          </div>
+          <p class="muted" style="margin:6px 0 0">{{ c.job.category }}{% if c.job.suburb %} &middot; {{ c.job.suburb }}{% endif %} &middot; Started {{ pretty(c.job.created_at) }}</p>
+          {% if c.last %}
+          <p style="margin:8px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>{{ c.last.label }}:</b> {{ c.last.body }}</p>
+          <p class="muted" style="margin:2px 0 0;font-size:.88em">{{ c.last.when }}</p>
+          {% else %}
+          <p class="muted" style="margin:8px 0 0">No messages yet. Tap to say hello.</p>
+          {% endif %}
+        </a>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="card">
+        <h2 class="icon-h" style="font-size:1.1em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>No Conversations Yet</h2>
+        <p class="muted" style="margin:0">Messages with {% if actor[0] == 'repairer' %}the owner and Concierge{% elif actor[0] == 'owner' %}Concierge and your repairer{% else %}owners and repairers{% endif %} will show up here, one thread per job.</p>
+      </div>
+    {% endif %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

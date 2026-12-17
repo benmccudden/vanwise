@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Job {{ job.id }} received &middot; {{ brand }}{% endblock %}
+
+{% block content %}
+<section class="section-tight">
+  <div class="wrap" style="max-width:640px">
+
+    {% if paid %}
+    <p class="eyebrow">Paid &middot; job {{ job.id }}</p>
+    <h1>You are in. I have got it.</h1>
+    <p class="lede">
+      Payment is through and your photos are with me. I will look at them and send the
+      assessment to the link below, usually the same day.
+    </p>
+    <div class="callout">
+      <p style="margin-bottom:0"><strong>Save this link.</strong> It is your job, the
+      assessment and your photos: <a href="{{ url_for('status', token=job.token) }}">{{ base_url() }}{{ url_for('status', token=job.token) }}</a></p>
+    </div>
+    {% else %}
+    <p class="eyebrow">Job {{ job.id }}</p>
+    <h1>One more step: the ${{ price }}</h1>
+    <p class="lede">
+      Your details and photos are saved. Pay the ${{ price }} and I will start on it.
+    </p>
+
+    {% if payment_url %}
+    <p style="margin:20px 0">
+      <a class="btn wide" href="{{ payment_url }}{% if '?' in payment_url %}&amp;{% else %}?{% endif %}client_reference_id={{ job.id }}">Pay ${{ price }} by card</a>
+    </p>
+    <p class="muted" style="text-align:center;font-size:.9em">
+      Secure payment by card. Your job link below stays the same either way, so keep it.
+    </p>
+    {% else %}
+    <div class="callout warn">
+      <p style="margin-bottom:0">
+        Don't worry if the card button doesn't work. Concierge will ring you on the
+        number you gave him, take the ${{ price }} safely, and get started. Your
+        photos are already saved with job {{ job.id }}.
+      </p>
+    </div>
+    {% endif %}
+    {% endif %}
+
+    <div class="card" style="margin-top:22px">
+      <h2 class="icon-h" style="font-size:1.05em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Your Job Link</h2>
+      <p class="muted" style="font-size:.92em">
+        Keep this. It shows where your job is up to, and the assessment appears there when it
+        is done. Anyone with the link can see it, so do not post it publicly.
+      </p>
+      <p style="margin-bottom:0;word-break:break-all">
+        <a href="{{ url_for('status', token=job.token) }}">{{ base_url() }}{{ url_for('status', token=job.token) }}</a>
+      </p>
+    </div>
+
+    <div class="card">
+      <h2 class="icon-h" style="font-size:1.05em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>What Happens Now</h2>
+      <ol style="margin-bottom:0">
+        <li>I read what you wrote and go through every photo and the video.</li>
+        <li>If anything in the photos isn't clear enough, I'll message you for one more shot. That's included, no extra charge.</li>
+        <li>You get the assessment, your photos with my notes marked on them, and a short video from me by text. I'll also pass
+        the repair brief to a suitable repairer so they can quote for the work &mdash; just
+        tell me if you'd rather I didn't.</li>
+        <li>If anything in it does not match what you are seeing, reply and I will look again.</li>
+      </ol>
+    </div>
+
+    <p class="muted" style="font-size:.9em">
+      Need to add something? Use the job link above to add more photos.
+    </p>
+  </div>
+</section>
+{% endblock %}

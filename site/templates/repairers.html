@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+{% block title %}Repairers &middot; {{ brand }}{% endblock %}
+{% block footer %}{% endblock %}
+{% block bodyclass %}admin-page{% endblock %}
+
+{% block content %}
+<section class="section-tight" style="padding-top:22px">
+  <div class="wrap-wide job-page-wrap">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="job-head2">
+      <div class="job-title-block">
+        <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.7c2.3.2 4 1.6 4.6 4.3"/></svg>Repairers</h1>
+        <p class="job-subline">{{ repairers|length }} on the books. Owners agree to the brief being passed to a repairer when they buy a diagnosis (see Privacy).</p>
+      </div>
+    </div>
+
+    {% if applications %}
+    <div class="card" style="margin-top:16px;border-color:#9dc0b6">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Applications Awaiting Approval</h2>
+      {% for r in applications %}
+      <div class="ref-item">
+        <div class="ref-top">
+          <b>{{ r.business or r.name }}</b>
+          <span class="pill building">Pending</span>
+        </div>
+        <dl class="job-rows" style="margin-top:8px">
+          <div class="job-rowline"><dt>Contact</dt><dd>{{ r.name }}{% if r.phone %} &middot; {{ r.phone }}{% endif %}{% if r.email %} &middot; <a href="mailto:{{ r.email }}">{{ r.email }}</a>{% endif %}</dd></div>
+          {% if r.area %}<div class="job-rowline"><dt>Area</dt><dd>{{ r.area }}</dd></div>{% endif %}
+          {% if r.categories %}<div class="job-rowline"><dt>Categories</dt><dd>{{ r.categories }}</dd></div>{% endif %}
+          {% if r.service_type %}<div class="job-rowline"><dt>Service Type</dt><dd>{{ service_labels[r.service_type] }}</dd></div>{% endif %}
+          {% if r.payments %}<div class="job-rowline"><dt>Payments</dt><dd>{{ r.payments }}</dd></div>{% endif %}
+          {% if r.hourly_rate %}<div class="job-rowline"><dt>Hourly Rate</dt><dd>${{ r.hourly_rate }}/hr</dd></div>{% endif %}
+          {% if r.notes %}<div class="job-rowline"><dt>Notes</dt><dd>{{ r.notes }}</dd></div>{% endif %}
+          <div class="job-rowline"><dt>Applied</dt><dd>{{ r.created_at[:10] }}</dd></div>
+        </dl>
+        <div class="rep-dash-actions">
+          <form method="post">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="action" value="approve">
+            <input type="hidden" name="repairer_id" value="{{ r.id }}">
+            <button class="btn small" type="submit">Approve</button>
+          </form>
+          <form method="post">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="action" value="reject">
+            <input type="hidden" name="repairer_id" value="{{ r.id }}">
+            <button class="btn quiet small" type="submit">Reject</button>
+          </form>
+          {% if r.phone %}<a class="btn quiet small" href="tel:{{ r.phone }}">Call {{ r.phone }}</a>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <button type="button" class="btn" id="add-repairer-btn" style="margin-top:16px" onclick="document.getElementById('add-repairer-card').hidden=false;this.hidden=true;">+ Add a Repairer</button>
+
+    <div class="card" id="add-repairer-card" style="margin-top:16px" hidden>
+      <div class="add-card-head">
+        <h2 class="icon-h" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 20c1.2-3.6 3.6-5.4 6.5-5.4 1.2 0 2.3.3 3.3.9"/><path d="M19 8v6M16 11h6"/></svg>Add a Repairer</h2>
+        <button type="button" class="btn quiet small" aria-label="Close add repairer form" onclick="document.getElementById('add-repairer-card').hidden=true;document.getElementById('add-repairer-btn').hidden=false;">&#10007; Close</button>
+      </div>
+      <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="action" value="add">
+        <div class="field">
+          <label for="r-name">Name</label>
+          <input id="r-name" type="text" name="name" required autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="r-business">Business</label>
+          <input id="r-business" type="text" name="business" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="r-phone">Mobile</label>
+          <input id="r-phone" type="tel" name="phone" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="r-email">Email</label>
+          <input id="r-email" type="email" name="email" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="r-area">Area</label>
+          <input id="r-area" type="text" name="area" placeholder="e.g. Sunshine Coast, mobile" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="r-categories">Categories</label>
+          <input id="r-categories" type="text" name="categories" placeholder="e.g. Fridge, 12V" autocomplete="off">
+        </div>
+        <div class="field">
+          <label class="label">Payments Accepted</label>
+          <div class="pay-checks">
+            {% for m in payment_methods %}<label class="pay-check"><input type="checkbox" name="payments" value="{{ m }}">{{ m }}</label>{% endfor %}
+          </div>
+          <p class="help">Tick what they take. Workshops usually have EFTPOS; many mobile repairers are cash or bank transfer only.</p>
+        </div>
+        <div class="field">
+          <label for="r-hourly">Hourly Rate ($/hr)</label>
+          <input id="r-hourly" type="number" name="hourly_rate" min="1" max="999" step="1" inputmode="numeric" placeholder="e.g. 120">
+          <p class="help">Their exact hourly rate — used instead of a price band when quoting.</p>
+        </div>
+        <div class="field">
+          <label class="label">Service Type</label>
+          <div class="pay-checks">
+            {% for s in service_types %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}">{{ service_labels[s] }}</label>{% endfor %}
+          </div>
+        </div>
+        <div class="field">
+          <label for="r-password">Login Password</label>
+          <input id="r-password" type="password" name="password" autocomplete="new-password">
+          <p class="help">Optional. Set a password and give it to the repairer so they can log in, upload licence documents and respond to briefs.</p>
+        </div>
+        <div class="field">
+          <label for="r-notes">Notes</label>
+          <textarea id="r-notes" name="notes" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="r-logo">Logo (optional)</label>
+          <input id="r-logo" type="file" name="logo" accept="image/png,image/jpeg,image/webp">
+        </div>
+        <div class="add-card-actions">
+          <button type="button" class="btn quiet" onclick="document.getElementById('add-repairer-card').hidden=true;document.getElementById('add-repairer-btn').hidden=false;">Close</button>
+          <button class="btn" type="submit">Save Repairer</button>
+        </div>
+      </form>
+    </div>
+
+    {% if not repairers %}
+      <div class="card">
+        <p style="margin:0" class="muted">No repairers yet. Tap Add repairer above to add the first one.</p>
+      </div>
+    {% else %}
+      {% for r in repairers %}
+      <div class="card rep-card">
+        <div class="rep-head">
+          <div>
+            {% if r.service_type %}<p class="rep-service-line">{% if r.service_type == 'Workshop' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="1.5"/><path d="M9.5 20v-4.5h5V20"/><path d="M8.5 8h2M13.5 8h2M8.5 11.5h2M13.5 11.5h2"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5h11v9h-11z"/><path d="M13.5 10h3.6l3 3v2.5h-6.6"/><circle cx="6.8" cy="17.8" r="1.7"/><circle cx="16.8" cy="17.8" r="1.7"/></svg>{% endif %}{{ service_labels[r.service_type] }}</p>{% endif %}
+            <h2 class="icon-h" style="margin:0">{% if r.logo_path %}<img class="rep-logo" src="{{ url_for('static', filename='img/repairer-logos/' ~ r.logo_path) }}" alt="">{% else %}<span class="rep-logo-fallback" style="background:{{ r.logo_color }}" aria-hidden="true">{{ r.initials }}</span>{% endif %}<span class="rep-name">{{ r.business or r.name }}</span></h2>
+            {% if r.business and r.name %}<p class="rep-sub muted">{{ r.name }}</p>{% endif %}
+            {% if r.license_list %}<div class="rep-chips">
+              {% if r.license_list %}{% for lic in r.license_list %}{% set lic_docs = r.license_docs|selectattr('license_type', 'equalto', lic)|list %}{% set lic_current = lic_docs|selectattr('status', 'equalto', 'current')|list %}{% set lic_expiring = lic_docs|selectattr('status', 'equalto', 'expiring')|list %}<span class="rep-chip {{ 'ok' if lic_current else 'warn' if lic_expiring else 'bad' if lic_docs else 'lic' }}">{% if lic_current or lic_expiring %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>{% endif %}{{ lic }}</span>{% endfor %}{% endif %}
+            </div>{% endif %}
+          </div>
+          {% if not r.active %}<span class="pill closed">Off</span>{% endif %}
+        </div>
+        <dl class="job-rows" style="margin-top:8px">
+
+          {% if r.email %}
+          <div class="job-rowline"><dt>Email</dt><dd><a href="mailto:{{ r.email }}">{{ r.email }}</a></dd></div>
+          {% endif %}
+          {% if r.area %}
+          <div class="job-rowline"><dt>Area</dt><dd>{{ r.area }}</dd></div>
+          {% endif %}
+          {% if r.categories %}
+          <div class="job-rowline"><dt>Categories</dt><dd>{{ r.categories }}</dd></div>
+          {% endif %}
+          {% if r.payments %}
+          <div class="job-rowline"><dt>Payments</dt><dd>{{ r.payments }}</dd></div>
+          {% endif %}
+          {% if r.hourly_rate %}
+          <div class="job-rowline"><dt>Hourly Rate</dt><dd>${{ r.hourly_rate }}/hr</dd></div>
+          {% endif %}
+          {% if r.license_docs %}
+          <div class="job-rowline"><dt>Licence Docs</dt><dd>{% for doc in r.license_docs %}<a class="lic-doc{{ ' expiring' if doc.status == 'expiring' else ' expired' if doc.status == 'expired' else '' }}" href="{{ url_for('admin_license_file', repairer_id=r.id, license_id=doc.id) }}">{{ doc.license_type or 'Licence' }}{% if doc.expires_at %} (exp {{ doc.expires_at }}){% endif %}</a>{% if not loop.last %} &middot; {% endif %}{% endfor %}</dd></div>
+          {% endif %}
+          {% if r.notes %}
+          <div class="job-rowline"><dt>Notes</dt><dd>{{ r.notes }}</dd></div>
+          {% endif %}
+          {% if r.fee_due_n or r.fee_paid_n or r.fee_waived_n %}
+          <div class="job-rowline"><dt>VanWise Fees</dt><dd>
+            {% if r.fee_overdue %}<b style="color:#8c3a22">Overdue</b> &middot; {% endif %}
+            Due ${{ r.fee_due_total }} ({{ r.fee_due_n }} job{{ '' if r.fee_due_n == 1 else 's' }})
+            {% if r.fee_paid_n %} &middot; Paid {{ r.fee_paid_n }}{% endif %}
+            {% if r.fee_waived_n %} &middot; Credited {{ r.fee_waived_n }}{% endif %}
+          </dd></div>
+          {% endif %}
+        </dl>
+        {% if r.fee_due_n %}
+        <details class="opt-note" style="margin-top:8px">
+          <summary>Fee Statement</summary>
+          <textarea readonly rows="8" style="width:100%;box-sizing:border-box;margin-top:8px" onclick="this.select()">{{ r.fee_statement }}</textarea>
+          {% for f in r.fee_unbilled + r.fee_billed_unpaid %}
+          <div class="muted ref-meta" style="margin:8px 0 0">{{ (f.booked_at or '')[:10] }} &middot; {{ f.van or f.job_id }}{% if f.suburb %} &middot; {{ f.suburb }}{% endif %} &middot; $30
+            <form method="post" style="display:inline">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="action" value="fee-waive">
+              <input type="hidden" name="referral_id" value="{{ f.id }}">
+              <button class="btn quiet small" type="submit">Credit</button>
+            </form>
+          </div>
+          {% endfor %}
+          <div class="rep-dash-actions">
+            {% if r.fee_unbilled %}
+            <form method="post">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="action" value="fee-bill">
+              <input type="hidden" name="repairer_id" value="{{ r.id }}">
+              <button class="btn small" type="submit">Mark Billed (${{ r.fee_unbilled|length * 30 }})</button>
+            </form>
+            {% endif %}
+            {% if r.fee_billed_unpaid %}
+            <form method="post">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="action" value="fee-paid">
+              <input type="hidden" name="repairer_id" value="{{ r.id }}">
+              <button class="btn small" type="submit">Mark Paid (${{ r.fee_billed_unpaid|length * 30 }})</button>
+            </form>
+            {% endif %}
+          </div>
+        </details>
+        {% endif %}
+        {% if r.phone %}
+        <div class="callrow">
+          <a class="btn" href="tel:{{ r.phone }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Call {{ r.phone }}</a>
+          {% if r.sms_href %}
+          <a class="btn quiet" href="{{ r.sms_href }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Text</a>
+          {% endif %}
+        </div>
+        {% endif %}
+        <details class="opt-note rep-edit">
+          <summary class="rep-edit-btn" aria-label="Edit {{ r.business or r.name }}" title="Edit repairer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></summary>
+          <form method="post" style="margin-top:12px">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="repairer_id" value="{{ r.id }}">
+            <div class="field">
+              <label for="e-name-{{ r.id }}">Name</label>
+              <input id="e-name-{{ r.id }}" type="text" name="name" value="{{ r.name }}" required autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="e-business-{{ r.id }}">Business</label>
+              <input id="e-business-{{ r.id }}" type="text" name="business" value="{{ r.business or '' }}" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="e-phone-{{ r.id }}">Mobile</label>
+              <input id="e-phone-{{ r.id }}" type="tel" name="phone" value="{{ r.phone or '' }}" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="e-email-{{ r.id }}">Email</label>
+              <input id="e-email-{{ r.id }}" type="email" name="email" value="{{ r.email or '' }}" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="e-area-{{ r.id }}">Area</label>
+              <input id="e-area-{{ r.id }}" type="text" name="area" value="{{ r.area or '' }}" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="e-categories-{{ r.id }}">Categories</label>
+              <input id="e-categories-{{ r.id }}" type="text" name="categories" value="{{ r.categories or '' }}" autocomplete="off">
+            </div>
+            <div class="field">
+              <label class="label">Payments Accepted</label>
+              <div class="pay-checks">
+                {% for m in payment_methods %}<label class="pay-check"><input type="checkbox" name="payments" value="{{ m }}"{% if m in r.payment_list %} checked{% endif %}>{{ m }}</label>{% endfor %}
+              </div>
+              <p class="help">Tick what they take. Workshops usually have EFTPOS; many mobile repairers are cash or bank transfer only.</p>
+            </div>
+            <div class="field">
+              <label for="e-hourly-{{ r.id }}">Hourly Rate ($/hr)</label>
+              <input id="e-hourly-{{ r.id }}" type="number" name="hourly_rate" min="1" max="999" step="1" inputmode="numeric" value="{{ r.hourly_rate or '' }}" placeholder="e.g. 120">
+              <p class="help">Their exact hourly rate — used instead of a price band when quoting.</p>
+            </div>
+            <div class="field">
+              <label class="label">Service Type</label>
+              <div class="pay-checks">
+                {% for s in service_types %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}"{% if r.service_type == s %} checked{% endif %}>{{ service_labels[s] }}</label>{% endfor %}
+              </div>
+            </div>
+            <div class="field">
+              <label for="e-password-{{ r.id }}">Login Password</label>
+              <input id="e-password-{{ r.id }}" type="password" name="password" autocomplete="new-password">
+              <p class="help">Leave blank to keep the current password.</p>
+            </div>
+            <div class="field">
+              <label for="e-notes-{{ r.id }}">Notes</label>
+              <textarea id="e-notes-{{ r.id }}" name="notes" rows="2">{{ r.notes or '' }}</textarea>
+            </div>
+            <div class="field">
+              <label for="e-logo-{{ r.id }}">Logo (optional)</label>
+              <input id="e-logo-{{ r.id }}" type="file" name="logo" accept="image/png,image/jpeg,image/webp">
+            </div>
+            <button class="btn quiet" type="submit">Save Repairer</button>
+          </form>
+          <div class="rep-dangerzone">
+            <form method="post">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="action" value="toggle">
+              <input type="hidden" name="repairer_id" value="{{ r.id }}">
+              <button class="btn quiet small" type="submit">{{ 'Deactivate' if r.active else 'Reactivate' }}</button>
+            </form>
+            <span class="rep-delete-wrap">
+              <button type="button" class="btn danger small" id="del-btn-{{ r.id }}" aria-label="Delete {{ r.business or r.name }}" title="Delete repairer" onclick="document.getElementById('del-btn-{{ r.id }}').hidden=true;document.getElementById('del-confirm-{{ r.id }}').hidden=false;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>Delete</button>
+              <span class="rep-delete-confirm" id="del-confirm-{{ r.id }}" hidden>
+                <span>Delete this repairer?</span>
+                <button type="button" class="btn quiet small" aria-label="Cancel delete" onclick="document.getElementById('del-confirm-{{ r.id }}').hidden=true;document.getElementById('del-btn-{{ r.id }}').hidden=false;">&#10007;</button>
+                <form method="post">
+                  <input type="hidden" name="csrf" value="{{ csrf }}">
+                  <input type="hidden" name="action" value="delete">
+                  <input type="hidden" name="repairer_id" value="{{ r.id }}">
+                  <button class="btn danger small" type="submit" aria-label="Confirm delete">&#10003;</button>
+                </form>
+              </span>
+            </span>
+          </div>
+        </details>
+      </div>
+      {% endfor %}
+    {% endif %}
+
+  </div>
+</section>
+{% endblock %}

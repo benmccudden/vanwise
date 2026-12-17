@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Application Received &middot; {{ brand }}{% endblock %}
+{% block bodyclass %}login{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="wrap" style="max-width:520px">
+    <div class="card" style="text-align:center">
+      <p class="eyebrow">{{ brand }}</p>
+      <h1 style="font-size:1.4em">Application Received</h1>
+      <p class="muted">Thanks for applying to join the VanWise bench. Concierge will review your application and text you login details if it is approved. That usually happens within a day or two.</p>
+      <p style="margin-bottom:0"><a class="btn" href="{{ url_for('repairer_login') }}">Go to Repairer Login</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

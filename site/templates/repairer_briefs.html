@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Briefs Sent to You &middot; {{ brand }}{% endblock %}
+{% block bodyclass %}login{% endblock %}
+
+{% block content %}
+<section class="section-tight type-repairer-page" style="padding-top:22px">
+  <div class="wrap-wide job-page-wrap">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% include "_repairer_header.html" %}
+
+    <div class="card" id="briefs">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>Briefs Sent to You</h2>
+      {% if not refs %}
+        <p class="muted" style="margin:0">No briefs yet. When Concierge passes you a repair brief, it will show up here.</p>
+      {% else %}
+        {% for ref in refs %}
+        <div class="ref-item brief-item" id="job-{{ ref.job_id }}">
+          <a class="brief-card-link"{% if ref.brief_token %} href="{{ url_for('brief_page', token=ref.brief_token) }}"{% endif %}>
+            <span class="ref-top">
+              <b>{{ ref.van or ref.job_id }}</b>
+              <span class="pill {{ 'ready' if ref.status in ('accepted', 'booked', 'done') else 'building' if ref.status in ('quoted', 'countered') else '' }}">{{ ref.status }}</span>
+            </span>
+            {% if ref.owner_first %}<span class="brief-owner">{{ ref.owner_first }}</span>{% endif %}
+            <span class="brief-meta">{% if aggregate %}{{ ref.repairer_business or ref.repairer_name }} &middot; {% endif %}{{ ref.category }}{% if ref.suburb %} &middot; {{ ref.suburb }}{% endif %}</span>
+            {% if ref.fix %}<span class="brief-line"><span class="brief-label">Likely fix</span>{{ ref.fix }}</span>{% endif %}
+            <span class="brief-line"><span class="brief-label">Estimated quote</span>{{ ref.estimate or 'To be quoted by you' }}</span>
+            {% if ref.quote and ref.quote.amount_label %}<span class="brief-line"><span class="brief-label">Your quote</span>{{ ref.quote.amount_label }}{% if ref.quote.reason %} &mdash; {{ ref.quote.reason }}{% endif %}{% if ref.quote.proposed_date %} &middot; Proposed: {{ ref.quote.date_label }} ({{ ref.quote.slot_label }}){% endif %}</span>{% endif %}
+            <span class="brief-cta">View repair brief &rarr;</span>
+          </a>
+        </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+
+
+  </div>
+</section>
+{% endblock %}
+
