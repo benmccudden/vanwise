@@ -18,7 +18,7 @@
     {% if unpaid %}
     <div class="callout warn" id="payment">
       <p><strong>Payment needed: ${{ price }}.</strong> Your photos are saved. I start on your
-        assessment once payment is through.</p>
+        Pulse Check once payment is through.</p>
       {% if payment_url %}
       <p><a class="btn wide" href="{{ payment_url }}{% if '?' in payment_url %}&amp;{% else %}?{% endif %}client_reference_id={{ job.id }}">Pay ${{ price }} by card</a></p>
       <p class="muted" style="margin-bottom:0">Just paid? It can take a minute to show here.</p>
@@ -39,7 +39,7 @@
         <span class="d">{{ 'Done' if reviewing else 'Starts once payment clears' if unpaid else 'Paid, I will start shortly' }}</span>
       </li>
       <li class="{{ 'done' if job.report_ready else ('now' if reviewing else '') }}">
-        <span class="t">Assessment Ready</span>
+        <span class="t">Pulse Check Ready</span>
         <span class="d">{{ 'Ready to read' if job.report_ready else 'Usually the same day' }}</span>
       </li>
       <li class="{{ 'done' if job.sent_at else ('now' if job.report_ready and not job.sent_at else '') }}">
@@ -50,13 +50,13 @@
 
     {% if job.report_ready %}
     <div class="card" style="border-color:#9dc0b6">
-      <h2 class="icon-h" style="font-size:1.1em;margin-bottom:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Assessment Ready</h2>
+      <h2 class="icon-h" style="font-size:1.1em;margin-bottom:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Pulse Check Ready</h2>
       <p class="muted">
         It explains in plain words what I found and what to do next. Open it, then use
         Print in your browser to save a PDF or print it.
       </p>
       <p style="margin-bottom:0">
-        <a class="btn" href="{{ url_for('status_report', token=job.token) }}">Open the Assessment</a>
+        <a class="btn" href="{{ url_for('status_report', token=job.token) }}">Open Your Report</a>
       </p>
     </div>
     {% endif %}

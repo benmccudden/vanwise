@@ -517,7 +517,7 @@ else:
 
 status, page = get("/s/" + TOKEN)
 check("customer page", status == 200)
-check("customer sees the assessment button", "Open the Assessment" in page)
+check("customer sees the report button", "Open Your Report" in page)
 
 status, page = get("/s/" + TOKEN + "/report")
 check("customer assessment", status == 200)
