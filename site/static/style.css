@@ -1071,18 +1071,22 @@ body.home main { padding-bottom: 84px; }
   .home-photo {
     position: absolute; top: 0; bottom: 0; right: 0; width: 100%; height: auto;
     background-image: url("img/hero-coast-2400.webp"); background-position: 80% 50%;
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 30%);
-            mask-image: linear-gradient(to right, transparent 0, #000 30%);
   }
   /* Text stays on the 1080px section grid while the photo runs edge to edge. */
   .home-hero-copy { position: relative; z-index: 1; width: 100%; max-width: 1080px;
                     margin: 0 auto; padding: 48px 20px; }
   .home-hero-copy > * { max-width: 500px; }
-  /* The text crosses the photo, so the small lines get a white halo to stay readable. */
-  .home-lede, .home-assure, .home-kicker {
-    text-shadow: 0 0 2px #fff, 0 0 6px #fff, 0 0 12px rgba(255, 255, 255, .9);
+  /* Full-height white wash behind the text, fading out to the right so the
+     photo shows at full strength past the copy. */
+  .home-hero::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(90deg,
+      rgba(255, 255, 255, .92) 0,
+      rgba(255, 255, 255, .82) max(calc(50% - 40px), 520px),
+      rgba(255, 255, 255, 0) max(calc(50% + 220px), 760px));
   }
-  .home-assure { font-weight: 650; color: var(--ink); }
+  .home-hero-copy { z-index: 2; }
+  .home-assure { font-weight: 600; }
   .home-hero h1 { font-size: 2.6em; }
   .btn.wide.home-cta { width: auto; padding-left: 36px; padding-right: 36px; }
   .home-section { padding: 48px 0; }
