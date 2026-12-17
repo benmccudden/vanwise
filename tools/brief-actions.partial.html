@@ -240,7 +240,7 @@
         } else {
           rangeEl.value = (!isNaN(existingQuote) && existingQuote >= lo && existingQuote <= hi)
             ? existingQuote : Math.round((lo + hi) / 2);
-          amountEl.value = rangeEl.value;
+          amountEl.value = isNaN(existingQuote) ? rangeEl.value : existingQuote;
         }
         rangeEl.addEventListener("input", function () {
           amountEl.value = rangeEl.value;
