@@ -1184,6 +1184,7 @@ def status(token):
                            messages=messages, appointments=appointments,
                            quotes=quotes, booked_ref=booked_ref,
                            prog=job_progress(job, all_refs, "owner"),
+                           today_iso=datetime.date.today().isoformat(),
                            price=price_of(job["amount_cents"]),
                            payment_url=os.environ.get("PAYMENT_URL", "").strip(),
                            csrf=csrf_token())
@@ -1232,6 +1233,13 @@ def status_confirm_booking(token):
             datetime.date.fromisoformat(appt_date)
         except ValueError:
             flash("Pick a valid date, or leave it blank.", "error")
+            return redirect(url_for("status", token=token) + "#quote")
+        qv0 = _quote_view(ref)
+        why = _outside_hours(ref["repairer_id"], appt_date,
+                             _hhmm_to_mins(request.form.get("appt_time") or "") ,
+                             qv0["proposed_duration_mins"])
+        if why:
+            flash(why, "error")
             return redirect(url_for("status", token=token) + "#quote")
     offer_raw = clean(request.form.get("counter_amount"), 20)
     offer_cents = int(re.sub(r"\D", "", offer_raw) or 0) * 100 if offer_raw else None
@@ -3140,6 +3148,7 @@ def _quote_view(ref):
             "proposed_duration_mins": q_dur, "duration_label": _duration_label(q_dur),
             "time_label": time_label,
             "start_options": _start_options(q_dur, q_time),
+            "work": _work_minutes(ref["repairer_id"]),
             "date_label": date_label,
             "slot_label": time_label or SLOT_LABELS.get(slot, "All day"),
             "counter_amount_label": _money_cents(ref.get("counter_amount_cents")),
@@ -3988,6 +3997,31 @@ def _repairer_hours(r):
     return out
 
 
+def _work_minutes(rid):
+    """Mon..Sun [start, end] minutes for a repairer, None for days off."""
+    r = db.get_repairer(con, rid) if rid else None
+    if not r:
+        return [None] * 7
+    hh = _repairer_hours(r)
+    return [[_hhmm_to_mins(hh[d][0]), _hhmm_to_mins(hh[d][1])] if hh[d] else None
+            for d, _ in WEEK_DAYS]
+
+
+def _outside_hours(rid, date_iso, start_mins, dur):
+    """A plain reason when a visit falls outside the repairer's hours, else None."""
+    try:
+        day = datetime.date.fromisoformat(date_iso)
+    except (TypeError, ValueError):
+        return None
+    w = _work_minutes(rid)[day.weekday()]
+    if not w:
+        return f"The repairer doesn't work on {day:%A}s. Pick another day."
+    if start_mins is not None and (start_mins < w[0] or start_mins + (dur or 0) > w[1]):
+        return (f"The repairer works {_fmt_time(w[0])} to {_fmt_time(w[1])} on {day:%A}s. "
+                "Pick a time inside those hours.")
+    return None
+
+
 def _half_hour_options(first=5 * 60, last=21 * 60):
     return [(_mins_to_hhmm(m), _fmt_time(m)) for m in range(first, last + 1, 30)]
 
@@ -4315,11 +4349,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
                 busy.append({"d": a_["appt_date"], "s": st, "e": en})
     work = [None] * 7
     if only == "repairer" and brief_token and rid:
-        rep_h = db.get_repairer(con, rid)
-        if rep_h:
-            hh = _repairer_hours(rep_h)
-            work = [[_hhmm_to_mins(hh[d][0]), _hhmm_to_mins(hh[d][1])] if hh[d] else None
-                    for d, _ in WEEK_DAYS]
+        work = _work_minutes(rid)
     page = page.replace("__HOURS_JSON__", json.dumps(work))
     page = page.replace("__BUSY_JSON__", json.dumps(busy))
     area_tip_html = ""

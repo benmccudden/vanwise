@@ -130,7 +130,7 @@
             <button class="btn quiet small" type="button" data-change-booking="change-booking-{{ q.id }}" aria-expanded="false" aria-controls="change-booking-{{ q.id }}">Change Booking</button>
             <button class="btn small" type="submit">Confirm Booking</button>
           </div>
-          <div class="change-booking-fields" id="change-booking-{{ q.id }}" hidden>
+          <div class="change-booking-fields" id="change-booking-{{ q.id }}" hidden data-hours="{{ q.work|tojson|forceescape }}" data-duration="{{ q.proposed_duration_mins }}">
             <div class="field">
               <label for="offer-{{ q.id }}">Your offer ($)</label>
               <input id="offer-{{ q.id }}" type="number" name="counter_amount" min="1" step="1" inputmode="numeric" value="{{ q.amount_dollars }}">
@@ -142,7 +142,8 @@
             </div>
             <div class="field">
               <label for="cdate-{{ q.id }}">Visit date (optional — leave blank to use the proposed date)</label>
-              <input id="cdate-{{ q.id }}" type="date" name="appt_date" value="{{ q.proposed_date }}">
+              <input id="cdate-{{ q.id }}" type="date" name="appt_date" value="{{ q.proposed_date }}" min="{{ today_iso }}">
+              <p class="help hours-note" hidden></p>
             </div>
             <div class="field">
               <label for="cslot-{{ q.id }}">Start time (about {{ q.duration_label }})</label>
@@ -226,6 +227,46 @@
 
 {% block scripts %}
 <script>
+/* Keep the owner's visit date and time inside the repairer's days and hours. */
+document.querySelectorAll(".change-booking-fields[data-hours]").forEach(function (box) {
+  var work = JSON.parse(box.getAttribute("data-hours") || "[]");
+  if (!work.some(function (w) { return w; })) return;
+  var dur = parseInt(box.getAttribute("data-duration"), 10) || 120;
+  var dateEl = box.querySelector('input[type="date"]');
+  var timeEl = box.querySelector("select");
+  var note = box.querySelector(".hours-note");
+  var all = Array.prototype.map.call(timeEl.options, function (o) { return { v: o.value, l: o.textContent }; });
+  var names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  function mins(v) { var p = v.split(":"); return parseInt(p[0], 10) * 60 + parseInt(p[1] || 0, 10); }
+  function apply() {
+    var keep = timeEl.value, w = null;
+    note.hidden = true;
+    if (dateEl.value) {
+      var i = (new Date(dateEl.value + "T00:00:00").getDay() + 6) % 7;
+      w = work[i];
+      if (!w) {
+        note.hidden = false;
+        note.textContent = "The repairer doesn't work on " + names[i] + "s. Pick another day.";
+        dateEl.value = "";
+      }
+    }
+    if (!w) {
+      var lo = 1440, hi = 0;
+      work.forEach(function (x) { if (x) { lo = Math.min(lo, x[0]); hi = Math.max(hi, x[1]); } });
+      w = [lo, hi];
+    }
+    timeEl.innerHTML = "";
+    all.forEach(function (o) {
+      var s = mins(o.v);
+      if (s < w[0] || s + dur > w[1]) return;
+      var el = document.createElement("option");
+      el.value = o.v; el.textContent = o.l; timeEl.appendChild(el);
+    });
+    if (Array.prototype.some.call(timeEl.options, function (o) { return o.value === keep; })) timeEl.value = keep;
+  }
+  dateEl.addEventListener("change", apply);
+  apply();
+});
 document.querySelectorAll("[data-change-booking]").forEach(function (btn) {
   btn.addEventListener("click", function () {
     var target = document.getElementById(btn.getAttribute("data-change-booking"));
