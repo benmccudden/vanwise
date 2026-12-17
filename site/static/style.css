@@ -1560,3 +1560,12 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
   border-radius: 0; background: transparent; }
 .job-head2 .jc-where::before { content: "\00b7"; margin-right: 12px; color: var(--muted); }
 .job-head2 .jc-row > .jc-where:first-child::before { content: none; }
+
+/* Mark done / review moved into the repairer's Actions card */
+.job-actions .job-completion { margin: 0 0 10px; }
+.job-actions .job-completion form { margin: 0; }
+.job-actions .job-completion .brief-btn { width: 100%; }
+.job-actions .job-completion form:last-of-type .brief-btn { background: var(--accent) !important; color: #fff !important;
+  border-color: var(--accent) !important; min-height: 48px; font-weight: 800; border-radius: 12px; cursor: pointer; }
+.job-actions .job-completion .brief-btn.ghost:last-child:not(:only-child) { background: #fff; color: var(--accent); }
+.job-actions:has(.job-completion form) .job-primary { background: #fff !important; color: var(--accent) !important; border: 1px solid var(--line) !important; }

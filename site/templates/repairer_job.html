@@ -32,7 +32,7 @@
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 11-12h-7l1-8z"/></svg>Actions</h2>
       <a class="btn wide job-primary" href="{{ url_for('brief_page', token=token) }}">Open Repair Brief</a>
       <div class="job-actions-grid">
-        <a class="btn quiet" href="#brief-actions">{{ 'Job status' if ref and ref.status in ('booked', 'done', 'declined') else 'Quote or reply' }}</a>
+        {% if not (ref and ref.status in ('booked', 'done', 'declined')) %}<a class="btn quiet" href="#brief-actions">Quote or reply</a>{% endif %}
         <a class="btn quiet" href="#brief-messages">Messages</a>
       </div>
     </section>
