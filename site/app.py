@@ -3956,6 +3956,23 @@ def render_report_page(job, readonly=False, only=None, brief_token=""):
         f'<option value="{escape(o["value"])}"{" selected" if o["selected"] else ""}>{escape(o["label"])}</option>'
         for o in _start_options(job_dur, "09:00"))
     page = page.replace("__QUOTE_TIME_OPTIONS__", time_opts)
+    busy = []
+    if only == "repairer" and brief_token:
+        rid = session.get("repairer_id")
+        if not rid:
+            own = next((x for x in db.referrals(con, job["id"])
+                        if x["status"] in ("sent", "accepted", "quoted", "countered")), None)
+            rid = own["repairer_id"] if own else None
+        if rid:
+            for a_ in con.execute(
+                    "SELECT appt_date, start_time, end_time, duration_mins, slot FROM appointments"
+                    " WHERE repairer_id = ? AND job_id != ? AND status IN ('scheduled', 'proposed')"
+                    " AND appt_date >= ?", (rid, job["id"], datetime.date.today().isoformat())):
+                st = _hhmm_to_mins(a_["start_time"]) if a_["start_time"] else (
+                    DAY_START_MINS if a_["slot"] == "am" else 12 * 60)
+                en = _hhmm_to_mins(a_["end_time"]) if a_["end_time"] else st + (a_["duration_mins"] or 120)
+                busy.append({"d": a_["appt_date"], "s": st, "e": en})
+    page = page.replace("__BUSY_JSON__", json.dumps(busy))
     area_tip_html = ""
     if only == "repairer" and brief_token:
         tip_refs = db.referrals(con, job["id"])
