@@ -1583,3 +1583,15 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
 /* Owner Pulse Check cards are whole-card links: no underline */
 a.owner-job-row, a.owner-job-row:hover, a.owner-job-row * { text-decoration: none; }
 a.owner-job-row { display: block; color: inherit; }
+/* Owner: quote received, compact */
+.quote-box { border: 1px solid var(--line, #e3e7ea); border-radius: 12px; padding: 12px 14px; margin-top: 10px; }
+.quote-box-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.quote-box-figs { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin: 10px 0 0; }
+.quote-fig { background: #f1f3f5; border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; min-width: 0; }
+.quote-fig span { font-size: .78em; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.quote-fig b { font-size: 1.35em; color: var(--accent); line-height: 1.25; }
+.quote-fig em { font-style: normal; font-size: .9em; color: var(--ink, #1d2a33); }
+.quote-box-note { margin: 8px 0 0; font-size: .9em; color: var(--muted); }
+.quote-box-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 12px; }
+.quote-box-actions .btn { width: 100%; margin: 0; }
+.quote-box .change-booking-fields { margin-top: 12px; }

@@ -196,24 +196,26 @@
     {% elif quotes %}
     <div class="card" id="quote">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Quote Received</h2>
-      <p class="muted" style="margin-top:0">Confirm the repairer you want to book. Confirming locks in their quote.</p>
       {% for q in quotes %}
-      <div class="ref-item">
-        <div class="ref-top">
+      <div class="quote-box">
+        <div class="quote-box-head">
           <b>{{ q.business }}</b>
           <span class="pill building">{{ q.status }}</span>
         </div>
-        <p style="margin:6px 0 0"><b>{{ q.amount_label or 'Quote' }}</b>{% if q.reason %} &middot; {{ q.reason }}{% endif %}</p>
-        {% if q.proposed_date %}<p class="muted ref-meta">Proposed: {{ q.date_label }} &middot; {{ q.slot_label }}</p>{% endif %}
+        <div class="quote-box-figs">
+          <div class="quote-fig"><span>Quote</span><b>{{ q.amount_label or 'Ask' }}</b></div>
+          <div class="quote-fig"><span>Proposed</span>{% if q.proposed_date %}<b>{{ q.date_label }}</b><em>{{ q.slot_label }}</em>{% else %}<b>No time yet</b>{% endif %}</div>
+        </div>
+        {% if q.reason %}<p class="quote-box-note">{{ q.reason }}</p>{% endif %}
         {% if q.status == 'countered' %}
         <p class="muted ref-meta">You offered <b>{{ q.counter_amount_label }}</b>{% if q.counter_note %} &mdash; {{ q.counter_note }}{% endif %} &middot; waiting for {{ q.business }} to accept.</p>
         {% else %}
         <form method="post" action="{{ url_for('status_confirm_booking', token=job.token) }}" class="confirm-booking-form">
           <input type="hidden" name="csrf" value="{{ csrf }}">
           <input type="hidden" name="referral_id" value="{{ q.id }}">
-          <div class="confirm-booking-actions">
-            <button class="btn quiet small" type="button" data-change-booking="change-booking-{{ q.id }}" aria-expanded="false" aria-controls="change-booking-{{ q.id }}">Change Booking</button>
-            <button class="btn small" type="submit">Confirm Booking</button>
+          <div class="quote-box-actions">
+            <button class="btn" type="submit">Confirm booking</button>
+            <button class="btn quiet" type="button" data-change-booking="change-booking-{{ q.id }}" aria-expanded="false" aria-controls="change-booking-{{ q.id }}">Change</button>
           </div>
           <div class="change-booking-fields" id="change-booking-{{ q.id }}" hidden data-hours="{{ q.work|tojson|forceescape }}" data-duration="{{ q.proposed_duration_mins }}">
             <div class="field">
