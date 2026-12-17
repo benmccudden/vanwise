@@ -3796,7 +3796,7 @@ def render_report_page(job, readonly=False, only=None, brief_token=""):
             saved["owner"] = _first_name(saved["owner"])
         data["saved"] = saved
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
-    page = page.replace("__TITLE__", ("Repair brief " if only == "repairer" else "Assessment ") + job["id"])
+    page = page.replace("__TITLE__", ("Repair brief " if only == "repairer" else "Pulse Check ") + job["id"])
     page = page.replace("__ASSEMBLE__", assemble)
     page = page.replace("__DATA__", payload)
     page = page.replace("__BRIEF_TOKEN__", brief_token or "")
