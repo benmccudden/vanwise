@@ -3874,7 +3874,7 @@ def _shared_chrome_css():
             ".site-head, .loggedin-bottomnav { font-size: 17px; line-height: 1.55; }\n"
             "@media (min-width: 700px) { .site-head, .loggedin-bottomnav { font-size: 18px; } }\n"
             + _CHROME_CSS["css"]
-            + "\n@media (min-width: 821px) { body:has(.loggedin-bottomnav) .stage { padding-left: 120px; } }\n"
+            + "\n@media (min-width: 821px) and (max-width: 1020px) { body:has(.loggedin-bottomnav) .stage { padding-left: 120px; } }\n"
             "</style>")
 
 

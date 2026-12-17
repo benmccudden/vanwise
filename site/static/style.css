@@ -1345,6 +1345,10 @@ body.wizard-bg {
     box-shadow: 0 10px 30px rgba(18, 48, 71, .14);
   }
   .loggedin-bottomnav a { min-width: 84px; min-height: 64px; padding: 8px 10px; border-radius: 16px; }
+}
+/* Only push content right when the screen is too narrow for the centred
+   760px column to clear the side bar; wider screens stay truly centred. */
+@media (min-width: 821px) and (max-width: 1020px) {
   body:has(.loggedin-bottomnav) main,
   body:has(.loggedin-bottomnav) .site-foot { padding-left: 120px; }
 }
