@@ -253,6 +253,17 @@
       }
       (function () {
         var busy = __BUSY_JSON__;
+        var work = __HOURS_JSON__;  /* Mon..Sun: [start, end] minutes, or null for a day off */
+        var hasHours = work.some(function (w) { return w; });
+        function hoursFor(iso) {
+          if (!hasHours) return null;
+          if (!iso) {
+            var lo = 1440, hi = 0;
+            work.forEach(function (w) { if (w) { lo = Math.min(lo, w[0]); hi = Math.max(hi, w[1]); } });
+            return [lo, hi];
+          }
+          return work[(new Date(iso + "T00:00:00").getDay() + 6) % 7] || [0, 0];
+        }
         var hid = document.getElementById("brief-quote-date");
         var btn = document.getElementById("vp-date-btn");
         var pop = document.getElementById("vp-cal");
@@ -281,8 +292,10 @@
           var day = hid.value, keep = timeEl.value, firstFree = "";
           var taken = busy.filter(function (b) { return b.d === day; });
           timeEl.innerHTML = "";
+          var wh = hoursFor(day);
           opts.forEach(function (o) {
             var s = mins(o.v), e = s + dur;
+            if (wh && (s < wh[0] || e > wh[1])) return;
             var clash = taken.some(function (b) { return s < b.e && e > b.s; });
             var el = document.createElement("option");
             el.value = o.v;
@@ -291,6 +304,11 @@
             if (!clash && !firstFree) firstFree = o.v;
             timeEl.appendChild(el);
           });
+          if (!timeEl.options.length) {
+            var none = document.createElement("option");
+            none.value = ""; none.textContent = "No time fits your hours";
+            timeEl.appendChild(none);
+          }
           var keepOk = Array.prototype.some.call(timeEl.options, function (o) { return o.value === keep && !o.disabled; });
           timeEl.value = keepOk ? keep : firstFree;
         }
@@ -307,7 +325,9 @@
             var dt = new Date(view.getFullYear(), view.getMonth(), d), v = iso(dt);
             var b = document.createElement("button");
             b.type = "button"; b.textContent = d; b.setAttribute("data-day", v);
-            b.disabled = dt < today;
+            var wd = hasHours ? work[(dt.getDay() + 6) % 7] : true;
+            b.disabled = dt < today || !wd;
+            if (!wd) b.title = "Not a work day";
             if (busyDays[v]) { b.classList.add("busy"); b.setAttribute("aria-label", d + ", you have a job on"); }
             if (+dt === +today) b.classList.add("today");
             if (v === hid.value) b.classList.add("sel");

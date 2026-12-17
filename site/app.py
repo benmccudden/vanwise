@@ -4313,6 +4313,14 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
                     DAY_START_MINS if a_["slot"] == "am" else 12 * 60)
                 en = _hhmm_to_mins(a_["end_time"]) if a_["end_time"] else st + (a_["duration_mins"] or 120)
                 busy.append({"d": a_["appt_date"], "s": st, "e": en})
+    work = [None] * 7
+    if only == "repairer" and brief_token and rid:
+        rep_h = db.get_repairer(con, rid)
+        if rep_h:
+            hh = _repairer_hours(rep_h)
+            work = [[_hhmm_to_mins(hh[d][0]), _hhmm_to_mins(hh[d][1])] if hh[d] else None
+                    for d, _ in WEEK_DAYS]
+    page = page.replace("__HOURS_JSON__", json.dumps(work))
     page = page.replace("__BUSY_JSON__", json.dumps(busy))
     area_tip_html = ""
     if only == "repairer" and brief_token:
