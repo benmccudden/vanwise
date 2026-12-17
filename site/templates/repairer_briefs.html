@@ -20,43 +20,7 @@
         <p class="muted" style="margin:0">No jobs yet. When Concierge sends you a job, it will show up here.</p>
       {% else %}
         {% for ref in refs %}
-        <div class="ref-item brief-item" id="job-{{ ref.job_id }}">
-          <a class="brief-card-link"{% if ref.brief_token %} href="{{ url_for('repairer_job', token=ref.brief_token) }}"{% endif %}>
-            <span class="ref-top">
-              <b>{{ ref.van or ref.job_id }}</b>
-              <span class="pill {{ 'ready' if ref.status in ('accepted', 'booked', 'done') else 'building' if ref.status in ('quoted', 'countered') else '' }}">{{ ref.status }}</span>
-            </span>
-            {% if ref.owner_first %}<span class="brief-owner">{{ ref.owner_first }}</span>{% endif %}
-            <span class="brief-meta">{% if aggregate %}{{ ref.repairer_business or ref.repairer_name }} &middot; {% endif %}{{ ref.category }}{% if ref.suburb %} &middot; {{ ref.suburb }}{% endif %}</span>
-            {% if ref.fix %}<span class="brief-line"><span class="brief-label">Likely fix</span>{{ ref.fix }}</span>{% endif %}
-            {% if ref.quote and ref.quote.amount_label %}
-            <span class="job-price">
-              <span class="job-price-main">
-                <span class="job-price-label">{{ 'Booked at' if ref.status in ('booked', 'done') else 'Your quote' }}</span>
-                <span class="job-price-amt">{{ ref.quote.amount_label }}</span>
-              </span>
-              {% if ref.status == 'countered' and ref.quote.counter_amount_label %}
-              <span class="job-price-main job-price-offer">
-                <span class="job-price-label">Owner offers</span>
-                <span class="job-price-amt">{{ ref.quote.counter_amount_label }}</span>
-              </span>
-              {% endif %}
-            </span>
-            {% if ref.quote.reason or ref.quote.proposed_date %}<span class="job-price-note">{% if ref.quote.reason %}{{ ref.quote.reason }}{% endif %}{% if ref.quote.reason and ref.quote.proposed_date %} &middot; {% endif %}{% if ref.quote.proposed_date %}Visit {{ ref.quote.date_label }} ({{ ref.quote.slot_label }}){% endif %}</span>{% endif %}
-            {% elif ref.status in ('sent', 'accepted') %}
-            <span class="job-price est">
-              <span class="job-price-main">
-                <span class="job-price-label">Estimated quote</span>
-                <span class="job-price-amt">{{ ref.estimate or 'Yours to set' }}</span>
-              </span>
-            </span>
-            {% endif %}
-            {% if not ref.cta[1] %}<span class="brief-cta">Open job &rarr;</span>{% endif %}
-          </a>
-          {% if ref.cta[1] and ref.brief_token %}
-          <a class="btn small brief-item-cta" href="{{ url_for('repairer_job', token=ref.brief_token) }}#brief-actions">{{ ref.cta[1] }}</a>
-          {% endif %}
-        </div>
+        {% include "_job_card.html" %}
         {% endfor %}
       {% endif %}
     </div>

@@ -1447,7 +1447,9 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
 .repairer-actions-wrap .brief-actions-card { border: 0; padding: 0; border-radius: 0; background: none; }
 
 /* Repairer jobs list: the job's next step as a button */
-.brief-item-cta { margin-top: 10px; }
+.brief-item { position: relative; }
+.brief-item.has-cta .brief-card-link { padding-bottom: 62px; }
+.brief-item-cta { position: absolute; right: 12px; bottom: 12px; }
 .job-price { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 4px; }
 .job-price-main { display: flex; flex-direction: column; background: var(--accent-soft); border: 1px solid #bdeef5;
   border-radius: 10px; padding: 8px 14px; min-width: 120px; }

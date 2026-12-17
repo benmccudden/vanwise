@@ -3337,12 +3337,29 @@ def repairer_dashboard():
     for ref in refs:
         ref["quote"] = _quote_view(ref)
         ref["owner_first"] = _first_name(ref.get("owner_name") or "")
+        ref["fix"], ref["estimate"] = _brief_info(ref["job_id"])
+        ref["cta"] = _repairer_cta(ref)
+    refs.sort(key=lambda r: r["cta"][0])
     return render_template("repairer_dash.html", repairer=d, refs=refs, aggregate=aggregate,
                            action_pending=sum(1 for x in refs if x["status"] == "sent"),
                            action_docs_expired=sum(1 for x in docs if x["status"] == "expired"),
                            action_docs_expiring=sum(1 for x in docs if x["status"] == "expiring"),
                            license_docs=docs,
                            pretty=pretty, csrf=csrf_token())
+
+
+def _repairer_cta(ref):
+    """The step only the repairer can take on a job: (priority, button)."""
+    st = ref["status"]
+    if st == "countered":
+        return (1, "Answer counter-offer")
+    if st == "sent":
+        return (2, "Reply to brief")
+    if st == "accepted":
+        return (3, "Send your quote")
+    if st == "booked" and not ref.get("repairer_done_at"):
+        return (4, "Mark job done")
+    return ({"quoted": 5, "booked": 6, "done": 7}.get(st, 8), "")
 
 
 @app.get("/repairer/briefs")
@@ -3361,18 +3378,7 @@ def repairer_briefs():
         ref["fix"], ref["estimate"] = _brief_info(ref["job_id"])
         ref["quote"] = _quote_view(ref)
         ref["owner_first"] = _first_name(ref.get("owner_name") or "")
-        st = ref["status"]
-        # The step only the repairer can take on this job, same order as the dashboard.
-        if st == "countered":
-            ref["cta"] = (1, "Answer counter-offer")
-        elif st == "sent":
-            ref["cta"] = (2, "Reply to brief")
-        elif st == "accepted":
-            ref["cta"] = (3, "Send your quote")
-        elif st == "booked" and not ref.get("repairer_done_at"):
-            ref["cta"] = (4, "Mark job done")
-        else:
-            ref["cta"] = ({"quoted": 5, "booked": 6, "done": 7}.get(st, 8), "")
+        ref["cta"] = _repairer_cta(ref)
     refs.sort(key=lambda r: r["cta"][0])
     return render_template("repairer_briefs.html", repairer=d, refs=refs, aggregate=aggregate,
                            pretty=pretty, csrf=csrf_token())
