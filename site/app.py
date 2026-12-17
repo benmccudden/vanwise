@@ -3738,6 +3738,28 @@ def tidy_text(value):
     return t
 
 
+_CHROME_CSS = {"mtime": None, "css": ""}
+
+
+def _shared_chrome_css():
+    """The site header and tab-bar styles, cut from style.css between the
+    @shared-chrome markers, so report pages use exactly the same chrome."""
+    path = os.path.join(app.static_folder, "style.css")
+    mtime = os.path.getmtime(path)
+    if _CHROME_CSS["mtime"] != mtime:
+        text = open(path, encoding="utf-8").read()
+        parts = re.findall(r"/\* @shared-chrome-start[^*]*\*/(.*?)/\* @shared-chrome-end \*/",
+                           text, re.S)
+        _CHROME_CSS["css"] = "\n".join(parts)
+        _CHROME_CSS["mtime"] = mtime
+    return ("<style>\n:root { --line-soft: #eae6df; --radius: 12px; }\n"
+            ".site-head, .loggedin-bottomnav { font-size: 17px; line-height: 1.55; }\n"
+            "@media (min-width: 700px) { .site-head, .loggedin-bottomnav { font-size: 18px; } }\n"
+            + _CHROME_CSS["css"]
+            + "\n@media (min-width: 821px) { body:has(.loggedin-bottomnav) .stage { padding-left: 120px; } }\n"
+            "</style>")
+
+
 def render_report_page(job, readonly=False, only=None, brief_token=""):
     """The builder, with this job's data baked in, exactly as the standalone file."""
     with open(os.path.join(TOOLS, "report-page.template.html"), encoding="utf-8") as f:
@@ -3798,6 +3820,10 @@ def render_report_page(job, readonly=False, only=None, brief_token=""):
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     page = page.replace("__TITLE__", ("Repair brief " if only == "repairer" else "Pulse Check ") + job["id"])
     page = page.replace("__ASSEMBLE__", assemble)
+    page = page.replace("__SITE_CHROME__",
+                        render_template("_site_header.html")
+                        + render_template("_loggedin_bottomnav.html"))
+    page = page.replace("__SITE_CHROME_CSS__", _shared_chrome_css())
     page = page.replace("__DATA__", payload)
     page = page.replace("__BRIEF_TOKEN__", brief_token or "")
     rng = _quote_range_numbers(job) if only == "repairer" else None

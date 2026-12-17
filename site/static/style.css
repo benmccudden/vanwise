@@ -62,6 +62,7 @@ strong { font-weight: 650; }
 }
 
 /* ---------------------------------------------------------------- header */
+/* @shared-chrome-start (also copied into report pages) */
 
 .site-head {
   background: rgba(255, 255, 255, .94);
@@ -170,6 +171,7 @@ img.acct-avatar[hidden], .acct-avatar[hidden] { display: none; }
 }
 .head-login:hover { text-decoration: underline; text-underline-offset: 3px; }
 .nav-user-wrap[hidden] { display: none; }
+/* @shared-chrome-end */
 .head-phone {
   display: inline-flex; align-items: center; gap: 8px;
   background: var(--accent-soft); border: 1px solid #bdeef5;
@@ -1292,6 +1294,7 @@ body.wizard-bg {
   font-size: .92em; min-height: 44px;
 }
 .attention-chip.warn { border-color: #e0c3b8; color: #8c3a22; background: #fbeee9; }
+/* @shared-chrome-start */
 /* Logged-in tab bar. Phones: full-width bar along the bottom. Desktop: the
    same tabs as a see-through side bar, fixed on the left.
    It replaces the dark logged-in bar under the header at every width. */
@@ -1344,6 +1347,7 @@ body.wizard-bg {
   body:has(.loggedin-bottomnav) main,
   body:has(.loggedin-bottomnav) .site-foot { padding-left: 120px; }
 }
+/* @shared-chrome-end */
 
 /* Ben-facing admin pages run smaller than the customer-facing scale */
 body.admin-page, body.login { font-size: 15px; }

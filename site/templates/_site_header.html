@@ -1,0 +1,66 @@
+<header class="site-head">
+  <div class="wrap-wide bar">
+    <a class="brand" href="{% if local_account and local_account.type == 'Concierge' %}{{ url_for('dashboard') }}{% elif local_account and local_account.type == 'Repairer' %}{{ url_for('repairer_dashboard') }}{% elif local_account and local_account.type == 'Owner' %}{{ url_for('owner_dashboard') }}{% else %}{{ url_for('index') }}{% endif %}">
+      <img class="brand-mark" src="{{ url_for('static', filename='vanpulse-mark.png') }}" alt="" width="64" height="42">
+      <span class="name">{% if brand == "VanPulse" %}<span class="name-van">Van</span><span class="name-pulse">Pulse</span>{% else %}{{ brand }}{% endif %}</span>
+    </a>
+    {# Account icon + dropdown. Identities: local admin/repairer sessions
+       (server-rendered) and Clerk (populated by JS via @clerk/clerk-js and
+       /account/me when CLERK_PUBLISHABLE_KEY is set). #}
+    {% if not local_account %}<a id="clerk-signin" class="head-login" href="{{ url_for('login') }}">Log In</a>{% endif %}
+    <span class="nav-user-wrap" id="acct-wrap"{% if not local_account %} hidden{% endif %}>
+      <button type="button" id="nav-user-btn" class="nav-user{% if local_account %} type-{{ local_account.type|lower }}{% endif %}{{ ' on' if session.get('admin') or session.get('repairer_id') or session.get('owner') }}" aria-label="Account" aria-haspopup="true" aria-expanded="false">{% if local_account %}<span class="nav-user-initial" aria-hidden="true">{{ local_account.name[:1]|upper }}</span>{% else %}<svg class="nav-user-icon" aria-hidden="true"><use href="#i-user"/></svg>{% endif %}</button>
+      <span class="nav-tip" role="menu" aria-label="Account">
+        <span class="acct-panel">
+          {% if local_account %}
+          <span class="acct-head">
+            <span class="acct-avatar" aria-hidden="true">{{ local_account.name[:1]|upper }}</span>
+            <span class="acct-id"><b>{{ local_account.name }}</b><span>{{ local_account.email }}</span></span>
+            <span class="acct-type type-{{ local_account.type|lower }}">{{ local_account.type }}</span>
+          </span>
+          <span class="acct-links">
+            {% if local_account.type == 'Concierge' %}
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('admin') }}">Jobs</a>
+            <a href="{{ url_for('repairer_admin') }}">Repairers</a>
+            <a href="{{ url_for('logout') }}">Sign Out</a>
+            {% elif local_account.type == 'Repairer' %}
+            <a href="{{ url_for('repairer_dashboard') }}">Repairer Dashboard</a>
+            <a href="{{ url_for('repairer_profile') }}">Profile</a>
+            <a href="{{ url_for('repairer_licences') }}">Licences</a>
+            <a href="{{ url_for('repairer_logout') }}">Sign Out</a>
+            {% else %}
+            <a href="{{ url_for('owner_dashboard') }}">My Pulse Checks</a>
+            <a href="{{ url_for('account_logout') }}">Sign Out</a>
+            {% endif %}
+          </span>
+          {% endif %}
+          <span id="acct-clerk" hidden>
+            <span class="acct-head">
+              <img class="acct-avatar" id="acct-clerk-avatar" alt="" hidden>
+              <span class="acct-avatar" id="acct-clerk-initial" aria-hidden="true">?</span>
+              <span class="acct-id"><b id="acct-clerk-name">Account</b><span id="acct-clerk-email"></span></span>
+              <span class="acct-type type-owner" id="acct-clerk-type">Owner</span>
+            </span>
+            <span class="acct-links">
+              <span id="clerk-user-button"></span>
+              <a href="#" id="clerk-signout">Sign Out</a>
+            </span>
+            <span class="acct-note">Signed in with Clerk. Manage account opens your Clerk profile and security settings.</span>
+          </span>
+          {% if account_switch %}
+          <form method="post" action="{{ url_for('account_switch') }}" class="acct-switch">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <span class="acct-switch-title">Switch Account (Testing)</span>
+            <span class="acct-switch-btns">
+              <button type="submit" name="account" value="admin" class="acct-sw-btn{{ ' on' if local_account and local_account.type == 'Concierge' }}">Concierge</button>
+              <button type="submit" name="account" value="repairer" class="acct-sw-btn{{ ' on' if local_account and local_account.type == 'Repairer' }}">Repairer</button>
+              <button type="submit" name="account" value="owner" class="acct-sw-btn{{ ' on' if local_account and local_account.type == 'Owner' }}">Owner</button>
+            </span>
+          </form>
+          {% endif %}
+        </span>
+      </span>
+    </span>
+  </div>
+</header>
