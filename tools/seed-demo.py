@@ -341,8 +341,7 @@ def build(R):
 
     j = job("Grace Holloway", "grace.holloway@example.com", "Noosaville", "2019 Coromal Princeton",
             "Fridge", "The fridge stopped cooling on gas last weekend. Fine on 240V.", age=4)
-    brief(j, SC, 2.5, "accepted")
-    log_at(j, "referral", f"repairer:{SC['id']}: {SC['business']} accepted the brief", at(2), channel="brief page")
+    brief(j, SC, 2.5)
     message(j, rep(SC), "Got it Grace. I'll have a price to you by tomorrow.", at(2), channel="brief page")
 
     # --- Quotes waiting on the owner

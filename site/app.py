@@ -1855,9 +1855,7 @@ def brief_respond(token):
         ref = refs[0]
     who = (ref["repairer_business"] or ref["repairer_name"]) if ref else "A repairer"
     quote_extra = {}
-    if action == "accept":
-        status, label, outcome = "accepted", "accepted the brief", ref["outcome"] if ref else ""
-    elif action == "decline":
+    if action == "decline":
         status, label, outcome = "declined", "declined the brief", ref["outcome"] if ref else ""
     elif action == "quote":
         price = clean(request.form.get("quote_price"), 40) or "?"

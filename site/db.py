@@ -218,6 +218,8 @@ def init(path):
             " WHEN 'allday' THEN '17:00' ELSE '11:00' END,"
             " duration_mins = CASE slot WHEN 'allday' THEN 480 ELSE 120 END"
             " WHERE start_time = '' OR start_time IS NULL")
+    # A repairer can't accept a job without quoting: old 'accepted' briefs are new briefs.
+    con.execute("UPDATE referrals SET status = 'sent' WHERE status = 'accepted'")
     con.commit()
     return con
 
