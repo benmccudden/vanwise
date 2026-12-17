@@ -1065,10 +1065,18 @@ body.home main { padding-bottom: 84px; }
 
 /* Wider screens: photo beside the copy, two-column answer list. */
 @media (min-width: 761px) {
-  .home-hero { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
-  .home-photo { order: 2; height: auto; min-height: 460px;
-                background-image: url("img/hero-coast-2400.webp"); background-position: 88% 50%; }
-  .home-hero-copy { align-self: center; max-width: 560px; margin-left: auto; padding: 48px 40px 48px 24px; }
+  /* Hero matches the sections below (1080px wrap). Photo fills the right,
+     its left 30% fades out, and the copy floats over that faded edge. */
+  .home-hero { position: relative; max-width: 1080px; margin: 0 auto; padding: 0 20px;
+               display: flex; align-items: center; min-height: 480px; }
+  .home-photo {
+    position: absolute; top: 0; bottom: 0; right: 20px; width: 68%; height: auto;
+    background-image: url("img/hero-coast-2400.webp"); background-position: 80% 50%;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 30%);
+            mask-image: linear-gradient(to right, transparent 0, #000 30%);
+  }
+  .home-hero-copy { position: relative; z-index: 1; margin: 0; padding: 48px 0;
+                    max-width: 500px; }
   .home-hero h1 { font-size: 2.6em; }
   .btn.wide.home-cta { width: auto; padding-left: 36px; padding-right: 36px; }
   .home-section { padding: 48px 0; }
@@ -1092,8 +1100,8 @@ body.home main { padding-bottom: 84px; }
 }
 
 @media (min-width: 1000px) {
-  .home-photo { min-height: 560px; }
-  .home-hero-copy { max-width: 600px; padding: 64px 56px 64px 32px; }
+  .home-hero { min-height: 560px; }
+  .home-hero-copy { max-width: 560px; padding: 64px 0; }
   .home-hero h1 { font-size: 3.2em; }
   .home-lede { font-size: 1.15em; max-width: 30em; }
 
