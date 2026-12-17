@@ -1,50 +1,53 @@
 {% extends "base.html" %}
 {% block title %}Job {{ job.id }} &middot; {{ brand }}{% endblock %}
-{% block bodyclass %}owner-page{% endblock %}
+{% block bodyclass %}admin-page{% endblock %}
 
 {% block content %}
 <section class="section-tight">
-  <div class="wrap">
+  <div class="wrap-wide job-page-wrap">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}
         <div class="flash {{ category }}">{{ message }}</div>
       {% endfor %}
     {% endwith %}
-    <p class="eyebrow">Job {{ job.id }} &middot; {{ pretty(job.created_at) }}</p>
-    <h1>{{ job.van or 'Your van' }}</h1>
-    <p class="lede">{{ job.category }}{% if job.suburb %} &middot; {{ job.suburb }}{% endif %}</p>
-
     {% set unpaid = job.amount_cents and not job.paid and job.status != 'closed' %}
-    {% if unpaid %}
-    <div class="callout warn" id="payment">
-      <p><strong>Payment needed: ${{ price }}.</strong> Your photos are saved. I start on your
-        Pulse Check once payment is through.</p>
-      {% if payment_url %}
-      <p><a class="btn wide" href="{{ payment_url }}{% if '?' in payment_url %}&amp;{% else %}?{% endif %}client_reference_id={{ job.id }}">Pay ${{ price }} by card</a></p>
-      <p class="muted" style="margin-bottom:0">Just paid? It can take a minute to show here.</p>
-      {% else %}
-      <p style="margin-bottom:0">Concierge will ring you to take payment.</p>
-      {% endif %}
+    <div class="job-head2">
+      <div class="job-title-row">
+        <h1>{{ job.van or 'Your van' }}</h1>
+        <span class="pill {{ 'unpaid' if unpaid else 'ready' if booked_ref else 'building' if quotes else job.status }}">{{ 'unpaid' if unpaid else (booked_ref.status if booked_ref else ('quote in' if quotes else 'answer ready' if job.report_ready else job.status)) }}</span>
+      </div>
+      <p class="job-subline">{{ job.category or 'Category not given' }}{% if job.suburb %} &middot; {{ job.suburb }}{% endif %} &middot; {{ job.id }} &middot; Sent {{ pretty(job.created_at) }}</p>
     </div>
-    {% endif %}
 
     {% include "_job_progress.html" %}
 
-    {% if job.report_ready %}
-    <div class="card" style="border-color:#9dc0b6">
-      <h2 class="icon-h" style="font-size:1.1em;margin-bottom:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Pulse Check Ready</h2>
-      <p class="muted">
-        It explains in plain words what I found and what to do next. Open it, then use
-        Print in your browser to save a PDF or print it.
-      </p>
-      <p style="margin-bottom:0">
-        <a class="btn" href="{{ url_for('status_report', token=job.token) }}">Open Your Report</a>
-      </p>
-    </div>
-    {% endif %}
+
+    <section class="card job-next job-actions" aria-label="Actions">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 11-12h-7l1-8z"/></svg>Actions</h2>
+      {% if unpaid %}
+        {% if payment_url %}
+        <a class="btn wide job-primary" id="payment" href="{{ payment_url }}{% if '?' in payment_url %}&amp;{% else %}?{% endif %}client_reference_id={{ job.id }}">Pay ${{ price }} by card</a>
+        <p class="muted" style="margin:8px 0 0">Your photos are saved. Just paid? It can take a minute to show here.</p>
+        {% else %}
+        <p class="muted" id="payment" style="margin:8px 0 0">Payment needed: ${{ price }}. Concierge will ring you to take payment.</p>
+        {% endif %}
+      {% elif booked_ref and booked_ref.status == 'booked' and booked_ref.repairer_done_at and not booked_ref.owner_done_at %}
+        <a class="btn wide job-primary" href="#quote">Confirm the repair</a>
+      {% elif not booked_ref and quotes %}
+        <a class="btn wide job-primary" href="#quote">Review your quote</a>
+      {% elif job.report_ready %}
+        <a class="btn wide job-primary" href="{{ url_for('status_report', token=job.token) }}">Open Your Pulse Check</a>
+      {% endif %}
+      <div class="job-actions-grid">
+        {% if job.report_ready and (unpaid or booked_ref or quotes) %}<a class="btn quiet" href="{{ url_for('status_report', token=job.token) }}">Pulse Check</a>{% endif %}
+        <a class="btn quiet" href="#messages">Messages</a>
+        {% if not booked_ref %}<a class="btn quiet" href="#add-photos">Add photos</a>{% endif %}
+        {% if appointments %}<a class="btn quiet" href="#appointments">Visit</a>{% endif %}
+      </div>
+    </section>
 
     <div class="card">
-      <h2 class="icon-h" style="font-size:1.05em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>What You Sent</h2>
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>What You Sent</h2>
       {% if job.story %}
       <p style="white-space:pre-wrap">{{ job.story }}</p>
       {% endif %}
@@ -58,8 +61,8 @@
     </div>
 
     {% if booked_ref %}
-    <div class="card" id="quote" style="border-color:#9dc0b6">
-      <h2 class="icon-h" style="font-size:1.05em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Booked</h2>
+    <div class="card" id="quote">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Booked</h2>
       <p style="margin:0">You have booked <b>{{ booked_ref.business }}</b>{% if booked_ref.amount_label %} for <b>{{ booked_ref.amount_label }}</b>{% endif %}.{% if not appointments %} Date to be arranged — Concierge will confirm the time shortly.{% endif %}</p>
       {% if booked_ref.status == 'booked' %}
         {% if booked_ref.owner_done_at and not booked_ref.repairer_done_at %}
@@ -104,7 +107,7 @@
     </div>
     {% elif quotes %}
     <div class="card" id="quote">
-      <h2 class="icon-h" style="font-size:1.05em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Quote Received</h2>
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Quote Received</h2>
       <p class="muted" style="margin-top:0">Confirm the repairer you want to book. Confirming locks in their quote.</p>
       {% for q in quotes %}
       <div class="ref-item">
@@ -155,7 +158,7 @@
 
     {% if appointments %}
     <div class="card" id="appointments">
-      <h2 class="icon-h" style="font-size:1.05em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Appointments</h2>
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Appointments</h2>
       {% for a in appointments %}
       <div class="ref-item">
         <div class="ref-top">
@@ -170,7 +173,7 @@
     {% endif %}
 
     <div class="card" id="messages">
-      <h2 class="icon-h" style="font-size:1.05em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Messages</h2>
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Messages</h2>
       {% if messages %}
       <ul class="comm-list">
         {% for m in messages %}
@@ -191,8 +194,8 @@
     </div>
 
     {% if not booked_ref %}
-    <div class="card">
-      <h2 class="icon-h" style="font-size:1.05em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Add More Photos</h2>
+    <div class="card" id="add-photos">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Add More Photos</h2>
       <p class="muted" style="font-size:.93em">
         If I ask for another photo, or you remember something else, add it here. It
         goes straight to Concierge with your job.

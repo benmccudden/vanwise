@@ -27,9 +27,9 @@
     <span class="bn-icon" aria-hidden="true"><svg class="bn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15a8 8 0 1 1 16 0"/><path d="M12 15l4.2-4.2"/><circle cx="12" cy="15" r="1.4"/></svg></span>
     <span>Dashboard</span>
   </a>
-  <a href="{{ url_for('repairer_briefs') }}" class="{{ 'on' if request.path.startswith('/repairer/briefs') }}">
-    <span class="bn-icon" aria-hidden="true"><svg class="bn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>
-    <span>Briefs</span>
+  <a href="{{ url_for('repairer_briefs') }}" class="{{ 'on' if request.path.startswith('/repairer/jobs') or request.path.startswith('/repairer/briefs') or request.path.startswith('/brief/') }}">
+    <span class="bn-icon" aria-hidden="true">&#9776;</span>
+    <span>Jobs</span>
   </a>
   <a href="{{ url_for('messages_inbox') }}" class="{{ 'on' if request.path.startswith('/messages') }}">
     <span class="bn-icon" aria-hidden="true"><svg class="bn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg></span>

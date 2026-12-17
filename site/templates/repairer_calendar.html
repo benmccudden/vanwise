@@ -26,7 +26,7 @@
           {% if a.owner_first %}<span class="brief-owner">{{ a.owner_first }}</span>{% endif %}
           <p class="muted ref-meta">{% if aggregate and a.business %}{{ a.business }} &middot; {% endif %}{{ a.category }}{% if a.suburb %} &middot; {{ a.suburb }}{% endif %} &middot; {{ a.slot_label }}{% if a.notes %} &middot; {{ a.notes }}{% endif %}</p>
           <div class="rep-dash-actions">
-            {% if a.brief_token %}<a class="btn small" href="{{ url_for('brief_page', token=a.brief_token) }}">View Repair Brief</a>{% endif %}
+            {% if a.brief_token %}<a class="btn small" href="{{ url_for('repairer_job', token=a.brief_token) }}">Open Job</a>{% endif %}
           </div>
         </div>
         {% endfor %}

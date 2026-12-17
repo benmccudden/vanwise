@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ job.van or job.id }} &middot; {{ brand }}{% endblock %}
+{% block bodyclass %}admin-page{% endblock %}
+{% block content %}
+<section class="section-tight">
+  <div class="wrap-wide job-page-wrap">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="job-head2">
+      <div class="job-title-row">
+        <h1>{{ job.van or 'Van not given' }}</h1>
+        <span class="pill {{ 'ready' if ref and ref.status in ('booked', 'done') else 'building' if ref and ref.status in ('quoted', 'countered', 'accepted') else 'new' }}">{{ status_label }}</span>
+      </div>
+      <p class="job-subline">{{ job.category or 'Category not given' }}{% if job.suburb %} &middot; {{ job.suburb }}{% endif %} &middot; {{ job.id }}{% if ref and ref.sent_at %} &middot; Sent {{ pretty(ref.sent_at) }}{% endif %}</p>
+      {% if owner_first %}
+      <div class="job-contact">
+        <div class="jc-row"><span class="jc-name">{{ owner_first }}</span>{% if job.suburb %}<span class="jc-where">{{ job.suburb }}</span>{% endif %}</div>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if prog %}{% include "_job_progress.html" %}{% endif %}
+
+    <section class="card job-next job-actions" aria-label="Actions">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 11-12h-7l1-8z"/></svg>Actions</h2>
+      <a class="btn wide job-primary" href="{{ url_for('brief_page', token=token) }}">Open Repair Brief</a>
+      <div class="job-actions-grid">
+        <a class="btn quiet" href="#brief-actions">{{ 'Job status' if ref and ref.status in ('booked', 'done', 'declined') else 'Quote or reply' }}</a>
+        <a class="btn quiet" href="#brief-messages">Messages</a>
+      </div>
+    </section>
+
+    {% if appt %}
+    <section class="card" aria-label="Visit">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Visit</h2>
+      <div class="ref-item">
+        <div class="ref-top">
+          <b>{{ appt.date_label }} &middot; {{ appt.slot_label }}</b>
+          <span class="pill {{ 'ready' if appt.status == 'done' else 'building' }}">{{ appt.status }}</span>
+        </div>
+        {% if appt.notes %}<p class="muted ref-meta">{{ appt.notes }}</p>{% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="card repairer-actions-wrap" aria-label="Quote and messages">
+      {{ actions_html }}
+    </section>
+
+  </div>
+</section>
+{% endblock %}

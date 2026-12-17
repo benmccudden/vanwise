@@ -38,7 +38,7 @@ from email.message import EmailMessage
 
 from flask import (Flask, Response, abort, flash, redirect, render_template,
                    request, send_from_directory, session, url_for)
-from markupsafe import escape
+from markupsafe import Markup, escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -235,7 +235,7 @@ def brief_url(job):
     if not token:
         token = secrets.token_urlsafe(18)
         db.update(con, job["id"], brief_token=token)
-    return base_url() + url_for("brief_page", token=token)
+    return base_url() + url_for("repairer_job", token=token)
 
 
 def csrf_token():
@@ -1449,6 +1449,40 @@ def brief_page(token):
     return render_report_page(job, readonly=True, only="repairer", brief_token=token)
 
 
+@app.get("/brief/<token>/job")
+def repairer_job(token):
+    """The repairer's job page: same layout as the Concierge job page.
+    Progress, the quote and reply actions, the visit and messages. The
+    brief itself stays on /brief/<token>."""
+    job = db.by_brief_token(con, token)
+    if not job:
+        abort(404)
+    refs = db.referrals(con, job["id"])
+    mine = None
+    if session.get("repairer_id"):
+        mine = next((r for r in refs if r["repairer_id"] == session["repairer_id"]), None)
+    if not mine:
+        mine = next((r for r in refs if r["status"] in ("sent", "accepted", "quoted", "countered", "booked", "done")), None) \
+            or (refs[0] if refs else None)
+    if mine:
+        _mark_messages_read(job["id"], "repairer:" + mine["repairer_id"])
+    appt = None
+    if mine and mine["appointment_id"]:
+        a_ = db.get_appointment(con, mine["appointment_id"])
+        if a_ and a_["status"] in ("scheduled", "done"):
+            appt = _appt_view(a_)
+    actions_html = render_report_page(job, readonly=True, only="repairer",
+                                      brief_token=token, actions_only=True)
+    status_label = {"sent": "new brief", "accepted": "accepted", "quoted": "quoted",
+                    "countered": "counter-offer", "booked": "booked", "done": "complete",
+                    "declined": "passed"}.get(mine["status"] if mine else "", "brief")
+    return render_template(
+        "repairer_job.html", job=job, ref=mine, token=token, appt=appt,
+        status_label=status_label, owner_first=_first_name(job["name"] or ""),
+        prog=job_progress(job, refs, "repairer", mine) if mine else None,
+        actions_html=Markup(actions_html), pretty=pretty, csrf=csrf_token())
+
+
 @app.post("/brief/<token>/respond")
 def brief_respond(token):
     """Repairer taps a button on their brief page; status updates itself."""
@@ -1478,7 +1512,7 @@ def brief_respond(token):
             if request.referrer and "/repairer/briefs" in request.referrer:
                 flash("Please add a reason why this quote is outside the estimated range.", "error")
                 return redirect(request.referrer)
-            return redirect(url_for("brief_page", token=token) + "?r=quote-error#brief-actions")
+            return redirect(url_for("repairer_job", token=token) + "?r=quote-error#brief-actions")
         if re.fullmatch(r"\d+", price):
             price = "$" + f"{price_num:,}"
         outcome = "Quote " + price + ((" — " + note) if note else "")
@@ -1552,12 +1586,12 @@ def brief_respond(token):
                        fresh["counter_date"] or "",
                        fresh.get("counter_time") or "",
                        fresh.get("counter_duration_mins"))
-        return redirect(url_for("brief_page", token=token) + "?r=booked#brief-actions")
+        return redirect(url_for("repairer_job", token=token) + "?r=booked#brief-actions")
     elif action == "complete":
         if not ref or ref["status"] != "booked":
             abort(400)
         _apply_completion(job, ref, "repairer")
-        return redirect(url_for("brief_page", token=token) + "?r=completed#brief-actions")
+        return redirect(url_for("repairer_job", token=token) + "?r=completed#brief-actions")
     elif action == "booked":
         if ref:
             win = _form_window(_job_duration_mins(job),
@@ -1568,7 +1602,7 @@ def brief_respond(token):
                            clean(request.form.get("appt_date"), 12),
                            _mins_to_hhmm(win[0]) if win else "",
                            win[2] if win else None)
-            return redirect(url_for("brief_page", token=token) + "?r=booked#brief-actions")
+            return redirect(url_for("repairer_job", token=token) + "?r=booked#brief-actions")
         status, label, outcome = "booked", "marked the job as booked", ""
     else:
         abort(400)
@@ -1589,7 +1623,7 @@ def brief_respond(token):
         return redirect(url_for("repairer_briefs") + "#job-" + job["id"])
     if request.referrer and "/repairer/briefs" in request.referrer:
         return redirect(url_for("repairer_briefs") + "#job-" + job["id"])
-    return redirect(url_for("brief_page", token=token) + "?r=" + thanks + "#brief-actions")
+    return redirect(url_for("repairer_job", token=token) + "?r=" + thanks + "#brief-actions")
 
 
 @app.post("/brief/<token>/request-review")
@@ -1608,10 +1642,10 @@ def brief_request_review(token):
     note = clean(request.form.get("review_note"), 500)
     if (not ref or ref["status"] != "booked" or not ref["repairer_done_at"]
             or ref["owner_done_at"] or not note):
-        return redirect(url_for("brief_page", token=token)
+        return redirect(url_for("repairer_job", token=token)
                         + "?r=review-error#brief-actions")
     _request_review(job, ref, "repairer", note)
-    return redirect(url_for("brief_page", token=token) + "?r=review#brief-actions")
+    return redirect(url_for("repairer_job", token=token) + "?r=review#brief-actions")
 
 
 @app.post("/brief/<token>/messages")
@@ -1638,7 +1672,7 @@ def brief_message_send(token):
         notify_ben(job, "message",
                    "Repairer message on job " + job["id"],
                    text + "\n\nJob: " + (job["van"] or job["id"]))
-    return redirect(url_for("brief_page", token=token) + "#brief-messages")
+    return redirect(url_for("repairer_job", token=token) + "#brief-messages")
 
 
 @app.get("/terms")
@@ -3248,6 +3282,7 @@ def repairer_dashboard():
 
 
 @app.get("/repairer/briefs")
+@app.get("/repairer/jobs")
 @repairer_required
 def repairer_briefs():
     view = _repairer_view()
@@ -3878,9 +3913,11 @@ def _shared_chrome_css():
             "</style>")
 
 
-def render_report_page(job, readonly=False, only=None, brief_token=""):
-    """The builder, with this job's data baked in, exactly as the standalone file."""
-    with open(os.path.join(TOOLS, "report-page.template.html"), encoding="utf-8") as f:
+def render_report_page(job, readonly=False, only=None, brief_token="", actions_only=False):
+    """The builder, with this job's data baked in, exactly as the standalone file.
+    actions_only: just the repairer's quote/respond card, for their job page."""
+    with open(os.path.join(TOOLS, "brief-actions.partial.html" if actions_only
+                           else "report-page.template.html"), encoding="utf-8") as f:
         page = f.read()
     with open(os.path.join(TOOLS, "report-assemble.js"), encoding="utf-8") as f:
         assemble = f.read()

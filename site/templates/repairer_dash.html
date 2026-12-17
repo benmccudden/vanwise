@@ -18,7 +18,7 @@
     {% set tasks = [] %}
     {% for ref in refs %}
       {% set who = (ref.owner_first ~ "'s " if ref.owner_first else '') ~ (ref.van or ref.job_id) %}
-      {% set link = url_for('brief_page', token=ref.brief_token) if ref.brief_token else url_for('repairer_briefs') %}
+      {% set link = url_for('repairer_job', token=ref.brief_token) if ref.brief_token else url_for('repairer_briefs') %}
       {% if ref.status == 'countered' %}
         {% set _ = tasks.append({'p': 1, 'title': 'Answer a counter-offer', 'text': 'The owner offered ' ~ (ref.quote.counter_amount_label or 'a different price') ~ ' for ' ~ who ~ '.', 'href': link, 'btn': 'Respond', 'main': True}) %}
       {% elif ref.status == 'sent' %}
@@ -69,7 +69,7 @@
       {% else %}
         {% for ref in refs %}
         <div class="ref-item brief-item">
-          <a class="brief-card-link"{% if ref.brief_token %} href="{{ url_for('brief_page', token=ref.brief_token) }}"{% endif %}>
+          <a class="brief-card-link"{% if ref.brief_token %} href="{{ url_for('repairer_job', token=ref.brief_token) }}"{% endif %}>
             <span class="ref-top">
               <b>{{ ref.van or ref.job_id }}</b>
               <span class="pill {{ 'ready' if ref.status in ('accepted', 'booked', 'done') else 'building' if ref.status in ('quoted', 'countered') else '' }}">{{ ref.status }}</span>

@@ -1,0 +1,357 @@
+<style>
+  :root { --line: #d8dde2; }
+  .brief-actions-card {
+    max-width: 640px; margin: 14px auto; background: #fff;
+    border: 1px solid var(--line); border-radius: 16px; padding: 16px;
+  }
+  .brief-actions-card h2 { margin: 0 0 8px; font-size: 1.05em; color: var(--accent); }
+  .brief-thanks { margin: 0 0 10px; font-weight: 700; color: var(--accent); }
+  .brief-thanks:empty { display: none; }
+  .brief-amount-row { display: flex; align-items: center; gap: 10px; }
+  .brief-amount-row label { font-weight: 700; font-size: .95em; }
+  .brief-amount-input { display: inline-flex; align-items: center; gap: 2px; font-weight: 800; color: var(--accent); font-size: 1.05em; }
+  #brief-quote-amount {
+    width: 110px; min-height: 44px; box-sizing: border-box; border: 1.5px solid #c9d4df;
+    border-radius: 10px; padding: 8px 10px; font: inherit; font-weight: 800; color: var(--ink); background: #fff;
+  }
+  #brief-slider-wrap { margin-top: 4px; }
+  #brief-quote-range { width: 100%; height: 32px; accent-color: var(--accent); margin: 4px 0 0; }
+  .brief-range-labels { display: flex; justify-content: space-between; color: var(--muted); font-size: .82em; margin-top: 2px; }
+  .brief-range-low, .brief-range-high {
+    display: inline-flex; align-items: center; gap: 6px; font-weight: 800;
+    border-radius: 999px; padding: 2px 10px; border: 1px solid transparent;
+  }
+  .brief-range-low { color: #1f6b46; background: #e2f2e7; border-color: #bfe3cf; }
+  .brief-range-high { color: #9a5a13; background: #fdf1e0; border-color: #f0ddba; }
+  .brief-range-low::before, .brief-range-high::before {
+    content: ""; width: 8px; height: 8px; border-radius: 999px; background: currentColor; flex: 0 0 auto;
+  }
+  #brief-reason-wrap label { display: block; font-weight: 700; font-size: .92em; margin: 12px 0 5px; }
+  #brief-quote-reason {
+    width: 100%; min-height: 48px; box-sizing: border-box; border: 1.5px solid #c9d4df;
+    border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; background: #fff; color: var(--ink);
+  }
+  .brief-btn {
+    width: 100%; min-height: 48px; border-radius: 12px; font-weight: 700; font-size: .98em;
+    border: 1.5px solid transparent; cursor: pointer; padding: 10px 12px;
+  }
+  .brief-btn.primary { background: var(--accent); color: #fff; }
+  .brief-btn.ghost { background: #fff; color: var(--ink); border-color: var(--line); }
+  .brief-quote-send { margin-top: 12px; }
+  .brief-respond-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .brief-respond-btns form { margin: 0; flex: 1 1 140px; }
+  .brief-proposed-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .brief-proposed-row label { flex: 1 1 100%; font-weight: 700; font-size: .92em; }
+  .brief-proposed-row input[type="date"], .brief-proposed-row select {
+    min-height: 48px; box-sizing: border-box; border: 1.5px solid #c9d4df; border-radius: 12px;
+    padding: 10px 12px; font: inherit; font-size: 16px; background: #fff; color: var(--ink);
+  }
+  .brief-area-tip {
+    margin: 10px 0 0; padding: 10px 12px; border-radius: 12px;
+    background: #e6f9fc; border: 1.5px solid #bdeef5; color: #123047;
+    font-size: .92em; line-height: 1.5;
+  }
+  .brief-area-use {
+    display: inline-block; margin-left: 6px; min-height: 40px; padding: 6px 14px;
+    border-radius: 999px; border: 1.5px solid var(--brand-teal); background: #fff; color: var(--brand-teal);
+    font: inherit; font-weight: 700; font-size: .92em; cursor: pointer;
+  }
+  .vp-date { position: relative; flex: 1 1 160px; }
+  .vp-date-btn { width: 100%; min-height: 48px; box-sizing: border-box; border: 1.5px solid #c9d4df;
+    border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; background: #fff;
+    color: var(--ink); text-align: left; cursor: pointer; }
+  .vp-date-btn.empty { color: #6b7782; }
+  .vp-cal { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: 280px; max-width: calc(100vw - 48px); box-sizing: border-box;
+    background: #fff; border: 1px solid #d6dee6; border-radius: 12px; padding: 10px;
+    box-shadow: 0 8px 24px rgba(18,48,71,.16); }
+  .vp-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .vp-cal-head b { font-size: .95em; }
+  .vp-cal-nav { width: 36px; height: 36px; border: 0; border-radius: 8px; background: none;
+    font-size: 22px; line-height: 1; cursor: pointer; color: #123047; }
+  .vp-cal-nav:hover { background: #eef3f7; }
+  .vp-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+  .vp-cal-grid .dow { font-size: .72em; font-weight: 700; color: #6b7782; padding: 4px 0; }
+  .vp-cal-grid button, .vp-cal-nav { min-width: 0; min-height: 0; padding: 0; margin: 0; box-shadow: none !important;
+    border: 0 !important; width: auto; }
+  .vp-cal-grid > * { min-width: 0; }
+  .vp-cal-grid button { position: relative; height: 34px; border: 0; border-radius: 8px; background: none;
+    font: inherit; font-size: .9em; cursor: pointer; color: #123047; }
+  .vp-cal-grid button:hover:not(:disabled) { background: #eef3f7; }
+  .vp-cal-grid button:disabled { color: #c2cad1; cursor: default; }
+  .vp-cal-grid button.today { font-weight: 700; }
+  .vp-cal-grid button.busy::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 5px;
+    height: 5px; margin-left: -2.5px; border-radius: 50%; background: #007f91; }
+  .vp-cal-grid button.busy { background: #e6f9fc; }
+  .vp-cal-grid button.sel { background: #123047; color: #fff; }
+  .vp-cal-grid button.sel::after { background: #00CFE8; }
+  .vp-cal-key { margin: 8px 0 0; font-size: .78em; color: #6b7782; display: flex; align-items: center; gap: 6px; }
+  .vp-key-dot { width: 8px; height: 8px; border-radius: 50%; background: #007f91; display: inline-block; }
+  .brief-proposed-row select { flex: 0 1 150px; }
+  .brief-msgs { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .brief-msg { margin: 0; font-size: .92em; background: #f6fcfd; border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 10px; padding: 8px 10px; overflow-wrap: anywhere; }
+  .brief-msg.role-admin { border-left-color: #2c7a58; }
+  .brief-msg.role-admin b { color: #1f6b46; }
+  .brief-msg.role-repairer { border-left-color: var(--brand-teal); }
+  .brief-msg.role-repairer b { color: var(--brand-teal); }
+  .brief-msg.role-owner { border-left-color: #dd7f24; }
+  .brief-msg.role-owner b { color: #9a5a13; }
+  .brief-msg span { color: var(--muted); font-size: .8em; }
+  .brief-msgs-empty { color: var(--muted); margin: 0; font-size: .92em; }
+  .brief-message-form label { display: block; font-weight: 700; font-size: .92em; margin: 12px 0 5px; }
+  .brief-message-row { display: flex; gap: 8px; }
+  .brief-message-row input {
+    flex: 1 1 auto; min-width: 0; min-height: 48px; box-sizing: border-box; border: 1.5px solid #c9d4df;
+    border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; background: #fff; color: var(--ink);
+  }
+  .brief-message-send { width: auto; flex: 0 0 auto; }
+  .brief-actions-card { max-width: none; margin: 0; }
+</style>
+    <div id="brief-actions" class="brief-actions-card">
+      <h2>Can you do this job?</h2>
+      <p class="brief-thanks" id="brief-thanks" hidden></p>
+      <p class="brief-thanks" id="brief-booked-note">__BOOKED_NOTE__</p>
+      <p class="brief-thanks" id="brief-quoted-note">__QUOTED_NOTE__</p>
+      <div id="brief-counter">__COUNTER_HTML__</div>
+      <form method="post" action="/brief/__BRIEF_TOKEN__/respond" class="brief-quote" id="brief-quote-form" data-existing-quote="__EXISTING_QUOTE__">
+        <input type="hidden" name="action" value="quote">
+        <input type="hidden" name="quote_price" id="brief-quote-price-hidden">
+        <div class="brief-amount-row">
+          <label for="brief-quote-amount">Your quote:</label>
+          <span class="brief-amount-input">$<input id="brief-quote-amount" type="number" min="1" step="1" inputmode="numeric" required></span>
+        </div>
+        <div id="brief-slider-wrap">
+          <input type="range" id="brief-quote-range" min="__QUOTE_RANGE_LOW__" max="__QUOTE_RANGE_HIGH__" step="__QUOTE_RANGE_STEP__" aria-label="Quote amount slider">
+          <div class="brief-range-labels"><span class="brief-range-low">$__QUOTE_RANGE_LOW__</span><span class="brief-range-high">$__QUOTE_RANGE_HIGH__</span></div>
+        </div>
+        <div id="brief-reason-wrap" hidden>
+          <label for="brief-quote-reason" id="brief-reason-label">Why is it outside the estimated range?</label>
+          <textarea id="brief-quote-reason" name="quote_note" rows="2"></textarea>
+        </div>
+        <div class="brief-proposed-row">
+          <label for="brief-quote-date">Proposed visit (optional) &mdash; about __QUOTE_DURATION_LABEL__</label>
+          <div class="vp-date">
+            <input type="hidden" id="brief-quote-date" name="quote_date">
+            <button type="button" class="vp-date-btn" id="vp-date-btn" aria-haspopup="dialog" aria-expanded="false">Pick a day</button>
+            <div class="vp-cal" id="vp-cal" role="dialog" aria-label="Pick a day" hidden>
+              <div class="vp-cal-head">
+                <button type="button" class="vp-cal-nav" data-step="-1" aria-label="Previous month">&lsaquo;</button>
+                <b id="vp-cal-month"></b>
+                <button type="button" class="vp-cal-nav" data-step="1" aria-label="Next month">&rsaquo;</button>
+              </div>
+              <div class="vp-cal-grid" id="vp-cal-grid"></div>
+              <p class="vp-cal-key"><span class="vp-key-dot"></span> You have a job on</p>
+            </div>
+          </div>
+          <input type="hidden" name="quote_duration" value="__QUOTE_DURATION_MINS__">
+          <select id="brief-quote-time" name="quote_time" aria-label="Proposed start time">
+            __QUOTE_TIME_OPTIONS__
+          </select>
+        </div>
+        __QUOTE_AREA_TIP__
+        <button type="submit" class="brief-btn primary brief-quote-send" id="brief-quote-send">Accept &amp; send quote</button>
+      </form>
+      <div class="brief-respond-btns" id="brief-secondary-actions">
+        <form method="post" action="/brief/__BRIEF_TOKEN__/respond">
+          <input type="hidden" name="action" value="decline">
+          <button type="submit" class="brief-btn ghost">Can't do this one</button>
+        </form>
+      </div>
+      <div id="brief-completion">__COMPLETION_HTML__</div>
+      <div class="brief-msgs" id="brief-messages">__BRIEF_MESSAGES_HTML__</div>
+    </div>
+<script>
+(function () {
+  var ba = document.getElementById("brief-actions");
+
+      var bookedNote = document.getElementById("brief-booked-note");
+      if (bookedNote && bookedNote.textContent.trim()) {
+        var qf = document.getElementById("brief-quote-form");
+        if (qf) qf.style.display = "none";
+        var secActions = document.getElementById("brief-secondary-actions");
+        if (secActions) secActions.style.display = "none";
+        var qn = document.getElementById("brief-quoted-note");
+        if (qn) qn.style.display = "none";
+        var bh = ba && ba.querySelector("h2");
+        if (bh) bh.textContent = "Job status";
+      } else if (bookedNote) {
+        bookedNote.style.display = "none";
+      }
+      var rangeEl = document.getElementById("brief-quote-range");
+      var rangeWrap = document.getElementById("brief-slider-wrap");
+      var amountEl = document.getElementById("brief-quote-amount");
+      var reasonWrap = document.getElementById("brief-reason-wrap");
+      var reasonEl = document.getElementById("brief-quote-reason");
+      var reasonLabel = document.getElementById("brief-reason-label");
+      var hiddenPrice = document.getElementById("brief-quote-price-hidden");
+      var quoteForm = document.getElementById("brief-quote-form");
+      var sendBtn = document.getElementById("brief-quote-send");
+      function syncQuote() {
+        if (!hiddenPrice) return;
+        hiddenPrice.value = amountEl ? amountEl.value : "";
+        if (sendBtn) {
+          var v = parseInt(hiddenPrice.value, 10);
+          sendBtn.textContent = isNaN(v)
+            ? "Accept & send quote"
+            : "Accept & send quote \u00b7 $" + v.toLocaleString("en-AU");
+        }
+      }
+      if (rangeEl && quoteForm && amountEl) {
+        var lo = parseInt(rangeEl.getAttribute("min"), 10);
+        var hi = parseInt(rangeEl.getAttribute("max"), 10);
+        var hasRange = !isNaN(lo) && !isNaN(hi) && hi > lo;
+        function applyMode() {
+          var amt = parseInt(amountEl.value, 10);
+          var inRange = hasRange && !isNaN(amt) && amt >= lo && amt <= hi;
+          if (inRange) rangeEl.value = amt;
+          var needsReason = !hasRange || !inRange;
+          reasonWrap.hidden = !needsReason;
+          reasonEl.required = needsReason;
+          syncQuote();
+        }
+        var existingQuote = parseInt(quoteForm.getAttribute("data-existing-quote"), 10);
+        if (!hasRange) {
+          rangeWrap.hidden = true;
+          reasonLabel.textContent = "Reason for this quote";
+          if (!isNaN(existingQuote)) amountEl.value = existingQuote;
+        } else {
+          rangeEl.value = (!isNaN(existingQuote) && existingQuote >= lo && existingQuote <= hi)
+            ? existingQuote : Math.round((lo + hi) / 2);
+          amountEl.value = rangeEl.value;
+        }
+        rangeEl.addEventListener("input", function () {
+          amountEl.value = rangeEl.value;
+          applyMode();
+        });
+        amountEl.addEventListener("input", applyMode);
+        quoteForm.addEventListener("submit", syncQuote);
+        applyMode();
+        syncQuote();
+      }
+      (function () {
+        var busy = __BUSY_JSON__;
+        var hid = document.getElementById("brief-quote-date");
+        var btn = document.getElementById("vp-date-btn");
+        var pop = document.getElementById("vp-cal");
+        var grid = document.getElementById("vp-cal-grid");
+        var monthEl = document.getElementById("vp-cal-month");
+        var timeEl = document.getElementById("brief-quote-time");
+        if (!hid || !btn || !pop || !timeEl) return;
+        var durEl = document.querySelector('input[name="quote_duration"]');
+        var dur = parseInt(durEl && durEl.value, 10) || 120;
+        var opts = Array.prototype.map.call(timeEl.options, function (o) {
+          return { v: o.value, l: o.textContent };
+        });
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+        function mins(v) { var p = (v || "").split(":"); return parseInt(p[0], 10) * 60 + parseInt(p[1] || 0, 10); }
+        var today = new Date(); today.setHours(0, 0, 0, 0);
+        var view = new Date(today.getFullYear(), today.getMonth(), 1);
+        var busyDays = {};
+        busy.forEach(function (b) { busyDays[b.d] = true; });
+        function label(v) {
+          if (!v) return "Pick a day";
+          var d = new Date(v + "T00:00:00");
+          return d.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
+        }
+        function fillTimes() {
+          var day = hid.value, keep = timeEl.value, firstFree = "";
+          var taken = busy.filter(function (b) { return b.d === day; });
+          timeEl.innerHTML = "";
+          opts.forEach(function (o) {
+            var s = mins(o.v), e = s + dur;
+            var clash = taken.some(function (b) { return s < b.e && e > b.s; });
+            var el = document.createElement("option");
+            el.value = o.v;
+            el.textContent = clash ? o.l + " — booked" : o.l;
+            el.disabled = clash;
+            if (!clash && !firstFree) firstFree = o.v;
+            timeEl.appendChild(el);
+          });
+          var keepOk = Array.prototype.some.call(timeEl.options, function (o) { return o.value === keep && !o.disabled; });
+          timeEl.value = keepOk ? keep : firstFree;
+        }
+        function draw() {
+          monthEl.textContent = view.toLocaleDateString("en-AU", { month: "long", year: "numeric" });
+          grid.innerHTML = "";
+          ["M", "T", "W", "T", "F", "S", "S"].forEach(function (x) {
+            var s = document.createElement("span"); s.className = "dow"; s.textContent = x; grid.appendChild(s);
+          });
+          var lead = (view.getDay() + 6) % 7;
+          for (var i = 0; i < lead; i++) grid.appendChild(document.createElement("span"));
+          var days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+          for (var d = 1; d <= days; d++) {
+            var dt = new Date(view.getFullYear(), view.getMonth(), d), v = iso(dt);
+            var b = document.createElement("button");
+            b.type = "button"; b.textContent = d; b.setAttribute("data-day", v);
+            b.disabled = dt < today;
+            if (busyDays[v]) { b.classList.add("busy"); b.setAttribute("aria-label", d + ", you have a job on"); }
+            if (+dt === +today) b.classList.add("today");
+            if (v === hid.value) b.classList.add("sel");
+            grid.appendChild(b);
+          }
+        }
+        function open(on) {
+          pop.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false");
+          if (on) {
+            if (hid.value) { var s = new Date(hid.value + "T00:00:00"); view = new Date(s.getFullYear(), s.getMonth(), 1); }
+            draw();
+          }
+        }
+        function setDay(v) {
+          hid.value = v || "";
+          btn.textContent = label(hid.value);
+          btn.classList.toggle("empty", !hid.value);
+          fillTimes();
+        }
+        btn.addEventListener("click", function () { open(pop.hidden); });
+        pop.addEventListener("click", function (e) {
+          var nav = e.target.closest(".vp-cal-nav");
+          if (nav) {
+            var next = new Date(view.getFullYear(), view.getMonth() + parseInt(nav.getAttribute("data-step"), 10), 1);
+            if (next >= new Date(today.getFullYear(), today.getMonth(), 1)) { view = next; draw(); }
+            return;
+          }
+          var day = e.target.closest("button[data-day]");
+          if (day && !day.disabled) { setDay(day.getAttribute("data-day")); open(false); btn.focus(); }
+        });
+        document.addEventListener("click", function (e) {
+          if (!pop.hidden && !e.target.closest(".vp-date")) open(false);
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && !pop.hidden) { open(false); btn.focus(); }
+        });
+        window.vpSetDay = setDay;
+        setDay(hid.value);
+      })();
+      document.querySelectorAll(".brief-area-use").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var dateEl = document.getElementById("brief-quote-date");
+          var timeEl = document.getElementById("brief-quote-time");
+          if (window.vpSetDay) window.vpSetDay(btn.getAttribute("data-area-date") || ""); else if (dateEl) dateEl.value = btn.getAttribute("data-area-date") || "";
+          var t = btn.getAttribute("data-area-time") || "";
+          if (timeEl && t) timeEl.value = t;
+          btn.textContent = "Using that date \u2713";
+        });
+      });
+      var rParam = new URLSearchParams(location.search).get("r");
+      var th = document.getElementById("brief-thanks");
+      if (rParam && th) {
+        th.hidden = false;
+        th.textContent = rParam === "quote-error"
+          ? "Please add a reason why this quote is outside the estimated range."
+          : rParam === "declined"
+            ? "Thanks, we've noted you can't do this one."
+            : rParam === "quoted"
+            ? "Thanks, your quote has been sent to Concierge."
+            : rParam === "completed"
+              ? "Thanks, we've marked this job as completed."
+              : rParam === "booked"
+                ? "Thanks, we've marked this job as booked."
+                : rParam === "review"
+                  ? "Thanks, Concierge has your review request and proof."
+                  : rParam === "review-error"
+                    ? "A review needs your side marked completed first, plus a proof note."
+              : "Thanks, Concierge has been notified you can do this job.";
+      }
+    })();
+</script>

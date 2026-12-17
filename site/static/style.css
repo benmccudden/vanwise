@@ -1442,3 +1442,6 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
 .job-progress-card h2 { font-size: 1.2em; margin: 0 0 4px; }
 .job-progress-card .step-text { margin: 0; color: var(--ink-soft, #3d4a55); font-size: .95em; }
 /* @shared-chrome-end */
+
+/* Repairer job page: the quote/reply card sits inside a site card */
+.repairer-actions-wrap .brief-actions-card { border: 0; padding: 0; border-radius: 0; background: none; }
