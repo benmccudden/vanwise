@@ -4000,4 +4000,5 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8099"))
     if not os.environ.get("ADMIN_PASSWORD"):
         print("WARNING: ADMIN_PASSWORD is not set, so the admin cannot log in.")
-    app.run(host="127.0.0.1", port=port, debug=False)
+    # HOST=0.0.0.0 lets phones on the same Wi-Fi reach a local test server.
+    app.run(host=os.environ.get("HOST", "127.0.0.1"), port=port, debug=False)
