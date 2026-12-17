@@ -3622,7 +3622,7 @@ def repairer_calendar():
                            aggregate=aggregate, feed_url=feed_url,
                            feed_last=feed_last, feed_has_token=bool(feed_token),
                            cal_repairer=True, pretty=pretty, csrf=csrf_token(),
-                           **_calendar_data(None if aggregate else d["id"]))
+                           **_week_data("repairer", d))
 
 
 @app.get("/owner/calendar")
@@ -3650,7 +3650,111 @@ def owner_calendar():
         appts.append(v)
     return render_template("owner_calendar.html", appts=appts, cal_owner=True,
                            pretty=pretty, csrf=csrf_token(),
-                           **_calendar_data(None, None if aggregate else email))
+                           **_week_data("owner", None, None if aggregate else email))
+
+
+SLOT_PX = 26  # height of one 30 minute row in the weekly calendar
+
+
+def _week_data(view, repairer=None, owner_email=None):
+    """One week of visits for the weekly calendar.
+    view: admin, repairer or owner (decides where a pill links).
+    Rows are 30 minutes across the hours the repairer works (repairer view)
+    or across every repairer's hours (other views); times outside a
+    repairer's hours are shaded on their own calendar."""
+    today = datetime.date.today()
+    try:
+        start = datetime.date.fromisoformat(request.args.get("w", ""))
+    except ValueError:
+        start = today
+    monday = start - datetime.timedelta(days=start.weekday())
+    days = [monday + datetime.timedelta(days=i) for i in range(7)]
+    keys = [d for d, _ in WEEK_DAYS]
+
+    if repairer is not None:
+        hour_sets = [_repairer_hours(repairer)]
+    else:
+        hour_sets = [_repairer_hours(r) for r in db.repairers(con, active_only=True)] \
+            or [dict(DEFAULT_HOURS)]
+    spans = [(_hhmm_to_mins(h[0]), _hhmm_to_mins(h[1]))
+             for hs in hour_sets for h in hs.values() if h]
+    lo = min((a for a, _ in spans), default=7 * 60)
+    hi = max((b for _, b in spans), default=17 * 60)
+
+    where = "WHERE a.appt_date BETWEEN ? AND ? AND a.status IN ('scheduled', 'done')"
+    params = [days[0].isoformat(), days[-1].isoformat()]
+    if repairer is not None:
+        where += " AND a.repairer_id = ?"
+        params.append(repairer["id"])
+    if owner_email:
+        where += " AND lower(j.email) = ?"
+        params.append(owner_email)
+    rows = con.execute(
+        "SELECT a.*, j.van AS van, j.name AS owner_name, j.token AS job_token,"
+        " j.brief_token AS brief_token, p.business AS business,"
+        " r.quote_amount_cents AS quote_amount_cents, r.outcome AS outcome,"
+        " r.counter_amount_cents AS counter_amount_cents, r.status AS ref_status"
+        " FROM appointments a JOIN jobs j ON j.id = a.job_id"
+        " LEFT JOIN repairers p ON p.id = a.repairer_id"
+        " LEFT JOIN referrals r ON r.job_id = a.job_id AND r.repairer_id = a.repairer_id "
+        + where + " ORDER BY a.appt_date, a.start_time", params).fetchall()
+
+    by_day = {d.isoformat(): [] for d in days}
+    for r in rows:
+        st = _hhmm_to_mins(r["start_time"]) if r["start_time"] else (
+            12 * 60 if r["slot"] == "pm" else 8 * 60)
+        en = _hhmm_to_mins(r["end_time"]) if r["end_time"] else st + (r["duration_mins"] or 120)
+        if en <= st:
+            en = st + 60
+        lo, hi = min(lo, st - st % 30), max(hi, en + (-en) % 30)
+        cents = None
+        if r["quote_amount_cents"] is not None or r["outcome"]:
+            cents = _quote_amount(r)
+        if view == "owner":
+            href = url_for("status", token=r["job_token"])
+        elif view == "repairer":
+            href = url_for("repairer_job", token=r["brief_token"]) if r["brief_token"] else ""
+        else:
+            href = url_for("admin_job", job_id=r["job_id"])
+        by_day[r["appt_date"]].append({
+            "st": st, "en": en, "href": href, "done": r["status"] == "done",
+            "owner": _first_name(r["owner_name"] or ""), "van": r["van"] or r["job_id"],
+            "quote": _money_cents(cents) if cents else "",
+            "business": r["business"] or "", "time": _fmt_time(st) + "\u2013" + _fmt_time(en)})
+
+    slots = list(range(lo, hi, 30))
+    cols = []
+    for i, d in enumerate(days):
+        pills = sorted(by_day[d.isoformat()], key=lambda p: p["st"])
+        ends = []  # side-by-side lanes for visits that overlap
+        for p in pills:
+            lane = next((k for k, e in enumerate(ends) if e <= p["st"]), None)
+            if lane is None:
+                ends.append(p["en"])
+                lane = len(ends) - 1
+            else:
+                ends[lane] = p["en"]
+            p["lane"] = lane
+        for p in pills:
+            p["lanes"] = max(1, len(ends))
+            p["top"] = (p["st"] - lo) // 30 * SLOT_PX
+            p["height"] = max(1, (p["en"] - p["st"]) // 30) * SLOT_PX - 3
+        off = []
+        if repairer is not None:
+            h = hour_sets[0].get(keys[i])
+            a, b = (_hhmm_to_mins(h[0]), _hhmm_to_mins(h[1])) if h else (None, None)
+            off = [m for m in slots if a is None or m < a or m >= b]
+        cols.append({"date": d.isoformat(), "dow": d.strftime("%a"), "day": d.day,
+                     "is_today": d == today, "pills": pills, "off": set(off),
+                     "day_off": repairer is not None and not hour_sets[0].get(keys[i])})
+    label = (f"{days[0].day} {days[0]:%b} \u2013 {days[-1].day} {days[-1]:%b %Y}"
+             if days[0].month != days[-1].month else f"{days[0].day}\u2013{days[-1].day} {days[-1]:%B %Y}")
+    return {"week_cols": cols, "week_slots": [(m, _fmt_time(m) if m % 60 == 0 else "") for m in slots],
+            "week_label": label, "slot_px": SLOT_PX,
+            "prev_w": (monday - datetime.timedelta(days=7)).isoformat(),
+            "next_w": (monday + datetime.timedelta(days=7)).isoformat(),
+            "this_w": (today - datetime.timedelta(days=today.weekday())).isoformat(),
+            "is_this_week": monday == today - datetime.timedelta(days=today.weekday())}
 
 
 @app.get("/calendar")
@@ -3661,7 +3765,7 @@ def concierge_calendar():
     return render_template("calendar.html", appts=appts, cal_repairer=False,
                            feed_url=feed_url, feed_last=feed_last,
                            feed_has_token=bool(feed_token),
-                           pretty=pretty, csrf=csrf_token(), **_calendar_data())
+                           pretty=pretty, csrf=csrf_token(), **_week_data("admin"))
 
 
 def _ics_escape(text):
@@ -3857,6 +3961,37 @@ def repairer_licences():
                            csrf=csrf_token())
 
 
+WEEK_DAYS = [("mon", "Monday"), ("tue", "Tuesday"), ("wed", "Wednesday"),
+             ("thu", "Thursday"), ("fri", "Friday"), ("sat", "Saturday"), ("sun", "Sunday")]
+DEFAULT_HOURS = {d: ("07:00", "17:00") if d in ("mon", "tue", "wed", "thu", "fri") else None
+                 for d, _ in WEEK_DAYS}
+
+
+def _repairer_hours(r):
+    """A repairer's working days and hours: {day: (start, end) or None}.
+    Not set yet means Monday to Friday, 7 to 5."""
+    raw = ""
+    try:
+        raw = r["hours"] or ""
+    except (KeyError, IndexError, TypeError):
+        raw = ""
+    try:
+        data = json.loads(raw) if raw else None
+    except ValueError:
+        data = None
+    if not isinstance(data, dict):
+        return dict(DEFAULT_HOURS)
+    out = {}
+    for d, _ in WEEK_DAYS:
+        v = data.get(d)
+        out[d] = (v[0], v[1]) if isinstance(v, list) and len(v) == 2 else None
+    return out
+
+
+def _half_hour_options(first=5 * 60, last=21 * 60):
+    return [(_mins_to_hhmm(m), _fmt_time(m)) for m in range(first, last + 1, 30)]
+
+
 @app.get("/repairer/profile")
 @repairer_required
 def repairer_profile():
@@ -3866,6 +4001,8 @@ def repairer_profile():
         return redirect(url_for("repairer_login"))
     d, docs = view
     return render_template("repairer_profile.html", repairer=d,
+                           hours=_repairer_hours(d), week_days=WEEK_DAYS,
+                           time_options=_half_hour_options(),
                            payment_methods=PAYMENT_METHODS,
                            service_labels=SERVICE_LABELS,
                            csrf=csrf_token())
@@ -3946,6 +4083,17 @@ def repairer_profile_update():
         "hourly_rate": _clean_rate(request.form.get("hourly_rate")),
         "service_type": service_type if service_type in SERVICE_TYPES else "",
     }
+    hours = {}
+    for day, _ in WEEK_DAYS:
+        st = _hhmm_to_mins(request.form.get(f"hours_{day}_start") or "")
+        en = _hhmm_to_mins(request.form.get(f"hours_{day}_end") or "")
+        if request.form.get(f"hours_{day}_on") and st is not None and en is not None and en > st \
+                and st % 30 == 0 and en % 30 == 0:
+            hours[day] = [_mins_to_hhmm(st), _mins_to_hhmm(en)]
+        else:
+            hours[day] = None
+    if any(request.form.get(f"hours_{d}_start") for d, _ in WEEK_DAYS):
+        fields["hours"] = json.dumps(hours)
     db.update_repairer(con, rid, **fields)
     _save_repairer_logo(rid, request.files.get("logo"))
     flash("Profile saved.", "ok")

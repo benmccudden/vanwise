@@ -12,26 +12,7 @@
     </div>
 
     {% set feed_action = url_for('concierge_feed_token') %}{% include "_calendar_sync.html" %}
-    {% include "_calendar_grid.html" %}
-
-    <div class="card">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>Upcoming Appointments</h2>
-      {% if not appts %}
-        <p class="muted" style="margin:0">No upcoming appointments.</p>
-      {% else %}
-        {% set ns = namespace(day="") %}
-        {% for a in appts %}
-        {% if a.appt_date != ns.day %}{% set ns.day = a.appt_date %}<h3 class="cal-day">{{ a.date_label }}</h3>{% endif %}
-        <div class="ref-item">
-          <div class="ref-top">
-            <b><a href="{{ url_for('admin_job', job_id=a.job_id) }}">{{ a.van or a.job_id }}</a></b>
-            <span class="pill {{ 'ready' if a.status == 'done' else 'building' if a.status == 'scheduled' else '' }}">{{ a.status }}</span>
-          </div>
-          <p class="muted ref-meta">{{ a.business or 'No repairer yet' }} &middot; {{ a.slot_label }} &middot; {{ a.category }}{% if a.suburb %} &middot; {{ a.suburb }}{% endif %} &middot; Owner: {{ a.owner_name }}</p>
-        </div>
-        {% endfor %}
-      {% endif %}
-    </div>
+    {% include "_calendar_week.html" %}
 
   </div>
 </section>

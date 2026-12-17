@@ -10,29 +10,7 @@
       <h1>Calendar</h1>
     </div>
 
-    {% include "_calendar_grid.html" %}
-
-    <div class="card">
-      <h2>Upcoming visits</h2>
-      {% if not appts %}
-        <p class="muted" style="margin:0">No visits booked yet. When you accept a repairer&rsquo;s quote, the visit shows up here.</p>
-      {% else %}
-        {% set ns = namespace(day="") %}
-        {% for a in appts %}
-        {% if a.appt_date != ns.day %}{% set ns.day = a.appt_date %}<h3 class="cal-day">{{ a.date_label }}</h3>{% endif %}
-        <div class="ref-item">
-          <div class="ref-top">
-            <b>{{ a.van or a.job_id }}</b>
-            <span class="pill {{ 'ready' if a.status == 'done' else 'building' }}">{{ a.status }}</span>
-          </div>
-          <p class="muted ref-meta">{{ a.repairer_business or a.repairer_name or 'Repairer to be confirmed' }} &middot; {{ a.slot_label }}{% if a.notes %} &middot; {{ a.notes }}{% endif %}</p>
-          <div class="rep-dash-actions">
-            <a class="btn small quiet" href="{{ url_for('status', token=a.job_token) }}">Open job</a>
-          </div>
-        </div>
-        {% endfor %}
-      {% endif %}
-    </div>
+    {% include "_calendar_week.html" %}
 
   </div>
 </section>

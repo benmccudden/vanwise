@@ -322,6 +322,28 @@ if not con.execute("SELECT 1 FROM repairers WHERE email = 'apply.demo@example.co
                     notes="Applied through the website. 12 years on the tools.")
     print("created: pending repairer application")
 
+# Working days and hours for every demo repairer (30 minute steps).
+# Most work Mon-Fri 7 to 5; a few vary. Only fills repairers with none set.
+WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+def hrs(days, start, end, **extra):
+    out = {d: ([start, end] if d in days else None) for d in WEEK}
+    out.update(extra)
+    return json.dumps(out)
+weekdays = ["mon", "tue", "wed", "thu", "fri"]
+DEMO_HOURS = {
+    "Sunshine Coast Mobile Caravan Repairs": hrs(weekdays, "07:00", "17:00", sat=["08:00", "12:00"]),
+    "Brisbane North Caravan Service": hrs(weekdays, "07:00", "17:00"),
+    "Gold Coast Mobile Van Tech": hrs(weekdays, "07:30", "16:30"),
+    "Wide Bay Caravan Repairs": hrs(weekdays, "07:00", "17:00"),
+    "Toowoomba Caravan & RV": hrs(weekdays, "06:30", "15:30"),
+    "Lockyer Mobile Caravan Repairs": hrs(["mon", "tue", "wed", "thu"], "07:00", "17:30", sat=["07:00", "12:00"]),
+    "Redcliffe RV Fix": hrs(weekdays, "08:00", "17:00"),
+    "Test Repairer Co": hrs(weekdays, "07:00", "17:00"),
+}
+for biz, h in DEMO_HOURS.items():
+    con.execute("UPDATE repairers SET hours = ? WHERE business = ? AND (hours IS NULL OR hours = '')", (h, biz))
+con.commit()
+
 # Demo photos for every job that has none
 for row in con.execute("SELECT id, van, category FROM jobs WHERE id NOT IN "
                        "(SELECT job_id FROM uploads)").fetchall():

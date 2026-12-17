@@ -179,6 +179,8 @@ def init(path):
         con.execute("ALTER TABLE repairers ADD COLUMN approval_status TEXT DEFAULT 'approved'")
     if rcols and "agreed_at" not in rcols:
         con.execute("ALTER TABLE repairers ADD COLUMN agreed_at TEXT DEFAULT ''")
+    if rcols and "hours" not in rcols:
+        con.execute("ALTER TABLE repairers ADD COLUMN hours TEXT DEFAULT ''")
     fcols = [r[1] for r in con.execute("PRAGMA table_info(referrals)")]
     if fcols and "quote_amount_cents" not in fcols:
         con.execute("ALTER TABLE referrals ADD COLUMN quote_amount_cents INTEGER")
@@ -391,7 +393,7 @@ def update_repairer(con, rid, **fields):
     allowed = {"name", "business", "phone", "email", "area", "categories",
                "payments", "hourly_rate", "service_type", "licenses",
                "password_hash", "notes", "active", "logo_path", "approval_status",
-               "agreed_at"}
+               "agreed_at", "hours"}
     fields = {k: v for k, v in fields.items() if k in allowed}
     if not fields:
         return
