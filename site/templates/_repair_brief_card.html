@@ -4,7 +4,7 @@
           {% if not booked_ref %}
           <p class="muted brief-intro">Send them the repair brief so they can quote for the work.</p>
           {% if not job.report_ready %}
-          <p class="muted" style="margin:0 0 8px">Publish the assessment first &mdash; then the brief can be sent.</p>
+          <p class="muted" style="margin:0 0 8px">Publish the assessment first, then the brief can be sent.</p>
           {% endif %}
           <ol class="brief-steps">
               <li>
@@ -35,7 +35,7 @@
                 </div>
                 <p class="hint" id="brief-rec-hint">{{ rec_hint }}</p>
                 {% else %}
-                <p class="muted" style="margin:0">No repairers yet &mdash; <a href="{{ url_for('repairer_admin') }}">add one first</a>.</p>
+                <p class="muted" style="margin:0">No repairers yet. <a href="{{ url_for('repairer_admin') }}">Add one first</a>.</p>
                 {% endif %}
               </li>
               <li>

@@ -139,7 +139,7 @@
         </div>
         __QUOTE_WHERE_HTML__
         <div class="brief-proposed-row">
-          <label for="brief-quote-date">Proposed time (optional) &mdash; about __QUOTE_DURATION_LABEL__</label>
+          <label for="brief-quote-date">Proposed time (optional), about __QUOTE_DURATION_LABEL__</label>
           <div class="vp-date">
             <input type="hidden" id="brief-quote-date" name="quote_date">
             <button type="button" class="vp-date-btn" id="vp-date-btn" aria-haspopup="dialog" aria-expanded="false">Pick a day</button>
@@ -315,7 +315,7 @@
             var clash = taken.some(function (b) { return s < b.e && e > b.s; });
             var el = document.createElement("option");
             el.value = o.v;
-            el.textContent = clash ? o.l + " — booked" : o.l;
+            el.textContent = clash ? o.l + " (booked)" : o.l;
             el.disabled = clash;
             if (!clash && !firstFree) firstFree = o.v;
             timeEl.appendChild(el);

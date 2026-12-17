@@ -270,7 +270,7 @@ def pretty(stamp):
 
 def _fmt_mins(mins):
     if mins is None:
-        return "—"
+        return "–"
     m = max(0, int(round(mins)))
     if m >= 60:
         return f"{m // 60}h" if m % 60 == 0 else f"{m // 60}h {m % 60:02d}m"
@@ -1075,7 +1075,7 @@ def submit():
                     "Safety stop job created (free, closed): " + safety,
                     channel="system")
         notify_ben(db.get(con, job_id), "safety-job",
-                   "Safety job " + job_id + " — closed, no charge",
+                   "Safety job " + job_id + " closed, no charge",
                    "Danger answer at intake. No charge.\n"
                    + (name or "?") + " · " + (phone or "?") + " · " + (van or "?"))
         return redirect(url_for("stop", token=token))
@@ -1544,13 +1544,13 @@ def status_confirm_booking(token):
                     f"Owner offered {_money_cents(offer_cents)} to {who}.",
                     channel="owner page")
         db.log_comm(con, job["id"], "message",
-                    f"owner::Offered {_money_cents(offer_cents)} — {note}",
+                    f"owner::Offered {_money_cents(offer_cents)}: {note}",
                     channel="owner page")
         notify_ben(job, "counteroffer",
                    f"Owner counteroffer: {who}",
                    (job["van"] or "Van") + " (" + job["id"] + ")\n"
                    + f"Owner offered {_money_cents(offer_cents)} to {who}.")
-        flash(f"Offer sent to {who} — we'll confirm once they accept.", "ok")
+        flash(f"Offer sent to {who}. We'll confirm once they accept.", "ok")
         return redirect(url_for("status", token=token) + "#quote")
     qv = _quote_view(ref)
     win = _form_window(qv["proposed_duration_mins"], slot_field="appt_slot")
@@ -1579,7 +1579,7 @@ def status_complete(token):
                   "You'll get the chance to confirm once they do.", "error")
             return redirect(url_for("status", token=token) + "#quote")
         _apply_completion(job, ref, "owner")
-        flash("Thanks — repair confirmed.", "ok")
+        flash("Thanks, repair confirmed.", "ok")
     else:
         flash("This job is already completed.", "ok")
     return redirect(url_for("status", token=token) + "#quote")
@@ -1603,7 +1603,7 @@ def status_request_review(token):
         flash("Please add a short note with your proof.", "error")
         return redirect(url_for("status", token=token) + "#quote")
     _request_review(job, ref, "owner", note)
-    flash("Review requested — Concierge will look at your proof and sort it.", "ok")
+    flash("Review requested. Concierge will look at your proof and sort it.", "ok")
     return redirect(url_for("status", token=token) + "#quote")
 
 
@@ -1630,7 +1630,7 @@ def status_paid(token):
                    f"Owner paid {who}",
                    (job["van"] or "Van") + " (" + job["id"] + ")\n"
                    + f"Owner paid {who} {_money_cents(_quote_amount(ref))}.")
-    flash("Marked as paid — thank you.", "ok")
+    flash("Marked as paid. Thank you.", "ok")
     return redirect(url_for("status", token=token) + "#quote")
 
 
@@ -1870,7 +1870,7 @@ def brief_respond(token):
             return redirect(url_for("repairer_job", token=token) + "?r=quote-error#brief-actions")
         if re.fullmatch(r"\d+", price):
             price = "$" + f"{price_num:,}"
-        outcome = "Quote " + price + ((" — " + note) if note else "")
+        outcome = "Quote " + price + ((": " + note) if note else "")
         status, label = "quoted", "sent a quote: " + outcome
         quote_date = clean(request.form.get("quote_date"), 12)
         try:
@@ -2206,14 +2206,14 @@ def admin_job(job_id):
     intake = json.loads(job["intake_json"] or "{}")
     message = (
         f"Hi {(job['name'] or 'there').split()[0]}, it's Ben from VanPulse.\n\n"
-        "Good news — your VanPulse answer is ready. You can read it here: "
+        "Good news, your VanPulse answer is ready. You can read it here: "
         f"{base_url()}/s/{job['token']}\n\n"
         "Inside you'll find, in plain words: what I think is wrong, whether it's "
         "safe to use, and the next step I'd suggest. I've also prepared a repair "
         "brief page that I can pass to a suitable repairer for a quote. "
         "I'll also text you a short video that talks you through it.\n\n"
         "Please have a read through, and if anything doesn't match what you're "
-        "seeing — or doesn't make sense — just reply to this message and I'll "
+        "seeing, or doesn't make sense, just reply to this message and I'll "
         "happily go through it with you. There's no rush at all.\n\n"
         "Thanks for trusting me with it.\nBen"
     )
@@ -2223,8 +2223,8 @@ def admin_job(job_id):
         + (job["van"] or "caravan") + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "")
         + " (" + job["id"] + ").\n\n"
         "Repair brief: " + brief_link + "\n\n"
-        "The owner is expecting a quote for this work. Likely part and fitted price band are in the brief "
-        "— please quote supply and fit. Photos and video are on the job if you need them resent.\n\n"
+        "The owner is expecting a quote for this work. Likely part and fitted price band are in the brief. "
+        "Please quote supply and fit. Photos and video are on the job if you need them resent.\n\n"
         "Thanks, Ben"
     )
     first = (job["name"] or "there").split()[0]
@@ -2236,7 +2236,7 @@ def admin_job(job_id):
                       "van are safe and sound. If you'd like a hand finding someone to "
                       "look at it, just reply to this text. Take care, Ben")
     elif job["report_ready"]:
-        owner_text = ("Hi " + first + ", it's Ben from VanPulse. Good news — your "
+        owner_text = ("Hi " + first + ", it's Ben from VanPulse. Good news, your "
                       "VanPulse answer is ready: " + report_url
                       + "\n\nIt explains in plain words what I found and what to do "
                       "next. If anything doesn't make sense, just reply to this text "
@@ -2245,7 +2245,7 @@ def admin_job(job_id):
                       "There's no rush to reply.\n\nBen")
     elif job["amount_cents"] and not job["paid"]:
         owner_text = ("Hi " + first + ", it's Ben from VanPulse. Thank you for sending "
-                      "your photos through — I've got them safe and sound.\n\n"
+                      "your photos through. I've got them safe and sound.\n\n"
                       "The next step is the $39 payment, which you can do here: "
                       + status_url
                       + "\nOnce that's done, I'll get straight on to your assessment. "
@@ -2253,7 +2253,7 @@ def admin_job(job_id):
                       "give me a ring.\n\nThanks, Ben")
     else:
         owner_text = ("Hi " + first + ", it's Ben from VanPulse. I've received your "
-                      "photos for the " + (job["van"] or "van") + " — thank you. I'm "
+                      "photos for the " + (job["van"] or "van") + ", thank you. I'm "
                       "looking through them now and I'll have your assessment ready "
                       "for you soon. No need to do anything else just now; I'll be in "
                       "touch.\n\nBen")
@@ -2334,7 +2334,7 @@ def admin_job(job_id):
         d["sms_href"] = (sms_href(d["repairer_phone"], brief_message)
                          if d["repairer_phone"] else "")
         reminder = ("Hi " + (d["repairer_business"] or d["repairer_name"])
-                    + ", Ben from VanPulse here — just following up on the repair brief "
+                    + ", Ben from VanPulse here, just following up on the repair brief "
                     "I sent on " + pretty(d["sent_at"]) + " for a "
                     + (job["van"] or "caravan")
                     + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "")
@@ -2404,7 +2404,7 @@ def admin_job_post(job_id):
             notify(db.get(con, job_id)["id"], "assessment-ready",
                    "Your VanPulse answer is ready",
                    "Hi " + ((job["name"] or "there").split()[0]) + ",\n\n"
-                   "Good news — I've finished looking at your photos and video, and "
+                   "Good news, I've finished looking at your photos and video, and "
                    "your VanPulse answer is ready to read here:\n"
                    + base_url() + url_for("status_report", token=job["token"]) + "\n\n"
                    "It explains in plain words what I found, whether the van is safe "
@@ -2643,7 +2643,7 @@ def dashboard():
         job = db.get(con, d["job_id"])
         if job:
             reminder = ("Hi " + (d["repairer_business"] or d["repairer_name"])
-                        + ", Ben from VanPulse here — just following up on the repair "
+                        + ", Ben from VanPulse here, just following up on the repair "
                         "brief I sent on " + pretty(d["sent_at"]) + " for a "
                         + (job["van"] or "caravan")
                         + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "")
@@ -2663,7 +2663,7 @@ def dashboard():
         d = dict(j)
         first = (d["name"] or "there").split()[0]
         check_in = ("Hi " + first + ", it's Ben from VanPulse just checking in. "
-                    "How did you get on after your assessment — is the van sorted, "
+                    "How did you get on after your assessment? Is the van sorted, "
                     "or has anything not matched what I described? Just reply here "
                     "and I'll happily take another look.\n\nThanks, Ben")
         d["sms_href"] = sms_href(d["phone"], check_in) if d["phone"] else ""
@@ -2720,7 +2720,7 @@ def dashboard():
                      - datetime.datetime.fromisoformat(ref["sent_at"])).total_seconds() / 60)
 
     def _med(vals):
-        return _fmt_mins(statistics.median(vals)) if vals else "—"
+        return _fmt_mins(statistics.median(vals)) if vals else "–"
 
     time_stats = {"build": _med(build_times), "send": _med(send_times),
                   "reply": _med(reply_times), "build_n": len(build_times),
@@ -2813,11 +2813,11 @@ def _fee_statement(business, summary):
     for d in due:
         when = (d.get("booked_at") or "")[:10]
         place = (" · " + _with_state(d["suburb"])) if d.get("suburb") else ""
-        lines.append(f"- {when} · {d.get('van') or d.get('job_id')}{place} — $30")
+        lines.append(f"- {when} · {d.get('van') or d.get('job_id')}{place} · $30")
     lines.append(f"Total due: ${len(due) * 30}")
     lines.append("Please pay within 7 days. New briefs pause while fees are "
-                 "overdue. Jobs cancelled before attendance are credited — "
-                 "just let Concierge know.")
+                 "overdue. Jobs cancelled before attendance are credited. "
+                 "Just let Concierge know.")
     return "\n".join(lines)
 
 
@@ -3028,7 +3028,7 @@ def repairer_admin_post():
             "UPDATE referrals SET fee_waived_at = ? WHERE id = ?"
             " AND fee_waived_at = ''", (db.now(), fid))
         con.commit()
-        flash("Job credited — fee waived." if cur.rowcount else
+        flash("Job credited, fee waived." if cur.rowcount else
               "That job is already credited.", "ok")
     elif action == "toggle":
         rid = clean(request.form.get("repairer_id"), 40)
@@ -3139,7 +3139,7 @@ def repairer_signup():
         if existing:
             status = existing["approval_status"] or "approved"
             if status == "pending":
-                flash("Application already received — Concierge will review it "
+                flash("Application already received. Concierge will review it "
                       "and contact you about login details.", "ok")
                 return redirect(url_for("repairer_login"))
             if status != "rejected":
@@ -3208,6 +3208,7 @@ def repairer_logout():
 
 
 _PART_BANDS = None
+_PART_LABELS = {}
 LABOUR_HOURS = {
     "under 30 minutes": (0.25, 0.5),
     "0.5\u20131 hour": (0.5, 1),
@@ -3226,8 +3227,10 @@ def _part_bands():
             js = f.read()
         block = js[js.index("var PARTS = ["):]
         block = block[:block.index("];")]
-        _PART_BANDS = {m.group(1): m.group(2).encode().decode("unicode_escape")
-                       for m in re.finditer(r'\{\s*id:\s*"([^"]+)".*?band:\s*"([^"]*)"', block, re.S)}
+        _PART_BANDS = {}
+        for m in re.finditer(r'\{\s*id:\s*"([^"]+)",\s*label:\s*"([^"]*)".*?band:\s*"([^"]*)"', block, re.S):
+            _PART_BANDS[m.group(1)] = m.group(3).encode().decode("unicode_escape")
+            _PART_LABELS[m.group(1)] = m.group(2).encode().decode("unicode_escape")
     return _PART_BANDS
 
 
@@ -3247,6 +3250,44 @@ def _part_price(state):
     if len(nums) == 1 or ";" in band:
         return (nums[0], nums[0])
     return (min(nums), max(nums))
+
+
+def _main_part_id(state):
+    ranked = [x for x in (state.get("rankedParts") or []) if x]
+    return ranked[0] if ranked else ("__custom__" if (state.get("partOther") or "").strip()
+                                     else (state.get("part") or "none"))
+
+
+def _quote_breakdown(job, repairer, cents):
+    """Rough split of a quote into labour and parts, for the owner. [] if it can't be shown."""
+    if not cents or not repairer:
+        return []
+    try:
+        rate = float(re.sub(r"[^\d.]", "", repairer["hourly_rate"] or "") or 0)
+    except (ValueError, TypeError):
+        rate = 0
+    if rate <= 0:
+        return []
+    st = db.report_state(job)
+    part = _part_price(st)
+    pid = _main_part_id(st)
+    if part is None:
+        return []  # part price unknown, so labour can't be split out honestly
+    part_cost = int(round((part[0] + part[1]) / 2)) if part else 0
+    total = cents / 100
+    labour = total - part_cost
+    if labour <= 0:
+        return []
+    hours = round(labour / rate * 4) / 4
+    hrs = (f"{hours:g} hr" if hours == 1 else f"{hours:g} hrs") if hours >= 0.25 else "under 15 min"
+    rows = [("Labour", f"about {hrs} at ${rate:g}/hr", "$" + f"{labour:,.0f}")]
+    if part_cost:
+        _part_bands()
+        rows.append(("Parts", re.sub(r"\s*\(.*?\)", "", _PART_LABELS.get(pid, "parts")).lower(),
+                     "$" + f"{part_cost:,}"))
+    elif pid == "none":
+        rows.append(("Parts", "None expected", "$0"))
+    return [{"what": w, "detail": d, "amount": a} for w, d, a in rows]
 
 
 def _quote_range_numbers(job, repairer=None):
@@ -3427,7 +3468,7 @@ def _quote_view(ref):
     ref = dict(ref)
     cents = _quote_amount(ref)
     outcome = ref["outcome"] or ""
-    m = re.match(r"Quote\s*\$?[\d,]+(?:\s*—\s*(.*))?$", outcome.strip())
+    m = re.match(r"Quote\s*\$?[\d,]+(?:\s*(?:\u2014|:|\u00b7)\s*(.*))?$", outcome.strip())
     reason = (m.group(1) or "").strip() if m else ""
     appt_date = ref["quote_date"] or ""
     slot = ref["quote_slot"] or "allday"
@@ -3477,6 +3518,7 @@ def _quote_view(ref):
             "amount_dollars": (cents // 100 if cents is not None and cents % 100 == 0
                                else (cents / 100 if cents is not None else "")),
             "reason": reason,
+            "breakdown": _quote_breakdown(job_row, db.get_repairer(con, ref["repairer_id"]), cents) if job_row else [],
             "proposed_date": appt_date, "proposed_slot": slot,
             "proposed_time": q_time, "proposed_end_time": q_end,
             "proposed_duration_mins": q_dur, "duration_label": _duration_label(q_dur),
@@ -3561,7 +3603,7 @@ def _apply_booking(job, ref, actor, appt_date="", appt_time="",
         if other["id"] == ref["id"] or other["status"] not in ("sent", "accepted", "quoted", "countered"):
             continue
         db.update_referral(con, other["id"], "declined",
-                           "Not selected — owner booked another repairer")
+                           "Not selected: owner booked another repairer")
         for a in db.appointments_for_job(con, job["id"]):
             if a["repairer_id"] == other["repairer_id"] and a["status"] == "proposed":
                 db.update_appointment(con, a["id"], status="cancelled")
@@ -3580,7 +3622,7 @@ def _apply_booking(job, ref, actor, appt_date="", appt_time="",
                     channel="owner page")
         db.log_comm(con, job["id"], "message",
                     "owner::Booking confirmed"
-                    + (f" for {when_text[2:]}." if when_text else " — date to be arranged."),
+                    + (f" for {when_text[2:]}." if when_text else ", date to be arranged."),
                     channel="owner page")
         notify_ben(job, "booking-confirmed",
                    f"Owner confirmed booking: {who}",
@@ -4180,7 +4222,7 @@ def _ics_event_lines(appt, job, business="", include_owner=False):
         end_dt = start_dt + datetime.timedelta(hours=2)
         start = f"DTSTART:{start_dt:%Y%m%dT%H%M%S}"
         end = f"DTEND:{end_dt:%Y%m%dT%H%M%S}"
-    summary = (job["van"] or "VanPulse job") + ((" \u2014 " + business) if business else "")
+    summary = (job["van"] or "VanPulse job") + ((" · " + business) if business else "")
     desc_parts = [job["category"] or "", f"Job {job['id']}"]
     if include_owner and job.get("name"):
         desc_parts.append("Owner: " + _first_name(job["name"]))
@@ -4858,17 +4900,17 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
             qv = _quote_view(chosen_c)
             counter_html = (
                 f'<div class="brief-counter"><p><b>Owner offered {escape(qv["counter_amount_label"])}</b>'
-                f'{" — " + escape(chosen_c["counter_note"]) if chosen_c["counter_note"] else ""}'
+                f'{": " + escape(chosen_c["counter_note"]) if chosen_c["counter_note"] else ""}'
                 f'{" · " + escape(qv["counter_date_label"]) + " (" + escape(qv["counter_slot_label"]) + ")" if chosen_c["counter_date"] else ""}'
                 f'</p><form method="post" action="{escape(url_for("brief_respond", token=brief_token))}">'
                 f'<input type="hidden" name="action" value="accept-counter">'
                 f'<button type="submit" class="brief-btn primary">Accept counteroffer &middot; {escape(qv["counter_amount_label"])}</button></form></div>')
         if chosen_c and chosen_c["status"] == "booked" and chosen_c["repairer_done_at"] and not chosen_c["owner_done_at"]:
-            inner = ('<p class="muted" style="margin:0 0 8px">You have marked this completed '
-                     '— waiting for the owner to confirm.</p>')
+            inner = ('<p class="muted" style="margin:0 0 8px">You have marked this completed. '
+                     'Waiting for the owner to confirm.</p>')
             if chosen_c["review_by"] == "repairer":
-                inner += ('<p class="muted" style="margin:0 0 8px"><b>Review requested</b> '
-                          '— Concierge has your proof.</p>')
+                inner += ('<p class="muted" style="margin:0 0 8px"><b>Review requested.</b> '
+                          'Concierge has your proof.</p>')
                 completion_html = inner
             else:
                 review_action = str(escape(url_for("brief_request_review", token=brief_token)))
@@ -4876,7 +4918,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
                     inner
                     + '<form method="post" action="' + review_action + '" enctype="multipart/form-data">'
                     + '<label for="brief-review-note" style="display:block;font-weight:700;font-size:.92em;margin:8px 0 5px">'
-                    + 'Ask Concierge to complete this job — proof note (required)</label>'
+                    + 'Ask Concierge to complete this job: proof note (required)</label>'
                     + '<textarea id="brief-review-note" name="review_note" rows="3" required '
                     + 'placeholder="e.g. Job finished Tue, invoice #1234 sent, owner collected van" '
                     + 'style="width:100%;box-sizing:border-box;min-height:56px;border:1.5px solid #c9d4df;'
@@ -4888,8 +4930,8 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
         elif chosen_c and chosen_c["status"] == "booked":
             inner = ""
             if chosen_c["owner_done_at"]:
-                inner = ('<p class="muted" style="margin:0 0 8px">Owner has confirmed this '
-                         '— your confirmation finishes it.</p>')
+                inner = ('<p class="muted" style="margin:0 0 8px">Owner has confirmed this. '
+                         'Your confirmation finishes it.</p>')
             vday = _visit_date(chosen_c)
             if not _visit_due(chosen_c):
                 completion_html = ('<p class="muted" style="margin:0">You can mark this job done from the booked day, '
@@ -4922,7 +4964,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
             qv = _quote_view(chosen_q)
             quoted_note = "Your quote: " + (qv["amount_label"] or "Quote")
             if qv["reason"]:
-                quoted_note += " — " + qv["reason"]
+                quoted_note += ": " + qv["reason"]
             if qv["proposed_date"]:
                 quoted_note += f" · Proposed: {qv['date_label']} ({qv['slot_label']})"
             cents = _quote_amount(chosen_q)

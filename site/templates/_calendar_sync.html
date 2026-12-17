@@ -1,5 +1,5 @@
 <details class="card opt-note" style="margin-bottom:16px"{% if feed_url or feed_last %} open{% endif %}>
-  <summary>Sync with Phone Calendar{% if feed_last %} &mdash; Last Synced {{ feed_last }}{% endif %}</summary>
+  <summary>Sync with Phone Calendar{% if feed_last %} · Last Synced {{ feed_last }}{% endif %}</summary>
   {% if feed_url %}
     <p class="muted" style="margin-top:10px">Copy this link, then add it as a subscribed calendar on your phone (below). Bookings update automatically when your phone refreshes.</p>
     <div class="field">
@@ -9,7 +9,7 @@
     <button class="btn quiet small" type="button" data-copy-feed-url>Copy Link</button>
     <p class="muted" style="margin:10px 0 0"><b>iPhone:</b> Settings &rarr; Calendar &rarr; Accounts &rarr; Add Account &rarr; Other &rarr; Add Subscribed Calendar, then paste the link.</p>
     <p class="muted" style="margin:6px 0 0"><b>Android (Google Calendar):</b> calendar.google.com &rarr; Settings &rarr; Add calendar &rarr; From URL, then paste the link.</p>
-    <p style="margin:10px 0 0">{% if feed_last %}Last synced: <b>{{ feed_last }}</b>{% else %}Not synced yet — subscribe above and your bookings will appear on your phone.{% endif %}</p>
+    <p style="margin:10px 0 0">{% if feed_last %}Last synced: <b>{{ feed_last }}</b>{% else %}Not synced yet. Subscribe above and your bookings will appear on your phone.{% endif %}</p>
   {% else %}
     <p class="muted" style="margin-top:10px">Create your private calendar link, then add it on your phone as a subscribed calendar so bookings appear automatically.</p>
     {% if feed_last %}<p style="margin:0 0 10px">Last synced: <b>{{ feed_last }}</b></p>{% endif %}

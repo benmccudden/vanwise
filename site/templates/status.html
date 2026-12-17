@@ -151,10 +151,10 @@
     {% if booked_ref and not finished %}
     <div class="card" id="quote">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Booked</h2>
-      <p style="margin:0">You have booked <b>{{ booked_ref.business }}</b>{% if booked_ref.amount_label %} for <b>{{ booked_ref.amount_label }}</b>{% endif %}.{% if not appointments %} Date to be arranged — Concierge will confirm the time shortly.{% endif %}</p>
+      <p style="margin:0">You have booked <b>{{ booked_ref.business }}</b>{% if booked_ref.amount_label %} for <b>{{ booked_ref.amount_label }}</b>{% endif %}.{% if not appointments %} Date to be arranged. Concierge will confirm the time shortly.{% endif %}</p>
       {% if booked_ref.status == 'booked' %}
         {% if booked_ref.owner_done_at and not booked_ref.repairer_done_at %}
-        <p class="muted" style="margin:10px 0 0">You confirmed the repair — waiting for {{ booked_ref.business }} to mark it done{% if booked_ref.review_by == 'owner' %}. <b>Review requested</b> — Concierge has your proof.{% endif %}</p>
+        <p class="muted" style="margin:10px 0 0">You confirmed the repair. Waiting for {{ booked_ref.business }} to mark it done{% if booked_ref.review_by == 'owner' %}. <b>Review requested.</b> Concierge has your proof.{% endif %}</p>
         {% if booked_ref.review_by != 'owner' %}
         <details class="opt-note" style="margin-top:10px">
           <summary>Ask Concierge to Review</summary>
@@ -203,12 +203,14 @@
           <span class="pill building">{{ q.status }}</span>
         </div>
         <div class="quote-box-figs">
-          <div class="quote-fig"><span>Quote</span><b>{{ q.amount_label or 'Ask' }}</b></div>
+          <div class="quote-fig"><span>Quote</span><b>{{ q.amount_label or 'Ask' }}</b>
+            {% if q.breakdown %}<ul class="quote-split">{% for r in q.breakdown %}<li><span>{{ r.what }}: {{ r.detail }}</span><i>{{ r.amount }}</i></li>{% endfor %}</ul>{% endif %}
+          </div>
           <div class="quote-fig"><span>Proposed</span>{% if q.proposed_date %}<b>{{ q.date_label }}</b><em>{{ q.slot_label }}</em>{% else %}<b>No time yet</b>{% endif %}</div>
         </div>
         {% if q.reason %}<p class="quote-box-note">{{ q.reason }}</p>{% endif %}
         {% if q.status == 'countered' %}
-        <p class="muted ref-meta">You offered <b>{{ q.counter_amount_label }}</b>{% if q.counter_note %} &mdash; {{ q.counter_note }}{% endif %} &middot; waiting for {{ q.business }} to accept.</p>
+        <p class="muted ref-meta">You offered <b>{{ q.counter_amount_label }}</b>{% if q.counter_note %}: {{ q.counter_note }}{% endif %} &middot; waiting for {{ q.business }} to accept.</p>
         {% else %}
         <form method="post" action="{{ url_for('status_confirm_booking', token=job.token) }}" class="confirm-booking-form">
           <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -228,7 +230,7 @@
               <textarea id="cnote-{{ q.id }}" name="counter_note" rows="2"></textarea>
             </div>
             <div class="field">
-              <label for="cdate-{{ q.id }}">Visit date (optional — leave blank to use the proposed date)</label>
+              <label for="cdate-{{ q.id }}">Visit date (optional, leave blank to use the proposed date)</label>
               <input id="cdate-{{ q.id }}" type="date" name="appt_date" value="{{ q.proposed_date }}" min="{{ today_iso }}">
               <p class="help hours-note" hidden></p>
             </div>
@@ -264,7 +266,7 @@
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <div class="field">
           <label for="owner_message">Message Concierge</label>
-          <textarea id="owner_message" name="message_text" rows="2" required placeholder="e.g. That helped — the fridge is booked in for Friday."></textarea>
+          <textarea id="owner_message" name="message_text" rows="2" required placeholder="e.g. That helped. The fridge is booked in for Friday."></textarea>
         </div>
         <button class="btn quiet" type="submit">Send Message</button>
       </form>

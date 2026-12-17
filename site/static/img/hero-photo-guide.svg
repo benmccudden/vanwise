@@ -52,7 +52,7 @@
 
   <text x="928" y="106" font-size="21" font-weight="bold" fill="#8c3a22" text-anchor="middle">PHONE SCREEN SHOWS ABOUT THIS MUCH</text>
 
-  <text x="928" y="152" font-size="20" font-weight="bold" fill="#b45f12" text-anchor="middle">YOU — about 60% of the frame height</text>
+  <text x="928" y="152" font-size="20" font-weight="bold" fill="#b45f12" text-anchor="middle">YOU: about 60% of the frame height</text>
 
   <text x="790" y="300" font-size="20" font-weight="bold" fill="#b45f12">Face the camera</text>
   <text x="790" y="326" font-size="18" fill="#b45f12">(or 3/4 turn, smiling)</text>

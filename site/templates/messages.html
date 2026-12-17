@@ -7,7 +7,7 @@
   <div class="wrap-wide job-page-wrap">
     {% if conversation %}
     <div class="dash-head">
-      <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>{% set t_owner = (conversation.name.split()[0] if actor[0] == 'repairer' and conversation.name else conversation.name or '') %}{% if t_owner %}{{ t_owner }} &mdash; {% endif %}{{ conversation.van or 'Your Van' }}</h1>
+      <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>{% set t_owner = (conversation.name.split()[0] if actor[0] == 'repairer' and conversation.name else conversation.name or '') %}{% if t_owner %}{{ t_owner }} · {% endif %}{{ conversation.van or 'Your Van' }}</h1>
     </div>
     <p style="margin:0 0 14px"><a href="{{ url_for('messages_inbox') }}">&larr; All Messages</a></p>
 
@@ -42,7 +42,7 @@
       <div class="card">
         <a class="job-card-link" href="{{ url_for('message_thread', job_id=c.job.id) }}">
           <div class="ref-top">
-            <h2 style="font-size:1.15em;margin:0">{% set c_owner = (c.job.name.split()[0] if actor[0] == 'repairer' and c.job.name else c.job.name or '') %}{% if c_owner %}{{ c_owner }} &mdash; {% endif %}{{ c.job.van or c.job.category or 'Van' }}</h2>
+            <h2 style="font-size:1.15em;margin:0">{% set c_owner = (c.job.name.split()[0] if actor[0] == 'repairer' and c.job.name else c.job.name or '') %}{% if c_owner %}{{ c_owner }} · {% endif %}{{ c.job.van or c.job.category or 'Van' }}</h2>
             {% if c.unread %}<span class="pill building">{{ c.unread }} new</span>{% endif %}
           </div>
           <p class="muted" style="margin:6px 0 0">{{ c.job.category }}{% if c.job.suburb %} &middot; {{ c.job.suburb|with_state }}{% endif %} &middot; Started {{ pretty(c.job.created_at) }}</p>

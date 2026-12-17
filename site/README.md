@@ -62,14 +62,14 @@ Statuses: `new` → `building` → `ready` → `sent` → `closed`.
 ## Concierge ops (Phase 1)
 
 - **Alerts**: new jobs, safety stops, Stripe payments and published
-  assessments fire `notify()` — a webhook POST (if `NOTIFY_WEBHOOK_URL` is
+  assessments fire `notify()`: a webhook POST (if `NOTIFY_WEBHOOK_URL` is
   set) and/or email (if SMTP is set). Every attempt lands on the job's
   Activity timeline, so a missing SMTP config shows up as "not configured"
   instead of silence.
 - **Repairers**: `/admin/repairers` is Ben's directory (business, contact,
   area, categories). On a job page, **Repair brief** sends the repairer
   page (`?tab=repairer` deep link). Sharing is covered by the purchase
-  agreement (intake tick-box, terms §2/§10, privacy page — owners can
+  agreement (intake tick-box, terms §2/§10, privacy page; owners can
   opt out by telling Ben), so there's no per-send permission step, and
   the pre-written message is copyable.
   Each send's status/outcome (sent → accepted / quoted / booked…) is

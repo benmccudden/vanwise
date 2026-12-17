@@ -478,7 +478,7 @@ if jcsrf and repairer_id:
     status, page, _ = post("/admin/job/" + JOB, {
         "csrf": csrf, "action": "texted", "audience": "owner", "sent": "1"})
     check("texted toggle logs, sticks and sets sent",
-          "Owner texted" in page and "Texted — undo" in page
+          "Owner texted" in page and "Texted, undo" in page
           and ">sent<" in page)
     status, page, _ = post("/admin/followups/mark", {
         "csrf": csrf, "job_id": JOB, "audience": "owner", "next_status": "all"})

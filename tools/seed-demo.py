@@ -267,7 +267,7 @@ def end_of(start, mins):
 
 def quote(job_id, rep, sent_days, dollars, visit_day, start="09:00", mins=120,
           note="", status="quoted", replied_days=None, **fields):
-    outcome = f"Quote ${dollars:,}" + (f" — {note}" if note else "")
+    outcome = f"Quote ${dollars:,}" + (f": {note}" if note else "")
     fid = brief(job_id, rep, sent_days, status, outcome,
                 quote_amount_cents=dollars * 100, quote_date=day(visit_day),
                 quote_slot=db.slot_for_start(int(start[:2]) * 60), quote_time=start,

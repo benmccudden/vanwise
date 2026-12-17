@@ -1,10 +1,10 @@
 # VanPulse launch checklist (concierge phase)
 
-The software is built. Everything below is go-live ops and bench-building —
+The software is built. Everything below is go-live ops and bench-building:
 no feature work required. Target: first paying jobs in the Sunny Coast /
 Hervey Bay corridor, then widen.
 
-## Week 1 — Go live (ops)
+## Week 1: Go live (ops)
 
 - [ ] Domain + HTTPS in front of the app (examples in `deploy/`):
       systemd/gunicorn unit, nginx proxy, `PUBLIC_BASE=https://…`
@@ -14,7 +14,7 @@ Hervey Bay corridor, then widen.
       one restore tested by hand
 - [ ] Stripe live: $39 Payment Link as `PAYMENT_URL`, webhook endpoint
       `https://…/stripe/webhook` (`checkout.session.completed`) with
-      `STRIPE_WEBHOOK_SECRET`; one real $39 payment + refund test —
+      `STRIPE_WEBHOOK_SECRET`; one real $39 payment + refund test:
       payment intent should land on the job timeline
 - [ ] Optional alerts: `BEN_NOTIFY_EMAIL` + SMTP, or `NOTIFY_WEBHOOK_URL`
       (ntfy works well). Without them, alerts are logged on the job only.
@@ -23,7 +23,7 @@ Hervey Bay corridor, then widen.
       database and fills it with made-up repairers and jobs.
       Real repairers go in during Week 2
 
-## Week 2 — Repairer bench ($30 per booked job)
+## Week 2: Repairer bench ($30 per booked job)
 
 Goal: at least one responsive repairer per category per launch area
 (Fridge / Power & battery / Water / General). Suggested first areas:
@@ -32,7 +32,7 @@ Sunshine Coast, Brisbane North, Wide Bay.
 - [ ] List 3–5 candidates per area (Google, caravan parks, parts suppliers)
 - [ ] Call script: "I send owners a paid remote diagnosis first. You get the
       repair brief with the likely part and price band already worked out.
-      $30 per job you book from it, invoiced monthly — no fee for quotes
+      $30 per job you book from it, invoiced monthly, no fee for quotes
       that don't convert. Fair?"
 - [ ] Agree terms in writing (text/email is fine): fee trigger = booked job,
       payment terms (e.g. 14 days), response-time expectation (same day)
@@ -41,7 +41,7 @@ Sunshine Coast, Brisbane North, Wide Bay.
 - [ ] Each bench repairer receives one test brief link and taps through
       Accept / Quote once, so the auto-status flow is proven with them
 
-## Week 3 — Soft launch
+## Week 3: Soft launch
 
 - [ ] End-to-end test on your own phone: intake as a fake customer →
       build assessment → record demo video from `triage/video-script.md` →
@@ -51,9 +51,9 @@ Sunshine Coast, Brisbane North, Wide Bay.
       (Call/Text, then Mark texted) → Jobs tiles
 - [ ] Track the numbers in **Time per job**: build median target ≤ 20 min,
       send ≤ 5 min (it’s mostly the video), brief reply median watched
-      per repairer — drop or re-brief serial non-repliers
+      per repairer; drop or re-brief serial non-repliers
 
-## Week 4 — Steady state + money
+## Week 4: Steady state + money
 
 - [ ] Invoice repairers monthly: $30 × booked jobs (from each job's
       Sent So Far → booked statuses). Chase at 14 days.

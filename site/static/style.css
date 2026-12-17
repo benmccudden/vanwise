@@ -558,7 +558,7 @@ body.admin-page .flash.toast-out, body.login .flash.toast-out, body.owner-page .
 .pill.closed { background: #f0ede7; color: var(--muted); }
 .pill.unpaid { background: var(--warn-soft); color: var(--warn); }
 
-/* Job workspace (admin job page) — phone-first single column */
+/* Job workspace (admin job page), phone-first single column */
 .job-page-wrap { max-width: var(--page-w); }
 .job-head2 { margin-bottom: 4px; }
 .job-title-row { display: flex; align-items: center; gap: 10px; }
@@ -1588,10 +1588,15 @@ a.owner-job-row { display: block; color: inherit; }
 .quote-box-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .quote-box-figs { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin: 10px 0 0; }
 .quote-fig { background: #f1f3f5; border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; min-width: 0; }
-.quote-fig span { font-size: .78em; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.quote-fig > span { font-size: .78em; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .quote-fig b { font-size: 1.35em; color: var(--accent); line-height: 1.25; }
 .quote-fig em { font-style: normal; font-size: .9em; color: var(--ink, #1d2a33); }
 .quote-box-note { margin: 8px 0 0; font-size: .9em; color: var(--muted); }
 .quote-box-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 12px; }
 .quote-box-actions .btn { width: 100%; margin: 0; }
 .quote-box .change-booking-fields { margin-top: 12px; }
+.quote-split { list-style: none; margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid #dde2e6; font-size: .8em; color: var(--muted); }
+.quote-split li { display: flex; justify-content: space-between; gap: 8px; line-height: 1.4; }
+.quote-split i { font-style: normal; color: var(--ink, #1d2a33); white-space: nowrap; }
+.quote-box-figs { align-items: start; }
+.quote-split span { text-transform: none; letter-spacing: 0; }

@@ -72,7 +72,7 @@
             <input type="hidden" name="action" value="texted">
             <input type="hidden" name="audience" value="owner">
             <input type="hidden" name="sent" value="{{ '0' if owner_texted else '1' }}">
-            <button class="btn quiet{{ ' done' if owner_texted }}" type="submit" aria-pressed="{{ 'true' if owner_texted else 'false' }}">{{ '✓ Texted — undo' if owner_texted else 'Mark Texted' }}</button>
+            <button class="btn quiet{{ ' done' if owner_texted }}" type="submit" aria-pressed="{{ 'true' if owner_texted else 'false' }}">{{ '✓ Texted, undo' if owner_texted else 'Mark Texted' }}</button>
           </form>
           {% endif %}
       </div>
@@ -103,7 +103,7 @@
       <div class="job-main">
 
         <details class="card">
-          <summary class="submission-summary"><span class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>Customer&rsquo;s Submission &mdash; Story, Photos &amp; Answers</span></summary>
+          <summary class="submission-summary"><span class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>Customer&rsquo;s Submission: Story, Photos &amp; Answers</span></summary>
           <h3 class="icon-h" style="margin:16px 0 6px;font-size:1em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>In Their Words</h3>
           <p style="white-space:pre-wrap;margin:0">{{ job.story or '(nothing written)' }}</p>
           <h3 class="icon-h" style="margin:16px 0 6px;font-size:1em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Photos and Video
@@ -257,7 +257,7 @@
             <input type="hidden" name="action" value="message">
             <div class="field">
               <label for="message_text">Message on this job</label>
-              <textarea id="message_text" name="message_text" rows="2" placeholder="e.g. Owner booked in for Friday — van is fine to tow."></textarea>
+              <textarea id="message_text" name="message_text" rows="2" placeholder="e.g. Owner booked in for Friday. Van is fine to tow."></textarea>
               <p class="help">The owner and the assigned repairer can see and reply to this message.</p>
             </div>
             <button class="btn quiet" type="submit">Send Message</button>
@@ -267,7 +267,7 @@
             <input type="hidden" name="action" value="note">
             <div class="field">
               <label for="note_text">Add an internal note</label>
-              <textarea id="note_text" name="note_text" rows="2" placeholder="e.g. Rang owner — they will book the mobile tech."></textarea>
+              <textarea id="note_text" name="note_text" rows="2" placeholder="e.g. Rang owner. They will book the mobile tech."></textarea>
               <p class="help">Only you (concierge) can see notes.</p>
             </div>
             <button class="btn quiet" type="submit">Add note</button>
@@ -316,7 +316,7 @@ window.briefSms = function (sel) {
     var can = !!id;
     aud.value = can ? "repairer:" + id : "";
     sent.value = texted ? "0" : "1";
-    btn.textContent = texted ? "✓ Texted — undo" : "Mark Texted";
+    btn.textContent = texted ? "✓ Texted, undo" : "Mark Texted";
     btn.setAttribute("aria-pressed", texted ? "true" : "false");
     btn.classList.toggle("off", !can);
     btn.classList.toggle("done", can && texted);
