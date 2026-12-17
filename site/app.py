@@ -1513,6 +1513,7 @@ def brief_page(token):
 
 @app.get("/brief/<token>/job")
 @app.get("/job/<token>/brief")
+@app.get("/job/<token>")
 def repairer_job(token):
     """The repairer's job page: same layout as the Concierge job page.
     Progress, the quote and reply actions, the visit and messages. The
