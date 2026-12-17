@@ -75,7 +75,7 @@ status, page = get("/admin")
 check("jobs page tiles present", "dash-tile" in page and "dash-search" in page)
 status, page = get("/dashboard")
 check("dashboard page has attention summary, no tiles",
-      status == 200 and "Needs your attention" in page
+      status == 200 and "To do" in page
       and "Time per job" in page and "dash-tile" not in page)
 status, page = get("/")
 check("bottom nav shows on public page when logged in",

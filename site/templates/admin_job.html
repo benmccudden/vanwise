@@ -33,9 +33,27 @@
     </div>
 
     {% set closed = job.status == 'closed' %}
+    {% set booked_ref = referrals|selectattr('status', 'in', ['booked', 'done'])|first %}
+    {% set job_done = booked_ref and booked_ref.status == 'done' %}
+    {% set accepted_ref = referrals|selectattr('status', 'equalto', 'accepted')|first %}
+    {% set waiting_refs = referrals|selectattr('status', 'equalto', 'sent')|list %}
+    {% set quoted_ref = referrals|selectattr('status', 'in', ['quoted', 'countered'])|first %}
+    {% set rep_name = booked_ref and (booked_ref.repairer_business or booked_ref.repairer_name) %}
     {% if closed %}
       {% set step_title = 'Safety, no charge — job closed' %}
       {% set step_text = 'Safety questions are free, so no assessment was built for this one.' %}
+    {% elif job_done %}
+      {% set step_title = 'Job complete' %}
+      {% set step_text = 'Repaired by ' ~ rep_name ~ ' and confirmed. Nothing more to do.' %}
+    {% elif booked_ref and booked_ref.review_at %}
+      {% set step_title = 'Review the finished job' %}
+      {% set step_text = rep_name ~ ' has asked you to check the work. See the repairer section below, then complete the job.' %}
+    {% elif booked_ref and booked_ref.repairer_done_at %}
+      {% set step_title = 'Waiting for the owner to confirm' %}
+      {% set step_text = rep_name ~ ' has marked the repair done. The owner needs to confirm it on their page.' %}
+    {% elif booked_ref %}
+      {% set step_title = 'Booked with ' ~ rep_name %}
+      {% set step_text = 'Repair booked. Check the appointment below, and chase if nothing happens after the date.' %}
     {% elif job.amount_cents and not job.paid %}
       {% set step_title = 'Waiting for payment' %}
       {% set step_text = 'Not paid yet. Text the owner their payment link, or mark it paid below if they paid another way.' %}
@@ -45,8 +63,20 @@
     {% elif job.status != 'sent' %}
       {% set step_title = 'Send the assessment to the owner' %}
       {% set step_text = 'Assessment published. Copy the message below — nothing sends automatically.' %}
+    {% elif quoted_ref %}
+      {% set step_title = 'Owner deciding on a quote' %}
+      {% set step_text = (quoted_ref.repairer_business or quoted_ref.repairer_name) ~ ' has quoted. Once the owner accepts, mark it booked below.' %}
+    {% elif accepted_ref %}
+      {% set step_title = 'Waiting for a quote' %}
+      {% set step_text = (accepted_ref.repairer_business or accepted_ref.repairer_name) ~ ' can take the job and will send a quote.' %}
+    {% elif waiting_refs %}
+      {% set step_title = 'Waiting for a repairer to reply' %}
+      {% set step_text = 'Brief sent to ' ~ waiting_refs|length ~ ' repairer' ~ ('' if waiting_refs|length == 1 else 's') ~ '. Chase them if there is no reply in 3 days.' %}
+    {% elif referrals %}
+      {% set step_title = 'Send the brief to another repairer' %}
+      {% set step_text = 'Every repairer sent the brief so far has passed. Pick someone else below.' %}
     {% else %}
-      {% set step_title = 'Done — delivered to the owner' %}
+      {% set step_title = 'Send the brief to a repairer' %}
       {% set step_text = 'Sent ' + pretty(job.sent_at) + '. The assessment stays live on the owner page.' %}
     {% endif %}
 
@@ -58,7 +88,7 @@
 
     <section class="card job-next job-actions" aria-label="Actions">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 11-12h-7l1-8z"/></svg>Actions</h2>
-      {% if not closed %}
+      {% if not closed and not booked_ref %}
       <a class="btn wide job-primary" href="{{ url_for('admin_report', job_id=job.id) }}" target="_blank" title="Open the Assessment Builder">{{ 'Assessment Published ✓' if job.report_ready else 'Publish Assessment' }}</a>
       {% endif %}
       <div class="job-actions-grid">
@@ -66,7 +96,7 @@
           <a class="btn quiet" href="{{ url_for('status_report', token=job.token) }}" target="_blank">View Assessment</a>
           <a class="btn quiet" href="{{ url_for('admin_brief', job_id=job.id) }}" target="_blank">Repair Brief</a>
           {% endif %}
-          {% if owner_sms_href %}
+          {% if owner_sms_href and job.status != 'sent' and not booked_ref %}
           <a class="btn quiet" href="{{ owner_sms_href }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Text Owner</a>
           <form method="post">
             <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -97,7 +127,7 @@
     </section>
     {% endif %}
 
-    {% if job.report_ready or referrals %}
+    {% if (job.report_ready or referrals) and not closed %}
       {% include "_repair_brief_card.html" %}
       {% endif %}
       <div class="job-grid">
@@ -149,7 +179,7 @@
       </div>
 
       <div class="job-side">
-                {% if not (job.report_ready or referrals) %}
+                {% if not (job.report_ready or referrals) and not closed %}
           {% include "_repair_brief_card.html" %}
           {% endif %}
           <div class="card">
@@ -205,6 +235,7 @@
           {% else %}
             <p class="muted" style="margin:0">No appointments scheduled yet.</p>
           {% endif %}
+          {% if not job_done %}
           <details class="opt-note" style="margin-top:14px">
             <summary>Schedule Appointment</summary>
           <form method="post" class="appt-form">
@@ -240,6 +271,7 @@
             <button class="btn quiet" type="submit">Schedule Appointment</button>
           </form>
           </details>
+          {% endif %}
           </div>
           <div class="card">
           <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Activity</h2>
@@ -273,7 +305,7 @@
             <button class="btn quiet" type="submit">Add note</button>
           </form>
         </div>
-        {% if job.status != 'closed' %}
+        {% if job.status != 'closed' and not job_done %}
         <form method="post" class="job-close-form" onsubmit="return confirm('Close this job?');">
           <input type="hidden" name="csrf" value="{{ csrf }}">
           <input type="hidden" name="action" value="delete">

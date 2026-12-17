@@ -1,5 +1,7 @@
+{% set booked_ref = referrals|selectattr('status', 'in', ['booked', 'done'])|first %}
 <div class="card">
-          <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.7c2.3.2 4 1.6 4.6 4.3"/></svg>Pick a Repairer</h2>
+          <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.7c2.3.2 4 1.6 4.6 4.3"/></svg>{{ 'Repairer' if booked_ref else 'Pick a Repairer' }}</h2>
+          {% if not booked_ref %}
           <p class="muted brief-intro">Send them the repair brief so they can quote for the work.</p>
           {% if not job.report_ready %}
           <p class="muted" style="margin:0 0 8px">Publish the assessment first &mdash; then the brief can be sent.</p>
@@ -50,9 +52,10 @@
                 </div>
               </li>
             </ol>
+          {% endif %}
           {% if referrals %}
-          <h3 class="brief-sent-title icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Sent So Far</h3>
-          {% for ref in referrals %}
+          {% if not booked_ref %}<h3 class="brief-sent-title icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Sent So Far</h3>{% endif %}
+          {% for ref in referrals if not booked_ref or ref.id == booked_ref.id %}
           <div class="ref-item" data-referral-id="{{ ref.id }}">
             <div class="ref-top">
               <b>{{ ref.repairer_business or ref.repairer_name }}</b>
@@ -85,5 +88,8 @@
             {% endif %}
           </div>
           {% endfor %}
+          {% if booked_ref and referrals|length > 1 %}
+          <p class="muted ref-meta" style="margin-top:10px">{{ referrals|length - 1 }} other repairer{{ '' if referrals|length == 2 else 's' }} also got the brief.</p>
+          {% endif %}
           {% endif %}
         </div>

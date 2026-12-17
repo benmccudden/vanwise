@@ -62,12 +62,11 @@
         {% for r in briefs %}
         <li class="todo-item">
           <span class="todo-tag">Repairer</span>
-          <span class="todo-body"><b>Chase {{ r.repairer_business or r.repairer_name }} for a reply</b>
-            <span class="fu-line"><span class="fu-k">Last done</span><span>Brief sent {{ r.sent_ago }} for <a href="{{ url_for('admin_job', job_id=r.job_id) }}">{{ r.van or r.job_id }}</a>{% if r.last_text_ago %}, reminder texted {{ r.last_text_ago }}{% endif %}. No reply yet.</span></span>
-            <span class="fu-line fu-next"><span class="fu-k">Next</span><span>Call or text to ask if they can take the job. If they can&rsquo;t, send the brief to another repairer.</span></span></span>
+          <span class="todo-body"><b>Ask {{ r.repairer_business or r.repairer_name }} if they can take the job</b>
+            <span>Brief for <a href="{{ url_for('admin_job', job_id=r.job_id) }}">{{ r.van or r.job_id }}</a> sent {{ r.sent_ago }}{% if r.last_text_ago %}, reminded {{ r.last_text_ago }}{% endif %}. No reply yet.</span></span>
           <span class="todo-actions">
+            {% if r.reminder_sms_href %}<a class="btn small" href="{{ r.reminder_sms_href }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Text</a>{% endif %}
             {% if r.repairer_phone %}<a class="btn quiet small" href="tel:{{ r.repairer_phone }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Call</a>{% endif %}
-            {% if r.reminder_sms_href %}<a class="btn quiet small" href="{{ r.reminder_sms_href }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Text</a>{% endif %}
             <form method="post" action="{{ url_for('followup_mark') }}">
               <input type="hidden" name="csrf" value="{{ csrf }}">
               <input type="hidden" name="job_id" value="{{ r.job_id }}">
@@ -80,12 +79,11 @@
         {% for job in owners %}
         <li class="todo-item">
           <span class="todo-tag owner">Owner</span>
-          <span class="todo-body"><b>Check in with {{ job.name or 'the owner' }}</b>
-            <span class="fu-line"><span class="fu-k">Last done</span><span>Pulse Check sent {{ job.sent_ago }} for <a href="{{ url_for('admin_job', job_id=job.id) }}">{{ job.van or job.id }}</a>{% if job.last_text_ago %}, checked in {{ job.last_text_ago }}{% endif %}.</span></span>
-            <span class="fu-line fu-next"><span class="fu-k">Next</span><span>Ask if the van is sorted, or if they&rsquo;d like a repairer found.</span></span></span>
+          <span class="todo-body"><b>Ask {{ (job.name or 'the owner').split()[0] }} how the repair went</b>
+            <span>Pulse Check for <a href="{{ url_for('admin_job', job_id=job.id) }}">{{ job.van or job.id }}</a> sent {{ job.sent_ago }}{% if job.last_text_ago %}, checked in {{ job.last_text_ago }}{% endif %}.</span></span>
           <span class="todo-actions">
+            {% if job.sms_href %}<a class="btn small" href="{{ job.sms_href }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Text</a>{% endif %}
             {% if job.phone %}<a class="btn quiet small" href="tel:{{ job.phone }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Call</a>{% endif %}
-            {% if job.sms_href %}<a class="btn quiet small" href="{{ job.sms_href }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Text</a>{% endif %}
             <form method="post" action="{{ url_for('followup_mark') }}">
               <input type="hidden" name="csrf" value="{{ csrf }}">
               <input type="hidden" name="job_id" value="{{ job.id }}">

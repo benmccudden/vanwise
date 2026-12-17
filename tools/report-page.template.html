@@ -2490,6 +2490,10 @@ __ASSEMBLE__
         if (qf) qf.style.display = "none";
         var secActions = document.getElementById("brief-secondary-actions");
         if (secActions) secActions.style.display = "none";
+        var qn = document.getElementById("brief-quoted-note");
+        if (qn) qn.style.display = "none";
+        var bh = ba && ba.querySelector("h2");
+        if (bh) bh.textContent = "Job status";
       } else if (bookedNote) {
         bookedNote.style.display = "none";
       }

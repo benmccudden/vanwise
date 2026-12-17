@@ -3885,6 +3885,13 @@ def render_report_page(job, readonly=False, only=None, brief_token=""):
                 booked_note += f" Visit: {v['date_label']} ({v['slot_label']})."
             else:
                 booked_note += " Date to be arranged."
+            if chosen["status"] == "done":
+                booked_note = f"Job complete. Thanks, {biz}."
+        elif chosen and chosen["status"] == "declined":
+            booked_note = "You passed on this job. Nothing more to do."
+        elif chosen and any(x["status"] in ("booked", "done") for x in refs):
+            booked_note = ("The owner went with another repairer for this one. "
+                           "Thanks for taking a look.")
     page = page.replace("__BOOKED_NOTE__", booked_note)
     counter_html = ""
     completion_html = ""

@@ -208,6 +208,7 @@
       </form>
     </div>
 
+    {% if not booked_ref %}
     <div class="card">
       <h2 class="icon-h" style="font-size:1.05em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Add More Photos</h2>
       <p class="muted" style="font-size:.93em">
@@ -224,6 +225,7 @@
         <button class="btn quiet" type="submit">Add to this job</button>
       </form>
     </div>
+    {% endif %}
 
     <p class="muted" style="font-size:.9em">
       Something not right? Add a photo or video above and Concierge will see it with your job.
