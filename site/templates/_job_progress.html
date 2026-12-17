@@ -13,4 +13,9 @@
   {% endif %}
   <h2>{{ prog.title }}</h2>
   {% if prog.text %}<p class="step-text">{{ prog.text }}</p>{% endif %}
+  {% if prog.facts %}
+  <dl class="jp-facts">
+    {% for label, value in prog.facts %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+  </dl>
+  {% endif %}
 </section>

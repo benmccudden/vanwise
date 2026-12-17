@@ -1138,23 +1138,29 @@ def job_progress(job, refs, audience, ref=None):
         st = ref["status"]
         mine = booked and booked["id"] == ref["id"]
         if st == "declined" or (booked and not mine):
-            return {"stages": [], "title": "Nothing more to do",
+            return {"stages": [], "title": "Nothing more for you to do",
                     "text": ("You passed on this job." if st == "declined"
-                             else "The owner went with another repairer for this one.")}
+                             else "The owner went with another repairer this time. Thanks for quoting.")}
         steps = [("Brief received", True),
                  ("Quote sent", st in ("quoted", "countered", "booked", "done")),
                  ("Booked", st in ("booked", "done")),
                  ("Repaired", bool(ref.get("repairer_done_at")) or st == "done"),
                  ("Complete", st == "done")]
+        who = _first_name(job.get("name") or "") or "The owner"
+        vd = _visit_date(ref)
+        vlabel = (vd.strftime("%A ") + str(vd.day) + vd.strftime(" %B")) if vd else "the visit day"
         words = [None,
-                 ("Answer the owner's counter-offer", "They offered a different price. Accept it below, or message them.")
-                 if st == "countered" else ("Quote for this job", "Send a price and a time below, or pass."),
-                 ("Waiting for the owner", "They are deciding on your quote."),
-                 ("Booked in", "Mark the job done below once it is repaired."
-                  if _visit_due(ref) else
-                  "Visit on " + _visit_date(ref).strftime("%a ") + str(_visit_date(ref).day)
-                  + _visit_date(ref).strftime(" %b") + ". You can mark it done from that day."),
-                 ("Waiting for the owner to confirm", "They will check the repair and confirm.")]
+                 (f"{who} has offered you a different price",
+                  "Accept their offer below, or message them about it.")
+                 if st == "countered" else
+                 ("You've accepted this job. Send your quote" if st == "accepted" else "You've got a new job brief",
+                  f"Send {who} a price and a time below, or pass if it isn't for you."),
+                 (f"{who} is looking at your quote", "We'll let you know as soon as they accept it."),
+                 (f"You're booked in with {who}",
+                  "Once the repair is finished, mark the job done below." if _visit_due(ref)
+                  else f"Your visit is on {vlabel}. You can mark the job done from that day."),
+                 (f"Waiting for {who} to confirm",
+                  "You've marked it done. They'll check the repair and confirm.")]
         if st == "countered":
             steps[1] = ("Quote sent", False)
     else:
@@ -1172,6 +1178,7 @@ def job_progress(job, refs, audience, ref=None):
                  ("Repaired", repaired),
                  ("Complete", done)]
         name = biz(booked) if booked else ""
+        owner_first = _first_name(job.get("name") or "") or "The owner"
         if owner:
             words = [("Pay to get started", "Your photos are saved. Ben starts once payment is through."),
                      ("Ben is looking at it", "Your answer usually comes the same day."),
@@ -1179,25 +1186,31 @@ def job_progress(job, refs, audience, ref=None):
                      ("Read your answer", "When you are ready, Ben can send the job to a repairer for a quote."),
                      ("Waiting for quotes", "Repairers are looking at the job now."),
                      ("Accept or counter a quote", "Review the quote below."),
-                     ("Booked with " + name, name + " will mark it done once repaired."),
-                     ("Confirm the repair", name + " has marked it done. Check it and confirm below.")]
+                     ("You're booked in with " + name, name + " will mark the job done once it's repaired."),
+                     ("Is your van fixed?", name + " has marked the job done. Check the repair and confirm below.")]
+            words[0] = ("Pay to get started", "Your photos are saved. Ben starts on your Pulse Check once payment is through.")
+            words[1] = ("Ben is looking at your van", "You'll usually have your answer the same day.")
+            words[2] = ("Your answer is nearly ready", "Ben is just finishing it.")
+            words[3] = ("Your Pulse Check is ready", "Have a read. When you're ready, Ben can send the job to a repairer for a quote.")
+            words[4] = ("Ben has sent your job to repairers", "You'll see their quotes here as soon as they come in.")
+            words[5] = ("You've got a quote", "Have a look below, then accept it or make an offer.")
         else:
             words = [("Waiting for payment", "Text the owner their payment link, or mark it paid if they paid another way."),
-                     ("Build the Pulse Check", "Photos and story are in. The draft saves as you build."),
-                     ("Send the Pulse Check to the owner", "Published. Copy the message below; nothing sends automatically."),
-                     ("Send the brief to a repairer", "Pick a repairer below and text them the brief."),
-                     ("Waiting for a quote", "Chase repairers who have not replied in 3 days."),
-                     ("Owner deciding on a quote", "Waiting for the owner to accept it on their page."),
-                     ("Booked with " + name, "Check the appointment below, and chase if nothing happens after the date."),
-                     ("Waiting for the owner to confirm", name + " has marked the repair done.")]
+                     (f"Build {owner_first}'s Pulse Check", "Their photos and story are in. The draft saves as you build."),
+                     (f"Send {owner_first} their Pulse Check", "It's published. Copy the message below; nothing sends automatically."),
+                     (f"Find a repairer for {owner_first}", "Pick a repairer below and text them the brief."),
+                     ("You're waiting on a quote", "Chase any repairer who hasn't replied in 3 days."),
+                     (f"{owner_first} is choosing a quote", "Nothing for you to do until they accept one on their page."),
+                     (f"{owner_first} is booked in with " + name, "Check the visit below, and chase if nothing happens after the date."),
+                     (f"Waiting on {owner_first} to confirm", name + " has marked the repair done.")]
             if refs and all(r["status"] == "declined" for r in refs):
                 words[4] = ("Send the brief to another repairer",
                             "Every repairer sent the brief so far has passed. Pick someone else below.")
             elif any(r["status"] == "accepted" for r in refs):
                 acc = next(r for r in refs if r["status"] == "accepted")
-                words[4] = ("Waiting for a quote", biz(acc) + " can take the job and will send a quote.")
+                words[4] = ("You're waiting on a quote", biz(acc) + " can take the job and will send a quote.")
             if booked and booked.get("review_at"):
-                words[7] = ("Review the finished job", name + " asked you to check the work. Read their note below, then close out the job.")
+                words[7] = ("Check the finished job", name + " has asked you to review the work. Read their note below, then close out the job.")
     now = next((i for i, (_, ok) in enumerate(steps) if not ok), len(steps))
     stages = [{"label": lab, "state": "done" if i < now else ("now" if i == now else "")}
               for i, (lab, _) in enumerate(steps)]
@@ -1205,13 +1218,97 @@ def job_progress(job, refs, audience, ref=None):
         title = "Job complete"
         text = {"owner": "Thanks for using VanPulse. We hope the van is running well.",
                 "repairer": "Thanks for doing this job. It's all wrapped up."}.get(
-                    audience, "Repaired and confirmed. Nothing more to do.")
+                    audience, "Repaired, confirmed and paid. Nothing more for you to do.")
     else:
         title, text = words[now] or ("", "")
     if job.get("status") == "closed" and audience != "repairer":
-        return {"stages": [], "title": "Job closed",
-                "text": "Safety questions are free, so no Pulse Check was built for this one."}
-    return {"stages": stages, "title": title, "text": text}
+        return {"stages": [], "title": "This job is closed",
+                "text": ("There's nothing more you need to do. Message Ben any time if something changes."
+                         if audience == "owner" else "There's nothing more to do on this job."),
+                "facts": _progress_facts(job, refs, audience, None, biz)}
+    focus0 = ref if (audience == "repairer" and ref is not None) else booked
+    if focus0 and focus0.get("appointment_id") and focus0["status"] == "booked":
+        ap = con.execute("SELECT status FROM appointments WHERE id = ?",
+                         (focus0["appointment_id"],)).fetchone()
+        if ap and ap["status"] == "cancelled":
+            other = (_first_name(job.get("name") or "") or "the owner") if audience == "repairer" else biz(focus0)
+            title = "Your booking was cancelled" if audience != "admin" else "This booking was cancelled"
+            text = f"The visit with {other} was cancelled, so there's nothing more to do."
+    focus = ref if (audience == "repairer" and ref is not None) else booked
+    return {"stages": stages, "title": title, "text": text,
+            "facts": _progress_facts(job, refs, audience, focus, biz)}
+
+
+def _short_day(iso):
+    try:
+        d = datetime.date.fromisoformat((iso or "")[:10])
+    except ValueError:
+        return ""
+    return d.strftime("%a ") + str(d.day) + d.strftime(" %b")
+
+
+def _progress_facts(job, refs, audience, ref, biz):
+    """Key details under the progress tracker: who, price, visit, payments."""
+    facts = []
+    if audience == "repairer":
+        facts.append(("Owner", (_first_name(job.get("name") or "") or "Owner")
+                      + (" · " + job["suburb"] if job.get("suburb") else "")))
+    elif ref:
+        facts.append(("Your repairer" if audience == "owner" else "Repairer", biz(ref)))
+    elif refs and audience != "owner":
+        live = [r for r in refs if r["status"] != "declined"]
+        facts.append(("Briefs", f"{len(refs)} sent" + (f", {len(refs) - len(live)} passed" if len(live) < len(refs) else "")))
+    if not ref and audience != "repairer":
+        quotes = [r for r in refs if r["status"] in ("quoted", "countered")]
+        if quotes:
+            amts = [_quote_amount(r) for r in quotes if _quote_amount(r)]
+            facts.append(("Your quotes" if audience == "owner" else "Quotes", f"{len(quotes)} in" + (", from " + _money_cents(min(amts)) if amts else "")))
+        for r in refs:
+            if r["status"] == "countered" and r.get("counter_amount_cents"):
+                facts.append(("Your offer" if audience == "owner" else "Counter-offer",
+                              ("" if audience == "owner" else "Owner offered ") + _money_cents(r["counter_amount_cents"])
+                              + " to " + biz(r)))
+    if ref:
+        cents = _quote_amount(ref)
+        if ref["status"] == "countered" and ref.get("counter_amount_cents"):
+            facts.append(("Their offer" if audience == "repairer" else "Price", ("" if audience == "repairer" else "Owner offered ") + _money_cents(ref["counter_amount_cents"])
+                          + (" vs " + _money_cents(ref["quote_amount_cents"]) if ref.get("quote_amount_cents") else "")))
+        elif cents:
+            mine = audience == "repairer"
+            facts.append((("Your price" if audience != "admin" else "Price") if ref["status"] in ("booked", "done")
+                          else ("Your quote" if mine else "Quote"), _money_cents(cents)))
+        appt = None
+        if ref.get("appointment_id"):
+            appt = con.execute("SELECT * FROM appointments WHERE id = ?", (ref["appointment_id"],)).fetchone()
+        if appt:
+            when = _short_day(appt["appt_date"])
+            if appt["start_time"]:
+                when += ", " + _fmt_time(appt["start_time"]) + (
+                    "\u2013" + _fmt_time(appt["end_time"]) if appt["end_time"] else "")
+            facts.append(("Your visit" if audience != "admin" else "Visit", when + (" (cancelled)" if appt["status"] == "cancelled" else "")))
+        elif ref.get("quote_date") and ref["status"] in ("quoted", "countered"):
+            facts.append(("Proposed visit", _short_day(ref["quote_date"])
+                          + (", " + _fmt_time(ref["quote_time"]) if ref.get("quote_time") else "")))
+        if ref.get("repairer_done_at") and ref["status"] != "done":
+            facts.append(({"repairer": "You marked it done", "owner": "Repairer marked it done"}.get(audience, "Marked done"), _short_day(ref["repairer_done_at"])))
+        if ref.get("review_at") and ref["status"] != "done":
+            facts.append(({"repairer": "You asked Ben to review", "owner": "Sent to Ben to review"}.get(audience, "Review asked"),
+                          _short_day(ref["review_at"])))
+        if ref.get("paid_at"):
+            facts.append(("You paid" if audience == "owner" else ("Paid to you" if audience == "repairer" else "Owner paid"),
+                          _short_day(ref["paid_at"])))
+        if audience != "owner":
+            if ref.get("fee_waived_at"):
+                facts.append(("Your VanPulse fee" if audience == "repairer" else "VanPulse fee", "Waived"))
+            elif ref.get("fee_paid_at"):
+                facts.append(("Your VanPulse fee" if audience == "repairer" else "VanPulse fee", "Paid " + _short_day(ref["fee_paid_at"])))
+            elif ref.get("fee_billed_at"):
+                billed = datetime.date.fromisoformat(ref["fee_billed_at"][:10])
+                late = (datetime.date.today() - billed).days > FEE_OVERDUE_DAYS
+                facts.append(("Your VanPulse fee" if audience == "repairer" else "VanPulse fee", ("Overdue, billed " if late else "Billed ") + _short_day(ref["fee_billed_at"])))
+    if audience == "admin":
+        facts.append(("Pulse Check", "Paid $39" if job.get("paid") else "Not paid"))
+    return facts
 
 
 @app.get("/s/<token>")

@@ -1546,3 +1546,9 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
 .acct-pick-name em { font-style: normal; font-size: .75em; font-weight: 800; color: #007f91; margin-left: 4px; }
 .acct-pick-sub { font-size: .78em; color: var(--muted); }
 .acct-switch-card .acct-switch { border-top: 0; margin-top: 0; padding: 4px 0 0; }
+
+/* Key details under the job progress tracker */
+.jp-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 14px 0 0; }
+.jp-facts div { background: #fff; border: 1px solid var(--line-soft); border-radius: 10px; padding: 8px 10px; }
+.jp-facts dt { font-size: .72em; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.jp-facts dd { margin: 2px 0 0; font-weight: 700; color: var(--ink); }
