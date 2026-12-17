@@ -1172,7 +1172,7 @@ def job_progress(job, refs, audience, ref=None):
                  (f"{who} is looking at your quote", "We'll let you know as soon as they accept it."),
                  (f"You're booked in with {who}",
                   "Once the repair is finished, mark the job done below." if _visit_due(ref)
-                  else f"Your visit is on {vlabel}. You can mark the job done from that day."),
+                  else "You can mark the job done from the visit day."),
                  (f"Waiting for {who} to confirm",
                   "You've marked it done. They'll check the repair and confirm.")]
         if st == "countered":
@@ -1262,66 +1262,79 @@ def _short_day(iso):
 
 
 def _progress_facts(job, refs, audience, ref, biz):
-    """Key details under the progress tracker: who, price, visit, payments."""
-    facts = []
-    if audience == "repairer":
-        pass  # the owner and place are in the job header card
-    elif ref:
-        facts.append(("Your repairer" if audience == "owner" else "Repairer", biz(ref)))
-    elif refs and audience != "owner":
-        live = [r for r in refs if r["status"] != "declined"]
-        facts.append(("Briefs", f"{len(refs)} sent" + (f", {len(refs) - len(live)} passed" if len(live) < len(refs) else "")))
-    if not ref and audience != "repairer":
+    """The job's details as plain sentences, spoken to the account viewing it."""
+    out = []
+    you_owner, you_rep, admin = audience == "owner", audience == "repairer", audience == "admin"
+    owner = _first_name(job.get("name") or "") or "the owner"
+    if not ref and not you_rep:
+        if refs and admin:
+            passed = sum(1 for r in refs if r["status"] == "declined")
+            out.append(f"You've sent {len(refs)} brief{'s' if len(refs) != 1 else ''}"
+                       + (f" and {passed} passed" if passed else "") + ".")
         quotes = [r for r in refs if r["status"] in ("quoted", "countered")]
+        amts = [_quote_amount(r) for r in quotes if _quote_amount(r)]
         if quotes:
-            amts = [_quote_amount(r) for r in quotes if _quote_amount(r)]
-            facts.append(("Your quotes" if audience == "owner" else "Quotes", f"{len(quotes)} in" + (", from " + _money_cents(min(amts)) if amts else "")))
+            n = f"{len(quotes)} quote{'s' if len(quotes) != 1 else ''}"
+            low = (", from " + _money_cents(min(amts))) if amts else ""
+            out.append((f"You have {n}{low}." if you_owner else f"{owner} has {n}{low}."))
         for r in refs:
             if r["status"] == "countered" and r.get("counter_amount_cents"):
-                facts.append(("Your offer" if audience == "owner" else "Counter-offer",
-                              ("" if audience == "owner" else "Owner offered ") + _money_cents(r["counter_amount_cents"])
-                              + " to " + biz(r)))
+                amt = _money_cents(r["counter_amount_cents"])
+                out.append(f"You offered {biz(r)} {amt}." if you_owner
+                           else f"{owner} offered {biz(r)} {amt}.")
     if ref:
         cents = _quote_amount(ref)
-        if ref["status"] == "countered" and ref.get("counter_amount_cents"):
-            facts.append(("Their offer" if audience == "repairer" else "Price", ("" if audience == "repairer" else "Owner offered ") + _money_cents(ref["counter_amount_cents"])
-                          + (" vs " + _money_cents(ref["quote_amount_cents"]) if ref.get("quote_amount_cents") else "")))
-        elif cents:
-            mine = audience == "repairer"
-            facts.append((("Your price" if audience != "admin" else "Price") if ref["status"] in ("booked", "done")
-                          else ("Your quote" if mine else "Quote"), _money_cents(cents)))
+        st = ref["status"]
         appt = None
         if ref.get("appointment_id"):
             appt = con.execute("SELECT * FROM appointments WHERE id = ?", (ref["appointment_id"],)).fetchone()
+        when = ""
         if appt:
             when = _short_day(appt["appt_date"])
             if appt["start_time"]:
                 when += ", " + _fmt_time(appt["start_time"]) + (
                     "\u2013" + _fmt_time(appt["end_time"]) if appt["end_time"] else "")
-            facts.append(("Your visit" if audience != "admin" else "Visit", when + (" (cancelled)" if appt["status"] == "cancelled" else "")))
-        elif ref.get("quote_date") and ref["status"] in ("quoted", "countered"):
-            facts.append(("Proposed visit", _short_day(ref["quote_date"])
-                          + (", " + _fmt_time(ref["quote_time"]) if ref.get("quote_time") else "")))
-        if ref.get("repairer_done_at") and ref["status"] != "done":
-            facts.append(({"repairer": "You marked it done", "owner": "Repairer marked it done"}.get(audience, "Marked done"), _short_day(ref["repairer_done_at"])))
-        if ref.get("review_at") and ref["status"] != "done":
-            facts.append(({"repairer": "You asked Ben to review", "owner": "Sent to Ben to review"}.get(audience, "Review asked"),
-                          _short_day(ref["review_at"])))
+        elif ref.get("quote_date") and st in ("quoted", "countered"):
+            when = _short_day(ref["quote_date"]) + (", " + _fmt_time(ref["quote_time"]) if ref.get("quote_time") else "")
+        rep = biz(ref)
+        if st == "countered" and ref.get("counter_amount_cents"):
+            offer, mine = _money_cents(ref["counter_amount_cents"]), _money_cents(ref.get("quote_amount_cents") or 0)
+            out.append(f"They offered {offer} against your {mine}" + (f", for {when}." if when else ".") if you_rep
+                       else f"{owner} offered {offer} against {rep}'s {mine}.")
+        elif st in ("quoted",) and cents:
+            out.append(f"You quoted {_money_cents(cents)}" + (f" for {when}." if when else ".") if you_rep
+                       else f"{rep} quoted {_money_cents(cents)}" + (f" for {when}." if when else "."))
+        elif st in ("booked", "done") and appt:
+            cancelled = appt["status"] == "cancelled"
+            price = f" for {_money_cents(cents)}" if cents else ""
+            past = appt["appt_date"] < datetime.date.today().isoformat()
+            if cancelled:
+                out.append(f"It was booked for {when}" + (f", at {_money_cents(cents)}." if cents else "."))
+            elif you_rep:
+                out.append(f"Your visit {'was' if past else 'is'} {when}{price}.")
+            elif you_owner:
+                out.append(f"{rep} {'came' if past else 'is coming'} {when}{price}.")
+            else:
+                out.append(f"{rep} {'visited' if past else 'visits'} {when}{price}.")
+        if ref.get("review_at") and st != "done" and not admin:
+            out.append(("You asked Ben to review it " if you_rep else
+                        ("It went to Ben to review " if you_owner else "They asked you to review it "))
+                       + _short_day(ref["review_at"]) + ".")
         if ref.get("paid_at"):
-            facts.append(("You paid" if audience == "owner" else ("Paid to you" if audience == "repairer" else "Owner paid"),
-                          _short_day(ref["paid_at"])))
-        if audience != "owner":
+            out.append(("You paid " + rep if you_owner else (owner + " paid you" if you_rep else owner + " paid " + rep))
+                       + " on " + _short_day(ref["paid_at"]) + ".")
+        if not you_owner:
+            fee = "Your VanPulse fee" if you_rep else "The VanPulse fee"
             if ref.get("fee_waived_at"):
-                facts.append(("Your VanPulse fee" if audience == "repairer" else "VanPulse fee", "Waived"))
+                out.append(f"{fee} was waived.")
             elif ref.get("fee_paid_at"):
-                facts.append(("Your VanPulse fee" if audience == "repairer" else "VanPulse fee", "Paid " + _short_day(ref["fee_paid_at"])))
+                out.append(f"{fee} was paid on {_short_day(ref['fee_paid_at'])}.")
             elif ref.get("fee_billed_at"):
                 billed = datetime.date.fromisoformat(ref["fee_billed_at"][:10])
                 late = (datetime.date.today() - billed).days > FEE_OVERDUE_DAYS
-                facts.append(("Your VanPulse fee" if audience == "repairer" else "VanPulse fee", ("Overdue, billed " if late else "Billed ") + _short_day(ref["fee_billed_at"])))
-    if audience == "admin":
-        facts.append(("Pulse Check", "Paid $39" if job.get("paid") else "Not paid"))
-    return facts
+                out.append(f"{fee} was billed on {_short_day(ref['fee_billed_at'])}"
+                           + (" and is overdue." if late else "."))
+    return out
 
 
 @app.get("/s/<token>")
