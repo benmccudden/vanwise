@@ -4245,7 +4245,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
             completion_html = '<p class="brief-thanks" style="margin:0">Job completed ✓</p>'
             if chosen_c["paid_at"]:
                 completion_html += ('<p class="muted" style="margin:6px 0 0">Paid by owner '
-                                    + escape(_money_cents(_quote_amount(chosen_c))) + '.</p>')
+                                    + str(escape(_money_cents(_quote_amount(chosen_c)))) + '.</p>')
     page = page.replace("__COUNTER_HTML__", counter_html)
     page = page.replace("__COMPLETION_HTML__", completion_html)
     quoted_note = ""
