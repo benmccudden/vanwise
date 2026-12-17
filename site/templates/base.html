@@ -5,11 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ brand }}{% endblock %}</title>
 <meta name="description" content="{% block description %}Remote caravan diagnosis from photos and a short video. One page, a clear next step, $39.{% endblock %}">
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261217">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261217b">
 {% if clerk_publishable_key %}
 <script async crossorigin="anonymous" data-clerk-publishable-key="{{ clerk_publishable_key }}" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js" type="text/javascript"></script>
 {% endif %}
-<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='logo-mark.svg') }}">
+<link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='favicon-48.png') }}">
+<link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+<meta name="theme-color" content="#123047">
 {% block head %}{% endblock %}
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
@@ -37,8 +40,8 @@
 <header class="site-head">
   <div class="wrap-wide bar">
     <a class="brand" href="{% if local_account and local_account.type == 'Concierge' %}{{ url_for('dashboard') }}{% elif local_account and local_account.type == 'Repairer' %}{{ url_for('repairer_dashboard') }}{% elif local_account and local_account.type == 'Owner' %}{{ url_for('owner_dashboard') }}{% else %}{{ url_for('index') }}{% endif %}">
-      <img class="brand-mark" src="{{ url_for('static', filename='logo-mark.svg') }}" alt="" width="62" height="34">
-      <span class="name">{% if brand == "VanWise" %}<span class="name-van">Van</span><span class="name-wise">Wise</span>{% else %}{{ brand }}{% endif %}</span>
+      <img class="brand-mark" src="{{ url_for('static', filename='vanpulse-mark.png') }}" alt="" width="64" height="42">
+      <span class="name">{% if brand == "VanPulse" %}<span class="name-van">Van</span><span class="name-pulse">Pulse</span>{% else %}{{ brand }}{% endif %}</span>
     </a>
     {# Account icon + dropdown. Identities: local admin/repairer sessions
        (server-rendered) and Clerk (populated by JS via @clerk/clerk-js and
@@ -65,7 +68,7 @@
             <a href="{{ url_for('repairer_profile') }}">Profile</a>
             <a href="{{ url_for('repairer_logout') }}">Sign Out</a>
             {% else %}
-            <a href="{{ url_for('owner_dashboard') }}">My Assessments</a>
+            <a href="{{ url_for('owner_dashboard') }}">My Pulse Checks</a>
             <a href="{{ url_for('account_logout') }}">Sign Out</a>
             {% endif %}
           </span>
@@ -113,11 +116,11 @@
   <div class="wrap">
     <div class="foot-row">
       <div class="brand">
-        <img class="brand-mark" src="{{ url_for('static', filename='logo-mark.svg') }}" alt="" width="54" height="30">
-        <span class="name">{% if brand == "VanWise" %}<span class="name-van">Van</span><span class="name-wise">Wise</span>{% else %}{{ brand }}{% endif %}</span>
+        <img class="brand-mark" src="{{ url_for('static', filename='vanpulse-mark.png') }}" alt="" width="46" height="30">
+        <span class="name">{% if brand == "VanPulse" %}<span class="name-van">Van</span><span class="name-pulse">Pulse</span>{% else %}{{ brand }}{% endif %}</span>
       </div>
       <p class="foot-links">
-        <a href="{{ url_for('start') }}">Start a Diagnosis</a>{% if email %} &middot;
+        <a href="{{ url_for('start') }}">Get a Pulse Check</a>{% if email %} &middot;
         <a href="mailto:{{ email }}">{{ email }}</a>{% endif %} &middot;
         <a href="{{ url_for('terms') }}">Terms</a> &middot;
         <a href="{{ url_for('privacy') }}">Privacy</a> &middot;

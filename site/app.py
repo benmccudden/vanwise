@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""VanWise: the public site, the job store, and the admin.
+"""VanPulse: the public site, the job store, and the admin.
 
 One Flask process. SQLite for jobs, files on disk, no JS build step, no Tally.
 
@@ -142,7 +142,7 @@ con = _RequestConnection()
 
 # ---------------------------------------------------------------- site identity
 
-BRAND = os.environ.get("BRAND_NAME", "VanWise").strip()
+BRAND = os.environ.get("BRAND_NAME", "VanPulse").strip()
 PHONE = os.environ.get("PHONE", "0490 828 476").strip()
 EMAIL = os.environ.get("EMAIL", "").strip()
 ABN = os.environ.get("ABN", "").strip()
@@ -528,7 +528,7 @@ def _smtp_configured():
 
 def _send_email(to, subject, body):
     msg = EmailMessage()
-    msg["From"] = (os.environ.get("SMTP_FROM") or EMAIL or "VanWise site").strip()
+    msg["From"] = (os.environ.get("SMTP_FROM") or EMAIL or "VanPulse site").strip()
     msg["To"] = to
     msg["Subject"] = subject
     msg.set_content(body)
@@ -990,7 +990,7 @@ def submit():
                 "Intake received · " + category + ((" · " + suburb) if suburb else ""),
                 channel="system")
     notify_ben(db.get(con, job_id), "new-job",
-               "New VanWise job " + job_id + " (not paid yet)",
+               "New VanPulse job " + job_id + " (not paid yet)",
                (name or "?") + " · " + (phone or "?") + "\n"
                + (category or "?") + ((" · " + suburb) if suburb else "") + "\n"
                + (story or "")[:300])
@@ -1674,8 +1674,8 @@ def admin_job(job_id):
     files = db.uploads(con, job_id)
     intake = json.loads(job["intake_json"] or "{}")
     message = (
-        f"Hi {(job['name'] or 'there').split()[0]}, it's Ben from VanWise.\n\n"
-        "Good news — your assessment is ready. You can read it here: "
+        f"Hi {(job['name'] or 'there').split()[0]}, it's Ben from VanPulse.\n\n"
+        "Good news — your VanPulse answer is ready. You can read it here: "
         f"{base_url()}/s/{job['token']}\n\n"
         "Inside you'll find, in plain words: what I think is wrong, whether it's "
         "safe to use, and the next step I'd suggest. I've also prepared a repair "
@@ -1688,7 +1688,7 @@ def admin_job(job_id):
     )
     brief_link = brief_url(job)
     brief_message = (
-        "Hi, Ben at VanWise here. A remote assessment for a "
+        "Hi, Ben at VanPulse here. A remote assessment for a "
         + (job["van"] or "caravan") + ((" in " + job["suburb"]) if job["suburb"] else "")
         + " (" + job["id"] + ").\n\n"
         "Repair brief: " + brief_link + "\n\n"
@@ -1700,20 +1700,20 @@ def admin_job(job_id):
     status_url = base_url() + url_for("status", token=job["token"])
     report_url = base_url() + url_for("status_report", token=job["token"])
     if job["status"] == "closed":
-        owner_text = ("Hi " + first + ", it's Ben from VanWise. I just wanted to check "
+        owner_text = ("Hi " + first + ", it's Ben from VanPulse. I just wanted to check "
                       "in after the safety warning on your job page. I hope you and the "
                       "van are safe and sound. If you'd like a hand finding someone to "
                       "look at it, just reply to this text. Take care, Ben")
     elif job["report_ready"]:
-        owner_text = ("Hi " + first + ", it's Ben from VanWise. Good news — your "
-                      "assessment is ready: " + report_url
+        owner_text = ("Hi " + first + ", it's Ben from VanPulse. Good news — your "
+                      "VanPulse answer is ready: " + report_url
                       + "\n\nIt explains in plain words what I found and what to do "
                       "next. If anything doesn't make sense, just reply to this text "
                       "and I'll happily go through it with you. Thanks for sending "
                       "the photos through. I'll also text you a short video explaining it. " +
                       "There's no rush to reply.\n\nBen")
     elif job["amount_cents"] and not job["paid"]:
-        owner_text = ("Hi " + first + ", it's Ben from VanWise. Thank you for sending "
+        owner_text = ("Hi " + first + ", it's Ben from VanPulse. Thank you for sending "
                       "your photos through — I've got them safe and sound.\n\n"
                       "The next step is the $39 payment, which you can do here: "
                       + status_url
@@ -1721,7 +1721,7 @@ def admin_job(job_id):
                       "If the link gives you any trouble, just reply to this text or "
                       "give me a ring.\n\nThanks, Ben")
     else:
-        owner_text = ("Hi " + first + ", it's Ben from VanWise. I've received your "
+        owner_text = ("Hi " + first + ", it's Ben from VanPulse. I've received your "
                       "photos for the " + (job["van"] or "van") + " — thank you. I'm "
                       "looking through them now and I'll have your assessment ready "
                       "for you soon. No need to do anything else just now; I'll be in "
@@ -1808,7 +1808,7 @@ def admin_job(job_id):
         d["sms_href"] = (sms_href(d["repairer_phone"], brief_message)
                          if d["repairer_phone"] else "")
         reminder = ("Hi " + (d["repairer_business"] or d["repairer_name"])
-                    + ", Ben from VanWise here — just following up on the repair brief "
+                    + ", Ben from VanPulse here — just following up on the repair brief "
                     "I sent on " + pretty(d["sent_at"]) + " for a "
                     + (job["van"] or "caravan")
                     + ((" in " + job["suburb"]) if job["suburb"] else "")
@@ -1873,10 +1873,10 @@ def admin_job_post(job_id):
             db.log_comm(con, job_id, "assessment", "Assessment published.",
                         channel="admin")
             notify(db.get(con, job_id)["id"], "assessment-ready",
-                   "Your assessment is ready — VanWise",
+                   "Your VanPulse answer is ready",
                    "Hi " + ((job["name"] or "there").split()[0]) + ",\n\n"
                    "Good news — I've finished looking at your photos and video, and "
-                   "your assessment is ready to read here:\n"
+                   "your VanPulse answer is ready to read here:\n"
                    + base_url() + url_for("status_report", token=job["token"]) + "\n\n"
                    "It explains in plain words what I found, whether the van is safe "
                    "to use, and what I'd suggest doing next. I've also prepared a "
@@ -1884,7 +1884,7 @@ def admin_job_post(job_id):
                    "I'll also text you a short video that talks you through it.\n\n"
                    "If anything doesn't match what you're seeing, or you'd like me to "
                    "go over it again, just reply to this email. There's no rush at all.\n\n"
-                   "Thanks for choosing VanWise.\n\nWarm regards,\nBen\nVanWise",
+                   "Thanks for choosing VanPulse.\n\nWarm regards,\nBen\nVanPulse",
                    email_to=job["email"] or None)
             if job["status"] not in ("sent", "closed"):
                 delivered = any(
@@ -2088,7 +2088,7 @@ def dashboard():
         job = db.get(con, d["job_id"])
         if job:
             reminder = ("Hi " + (d["repairer_business"] or d["repairer_name"])
-                        + ", Ben from VanWise here — just following up on the repair "
+                        + ", Ben from VanPulse here — just following up on the repair "
                         "brief I sent on " + pretty(d["sent_at"]) + " for a "
                         + (job["van"] or "caravan")
                         + ((" in " + job["suburb"]) if job["suburb"] else "")
@@ -2104,7 +2104,7 @@ def dashboard():
     for j in raw_fu["owners"]:
         d = dict(j)
         first = (d["name"] or "there").split()[0]
-        check_in = ("Hi " + first + ", it's Ben from VanWise just checking in. "
+        check_in = ("Hi " + first + ", it's Ben from VanPulse just checking in. "
                     "How did you get on after your assessment — is the van sorted, "
                     "or has anything not matched what I described? Just reply here "
                     "and I'll happily take another look.\n\nThanks, Ben")
@@ -2209,7 +2209,7 @@ def _fee_date(value):
 
 
 def _fee_summaries():
-    """Per-repairer VanWise referral-fee position from booked/done referrals.
+    """Per-repairer VanPulse referral-fee position from booked/done referrals.
 
     The $30 fee is charged at owner-confirmed booking, invoiced monthly in
     arrears, and credited (waived) if concierge waives it, e.g. a job
@@ -2248,7 +2248,7 @@ def _fee_overdue_ids():
 
 def _fee_statement(business, summary):
     due = summary["unbilled"] + summary["billed_unpaid"]
-    lines = [f"VanWise referral fees for {business or 'your business'}:"]
+    lines = [f"VanPulse referral fees for {business or 'your business'}:"]
     for d in due:
         when = (d.get("booked_at") or "")[:10]
         place = (" · " + d["suburb"]) if d.get("suburb") else ""
@@ -2354,7 +2354,7 @@ def repairer_admin():
         d = dict(r)
         d["sms_href"] = (sms_href(d["phone"],
                                   "Hi " + (d["business"] or d["name"])
-                                  + ", Ben from VanWise here.")
+                                  + ", Ben from VanPulse here.")
                          if d["phone"] else "")
         words = (d["business"] or d["name"] or "?").split()
         d["initials"] = "".join(w[0] for w in words[:2]).upper()
@@ -2491,7 +2491,7 @@ def repairer_admin_post():
 def _alert_signup(data):
     """Best-effort concierge alert for a new repairer application.
     The dashboard attention count is the reliable signal; this is a bonus."""
-    subject = "New repairer application: " + (data.get("business") or data.get("name") or "VanWise")
+    subject = "New repairer application: " + (data.get("business") or data.get("name") or "VanPulse")
     body = (f"Business: {data.get('business', '')}\nContact: {data.get('name', '')}\n"
             f"Mobile: {data.get('phone', '')}\nEmail: {data.get('email', '')}\n"
             f"Area: {data.get('area', '')}\nCategories: {data.get('categories', '')}\n"
@@ -3354,11 +3354,11 @@ def _ics_event_lines(appt, job, business="", include_owner=False):
         end_dt = start_dt + datetime.timedelta(hours=2)
         start = f"DTSTART:{start_dt:%Y%m%dT%H%M%S}"
         end = f"DTEND:{end_dt:%Y%m%dT%H%M%S}"
-    summary = (job["van"] or "VanWise job") + ((" \u2014 " + business) if business else "")
+    summary = (job["van"] or "VanPulse job") + ((" \u2014 " + business) if business else "")
     desc_parts = [job["category"] or "", f"Job {job['id']}"]
     if include_owner and job.get("name"):
         desc_parts.append("Owner: " + _first_name(job["name"]))
-    return ["BEGIN:VEVENT", f"UID:{appt['id']}@vanwise", f"DTSTAMP:{stamp}",
+    return ["BEGIN:VEVENT", f"UID:{appt['id']}@vanpulse", f"DTSTAMP:{stamp}",
             start, end, f"SUMMARY:{_ics_escape(summary)}",
             f"DESCRIPTION:{_ics_escape(' \u00b7 '.join(x for x in desc_parts if x))}",
             f"LOCATION:{_ics_escape(job['suburb'] or '')}",
@@ -3366,7 +3366,7 @@ def _ics_event_lines(appt, job, business="", include_owner=False):
 
 
 def _ics_calendar(events):
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//VanWise//Appointments//EN",
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//VanPulse//Appointments//EN",
              "CALSCALE:GREGORIAN", "METHOD:PUBLISH"]
     for ev in events:
         if ev:
@@ -3452,7 +3452,7 @@ def appointment_ics(appointment_id):
     if not ev:
         abort(404)
     body = _ics_calendar([ev])
-    filename = f"vanwise-appointment-{appt['appt_date']}.ics"
+    filename = f"vanpulse-appointment-{appt['appt_date']}.ics"
     return Response(body, mimetype="text/calendar",
                     headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 

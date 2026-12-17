@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Start a diagnosis &middot; {{ brand }}{% endblock %}
+{% block title %}Get a Pulse Check &middot; {{ brand }}{% endblock %}
 {% block description %}Tell me what the van is doing and send photos. $39, paid at the end.{% endblock %}
 {% block bodyclass %}wizard-bg{% endblock %}
 
 {% block content %}
 <section class="section-tight">
   <div class="wrap" style="max-width:640px">
-    <p class="eyebrow">Diagnosis &middot; ${{ price }}</p>
+    <p class="eyebrow">Pulse Check &middot; ${{ price }}</p>
     <h1 style="font-size:1.6em">Tell me about the van</h1>
     <p class="lede">Six short steps, one at a time. Photos are the important one.</p>
 
@@ -162,9 +162,10 @@
             <label for="agree">
               I understand this is the concierge's opinion based on what I send &mdash; not an inspection
               or a certificate &mdash; and I agree to the
-              <a href="{{ url_for('terms') }}" target="_blank">terms</a>, including VanWise
+              <a href="{{ url_for('terms') }}" target="_blank">terms</a>, including VanPulse
               sending my repair brief to a suitable repairer so they can quote for the work.
             </label>
+            <span class="muted" style="display:block;font-size:.9em;margin-top:4px">A Pulse Check is an opinion from your photos, not a safety inspection.</span>
           </span>
         </div>
         <p class="step-error" role="alert" hidden></p>

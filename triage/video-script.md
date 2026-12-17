@@ -14,7 +14,7 @@ writing faster and stops you hedging.
 
 Fill the brackets from the builder. Everything else is word-for-word.
 
-> "Hi [first name], Ben from VanWise. Quick video on your [van].
+> "Hi [first name], Ben from VanPulse. Quick video on your [van].
 >
 > Short version: [the verdict in one sentence]."
 >
@@ -39,7 +39,7 @@ reconnect anything." Everything else stays the same.
 
 ## Demo version (read it as-is and you'll hear the length)
 
-> "Hi Test, Ben from VanWise. Quick video on your Jayco fridge.
+> "Hi Test, Ben from VanPulse. Quick video on your Jayco fridge.
 >
 > Short version: your fridge is fine. The power isn't reaching it, and it's a
 > plug, not a part. You can keep travelling.

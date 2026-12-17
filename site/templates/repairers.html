@@ -173,7 +173,7 @@
           <div class="job-rowline"><dt>Notes</dt><dd>{{ r.notes }}</dd></div>
           {% endif %}
           {% if r.fee_due_n or r.fee_paid_n or r.fee_waived_n %}
-          <div class="job-rowline"><dt>VanWise Fees</dt><dd>
+          <div class="job-rowline"><dt>VanPulse Fees</dt><dd>
             {% if r.fee_overdue %}<b style="color:#8c3a22">Overdue</b> &middot; {% endif %}
             Due ${{ r.fee_due_total }} ({{ r.fee_due_n }} job{{ '' if r.fee_due_n == 1 else 's' }})
             {% if r.fee_paid_n %} &middot; Paid {{ r.fee_paid_n }}{% endif %}

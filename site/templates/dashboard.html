@@ -58,7 +58,7 @@
         {% if action_counts.fee_overdue %}
         <a class="attention-row-item" href="{{ url_for('repairer_admin') }}">
           <span class="ai-n">{{ action_counts.fee_overdue }}</span>
-          <span class="ai-t">repairer{{ '' if action_counts.fee_overdue == 1 else 's' }} with overdue VanWise fees</span>
+          <span class="ai-t">repairer{{ '' if action_counts.fee_overdue == 1 else 's' }} with overdue VanPulse fees</span>
           <span class="ai-go">Review &rarr;</span>
         </a>
         {% endif %}

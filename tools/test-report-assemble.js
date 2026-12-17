@@ -238,7 +238,7 @@ check(
   check("owner page is short and plain",
     pages[0].sections.length === 5 &&
     pages[0].sections.map((s) => s.title).join("|") ===
-      "|What I've found|Is it safe to use?|What I recommend doing next|The VanWise promise");
+      "|What I've found|Is it safe to use?|What I recommend doing next|The VanPulse promise");
   check("owner page has no part numbers, repairer page does",
     !owner.includes("2890170521") && repairer.includes("2890170521"));
   check("owner page carries price and guarantee",
@@ -276,14 +276,14 @@ check(
   check("bare numbers gain dollar signs",
     bare.pages[0].sections[3].blocks.some((b) => b.kind === "p" && b.text.includes("$250\u2013$450")));
   check("owner letter thanks and reassures first",
-    /Thank you for choosing VanWise/.test(owner) &&
+    /Thank you for choosing VanPulse/.test(owner) &&
     /knowing what's likely wrong/.test(owner) &&
-    pages[0].sections[4].title === "The VanWise promise" &&
+    pages[0].sections[4].title === "The VanPulse promise" &&
     pages[0].sections[0].blocks[0].cls === "letter-greet");
   check("owner page goes straight from next steps to the promise",
     pages[0].sections[3].title === "What I recommend doing next" &&
     /Estimated cost to fix it:/.test(owner) &&
-    pages[0].sections[4].title === "The VanWise promise");
+    pages[0].sections[4].title === "The VanPulse promise");
 }
 
 {

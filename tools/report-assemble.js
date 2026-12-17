@@ -911,7 +911,7 @@
       { audience: "owner", kicker: COPY.kicker, sections: [
         { n: 1, title: "", blocks: [
           { kind: "p", cls: "letter-greet", text: greeting },
-          { kind: "p", text: "Thank you for choosing VanWise. Getting this checked " +
+          { kind: "p", text: "Thank you for choosing VanPulse. Getting this checked " +
               "first was the smart move: it's much better to go to a repairer knowing what's " +
               "likely wrong than not knowing anything. I've reviewed your photos " +
               "and video. Here's the short version; I'll talk you through it " +
@@ -919,7 +919,7 @@
         { n: 2, title: "What I've found", blocks: ownerCause },
         { n: 3, title: "Is it safe to use?", blocks: ownerSafety },
         { n: 4, title: "What I recommend doing next", blocks: ownerNext },
-        { n: 5, title: "The VanWise promise", blocks: [
+        { n: 5, title: "The VanPulse promise", blocks: [
           { kind: "p", text: "What if I've got it wrong? Tell me and I'll reassess " +
               "it free. If my diagnosis is wrong, your $39 is refunded. If I can't " +
               "give you a clear next step, you don't pay." },

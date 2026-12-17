@@ -253,7 +253,7 @@ def build():
 
     # header ------------------------------------------------------------
     kicker = add_textbox(slide, MARGIN, 13, COL_W, 6)
-    write_paras(kicker.text_frame, [para("VANWISE ASSESSMENT", pt=8, bold=True,
+    write_paras(kicker.text_frame, [para("VANPULSE ASSESSMENT", pt=8, bold=True,
                                          color=ACCENT, caps=True, spc=160)])
     van = add_textbox(slide, MARGIN, 18, COL_W, 13)
     write_paras(van.text_frame, [para("2018 Jayco Silverline", pt=24, bold=True,

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# VanWise backup: consistent SQLite snapshot + uploads + secret key, tarred
+# VanPulse backup: consistent SQLite snapshot + uploads + secret key, tarred
 # with a timestamp. Keeps BACKUP_KEEP_DAYS (default 30) of archives.
 #
-# Usage:  DATA_DIR=/srv/vanwise/data BACKUP_DIR=/srv/vanwise/backups ./deploy/backup.sh
-# Cron:   30 3 * * *  cd /srv/vanwise && ./deploy/backup.sh >> backups/backup.log 2>&1
+# Usage:  DATA_DIR=/srv/vanpulse/data BACKUP_DIR=/srv/vanpulse/backups ./deploy/backup.sh
+# Cron:   30 3 * * *  cd /srv/vanpulse && ./deploy/backup.sh >> backups/backup.log 2>&1
 set -euo pipefail
 
 DATA_DIR="${DATA_DIR:-./data}"
@@ -28,8 +28,8 @@ if [ -f "$DATA_DIR/secret_key" ]; then
   cp -a "$DATA_DIR/secret_key" "$dest/secret_key"
 fi
 
-tar -czf "$BACKUP_DIR/vanwise-$stamp.tar.gz" -C "$BACKUP_DIR" "$stamp"
+tar -czf "$BACKUP_DIR/vanpulse-$stamp.tar.gz" -C "$BACKUP_DIR" "$stamp"
 rm -rf "$dest"
-find "$BACKUP_DIR" -maxdepth 1 -name 'vanwise-*.tar.gz' -mtime "+$KEEP_DAYS" -delete
+find "$BACKUP_DIR" -maxdepth 1 -name 'vanpulse-*.tar.gz' -mtime "+$KEEP_DAYS" -delete
 
-echo "backup: $BACKUP_DIR/vanwise-$stamp.tar.gz"
+echo "backup: $BACKUP_DIR/vanpulse-$stamp.tar.gz"

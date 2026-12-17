@@ -32,7 +32,7 @@ for local testing only. Set a real password before anything is public.
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_USE_TLS` | For email | Email sending (owner "assessment ready" mail, Ben alerts). With no `SMTP_HOST`, attempts are still recorded on the job timeline as "not configured" and everything else keeps working. |
 | `PUBLIC_BASE` | In production | Public origin used in links sent to customers, e.g. `https://example.com.au`. Also switches session cookies to Secure. |
 | `DATA_DIR` | No | Where the database and uploads live. Default `./data` in the repo root. Backup this directory. |
-| `BRAND_NAME` | No | Business name shown on the site. Default `VanWise`. |
+| `BRAND_NAME` | No | Business name shown on the site. Default `VanPulse`. |
 | `PHONE` | No | Phone number shown everywhere. Default `0490 828 476`. |
 | `EMAIL` | No | Shown in the footer/contact lines when set. |
 | `ABN` | No | Shown in the footer when set. |

@@ -1,4 +1,4 @@
-# VanWise behind nginx. Copy to /etc/nginx/sites-available/vanwise, replace
+# VanPulse behind nginx. Copy to /etc/nginx/sites-available/vanpulse, replace
 # your-domain.example and the cert paths, then: nginx -t && systemctl reload nginx
 # HTTPS termination is assumed (Let's Encrypt / certbot works fine here).
 

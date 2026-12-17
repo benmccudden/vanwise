@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Your Assessments &middot; {{ brand }}{% endblock %}
+{% block title %}Your Pulse Checks &middot; {{ brand }}{% endblock %}
 
 {% block content %}
 <section class="section-tight type-owner-page">
   <div class="wrap-wide job-page-wrap">
     <div class="dash-head">
-    <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Your Assessments</h1>
+    <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Your Pulse Checks</h1>
     </div>
 
     {% set ready_count = jobs|selectattr("report_ready")|list|length %}
@@ -55,8 +55,8 @@
     {% if not jobs %}
     <div class="card">
       <h2 class="icon-h" style="font-size:1.1em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>No Assessments Yet</h2>
-      <p class="muted">When you send Concierge photos of a fault, it will show up here so you can check progress, read your assessment, and message Concierge in one place.</p>
-      <p style="margin-bottom:0"><a class="btn" href="{{ url_for('start') }}">Start a Diagnosis</a></p>
+      <p class="muted">When you send Concierge photos of a fault, it will show up here so you can check progress, read your answer, and message Concierge in one place.</p>
+      <p style="margin-bottom:0"><a class="btn" href="{{ url_for('start') }}">Get a Pulse Check</a></p>
     </div>
     {% else %}
     {% for job in jobs %}
@@ -68,7 +68,7 @@
       </div>
       <p class="muted" style="margin:6px 0 0">{{ job.category }}{% if job.suburb %} &middot; {{ job.suburb }}{% endif %} &middot; Started {{ pretty(job.created_at) }}</p>
       <p style="margin:8px 0 0">
-        {% if job.report_ready %}Your assessment is ready to read.
+        {% if job.report_ready %}Your VanPulse answer is ready to read.
         {% elif job.amount_cents and not job.paid and job.status != 'closed' %}<b>Payment needed</b> before Concierge can start. Open the job to pay.
         {% elif job.status == 'building' %}Concierge is looking at it now.
         {% elif job.sent_at %}Sent to you.

@@ -39,7 +39,7 @@
   {% else %}
   <a href="{{ url_for('owner_dashboard') }}" class="{{ 'on' if request.path == '/owner' }}">
     <span class="bn-icon" aria-hidden="true"><svg class="bn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg></span>
-    <span>Assessments</span>
+    <span>Pulse Checks</span>
   </a>
   <a href="{{ url_for('messages_inbox') }}" class="{{ 'on' if request.path.startswith('/messages') }}">
     <span class="bn-icon" aria-hidden="true"><svg class="bn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg></span>

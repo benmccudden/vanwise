@@ -22,7 +22,7 @@ One page when printed. If it runs to two, cut something.
 
 ## The template
 
-> **VANWISE ASSESSMENT**
+> **VANPULSE ASSESSMENT**
 > [Van make and model]
 > Report [ref] · [date] · Prepared by Ben
 >
@@ -90,7 +90,7 @@ One page when printed. If it runs to two, cut something.
 
 ## Filled example
 
-> **VANWISE ASSESSMENT**
+> **VANPULSE ASSESSMENT**
 > Jayco Silverline, 2018 – Dometic RMD 8555
 > Report T-014 · 12 Jan · Prepared by Ben
 >
@@ -157,7 +157,7 @@ One page when printed. If it runs to two, cut something.
 
 ## Filled example – 12V (the launch branch)
 
-> **VANWISE ASSESSMENT**
+> **VANPULSE ASSESSMENT**
 > Jayco Journey, 2019 – 2 × 100Ah AGM, Victron Orion 12/12-30
 > Report T-014 · 8 Mar · Prepared by Ben
 >

@@ -1,4 +1,4 @@
-# VanWise launch checklist (concierge phase)
+# VanPulse launch checklist (concierge phase)
 
 The software is built. Everything below is go-live ops and bench-building —
 no feature work required. Target: first paying jobs in the Sunny Coast /
