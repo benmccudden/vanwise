@@ -1092,7 +1092,7 @@ body.home main { padding-bottom: 84px; }
   .btn.wide.home-cta { width: auto; padding-left: 36px; padding-right: 36px; }
   .home-section { padding: 48px 0; }
   .home-section + .home-section .wrap { padding-top: 48px; }
-  .home-section .wrap { max-width: 1080px; }
+  .home-section .wrap, body.home .site-foot .wrap { max-width: 1080px; }
   .home-h2 { font-size: 1.7em; margin-bottom: 24px; }
   .home-gets { grid-template-columns: 1fr 1fr; }
   .home-sticky { display: none; }
