@@ -1288,7 +1288,7 @@ body.wizard-bg {
 }
 .attention-chip.warn { border-color: #e0c3b8; color: #8c3a22; background: #fbeee9; }
 /* Logged-in tab bar. Phones: full-width bar along the bottom. Desktop: the
-   same tabs as a see-through floating pill, fixed at the bottom centre.
+   same tabs as a see-through side bar, fixed on the left.
    It replaces the dark logged-in bar under the header at every width. */
 .loggedin-bar { display: none; }
 .loggedin-bottomnav a {
@@ -1323,9 +1323,11 @@ body.wizard-bg {
   body:has(.loggedin-bottomnav) { padding-bottom: 84px; }
 }
 @media (min-width: 821px) {
+  /* Desktop: the same tabs as a see-through side bar, fixed on the left and
+     centred vertically. Pages get left padding so nothing sits under it. */
   .loggedin-bottomnav {
-    display: flex; gap: 4px; position: fixed; z-index: 55;
-    left: 50%; bottom: 18px; transform: translateX(-50%);
+    display: flex; flex-direction: column; gap: 4px; position: fixed; z-index: 55;
+    left: 16px; top: 50%; transform: translateY(-50%);
     padding: 6px; border-radius: 22px;
     background: rgba(255, 255, 255, .55);
     -webkit-backdrop-filter: blur(14px) saturate(1.6);
@@ -1333,8 +1335,9 @@ body.wizard-bg {
     border: 1px solid rgba(18, 48, 71, .12);
     box-shadow: 0 10px 30px rgba(18, 48, 71, .14);
   }
-  .loggedin-bottomnav a { min-width: 84px; padding: 6px 12px; border-radius: 16px; }
-  body:has(.loggedin-bottomnav) { padding-bottom: 104px; }
+  .loggedin-bottomnav a { min-width: 84px; min-height: 64px; padding: 8px 10px; border-radius: 16px; }
+  body:has(.loggedin-bottomnav) main,
+  body:has(.loggedin-bottomnav) .site-foot { padding-left: 120px; }
 }
 
 /* Ben-facing admin pages run smaller than the customer-facing scale */
