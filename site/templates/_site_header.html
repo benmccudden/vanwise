@@ -30,7 +30,9 @@
             <a href="{{ url_for('repairer_licences') }}">Licences</a>
             <a href="{{ url_for('repairer_logout') }}">Sign Out</a>
             {% else %}
-            <a href="{{ url_for('owner_dashboard') }}">My Pulse Checks</a>
+            <a href="{{ url_for('owner_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('messages_inbox') }}">Messages</a>
+            <a href="{{ url_for('start') }}">Get a Pulse Check</a>
             <a href="{{ url_for('account_logout') }}">Sign Out</a>
             {% endif %}
           </span>

@@ -1259,6 +1259,7 @@ def owner_dashboard():
                                    if r["status"] == "countered"), None)
         j["booked_ref"] = next((_quote_view(r) for r in job_refs
                                 if r["status"] in ("booked", "done")), None)
+        j["has_refs"] = bool(job_refs)
         jobs.append(j)
     first_unread = next((j for j in jobs if j["unread"]), None)
     first_quote = next((j for j in jobs if j["quoted_refs"]), None)

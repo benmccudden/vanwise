@@ -17,9 +17,9 @@
       <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Dashboard</h1>
     </div>
 
-    <section class="card dash-todo" aria-label="To do">
+    <section class="card dash-todo" aria-label="Needs your attention">
       <div class="todo-head">
-        <h2>To do</h2>
+        <h2>Needs your attention</h2>
         {% if action_counts.total %}<span class="todo-count">{{ action_counts.total }}</span>{% endif %}
       </div>
       {% if action_counts.total %}
