@@ -1067,16 +1067,22 @@ body.home main { padding-bottom: 84px; }
 @media (min-width: 761px) {
   /* Hero matches the sections below (1080px wrap). Photo fills the right,
      its left 30% fades out, and the copy floats over that faded edge. */
-  .home-hero { position: relative; max-width: 1080px; margin: 0 auto; padding: 0 20px;
-               display: flex; align-items: center; min-height: 480px; }
+  .home-hero { position: relative; display: flex; align-items: center; min-height: 480px; }
   .home-photo {
-    position: absolute; top: 0; bottom: 0; right: 20px; width: 68%; height: auto;
+    position: absolute; top: 0; bottom: 0; right: 0; width: 100%; height: auto;
     background-image: url("img/hero-coast-2400.webp"); background-position: 80% 50%;
     -webkit-mask-image: linear-gradient(to right, transparent 0, #000 30%);
             mask-image: linear-gradient(to right, transparent 0, #000 30%);
   }
-  .home-hero-copy { position: relative; z-index: 1; margin: 0; padding: 48px 0;
-                    max-width: 500px; }
+  /* Text stays on the 1080px section grid while the photo runs edge to edge. */
+  .home-hero-copy { position: relative; z-index: 1; width: 100%; max-width: 1080px;
+                    margin: 0 auto; padding: 48px 20px; }
+  .home-hero-copy > * { max-width: 500px; }
+  /* The text crosses the photo, so the small lines get a white halo to stay readable. */
+  .home-lede, .home-assure, .home-kicker {
+    text-shadow: 0 0 2px #fff, 0 0 6px #fff, 0 0 12px rgba(255, 255, 255, .9);
+  }
+  .home-assure { font-weight: 650; color: var(--ink); }
   .home-hero h1 { font-size: 2.6em; }
   .btn.wide.home-cta { width: auto; padding-left: 36px; padding-right: 36px; }
   .home-section { padding: 48px 0; }
@@ -1101,7 +1107,8 @@ body.home main { padding-bottom: 84px; }
 
 @media (min-width: 1000px) {
   .home-hero { min-height: 560px; }
-  .home-hero-copy { max-width: 560px; padding: 64px 0; }
+  .home-hero-copy { padding: 64px 20px; }
+  .home-hero-copy > * { max-width: 560px; }
   .home-hero h1 { font-size: 3.2em; }
   .home-lede { font-size: 1.15em; max-width: 30em; }
 
