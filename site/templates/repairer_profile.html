@@ -60,6 +60,19 @@
             {% for s, label in service_labels.items() %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}"{% if repairer.service_type == s %} checked{% endif %}>{{ label }}</label>{% endfor %}
           </div>
         </div>
+        <div class="field" id="workshop-field"{% if repairer.service_type not in ('Workshop', 'Both') %} hidden{% endif %}>
+          <label for="p-workshop">Workshop address</label>
+          <input id="p-workshop" type="text" name="workshop_address" value="{{ repairer.workshop_address or '' }}"
+                 placeholder="e.g. 12 Smith St, Ipswich QLD 4305" autocomplete="street-address">
+          <p class="help">Owners see this once they book you for a workshop job, with directions.</p>
+        </div>
+        <script>
+        document.querySelectorAll('input[name="service_type"]').forEach(function (r) {
+          r.addEventListener("change", function () {
+            document.getElementById("workshop-field").hidden = !(r.checked && (r.value === "Workshop" || r.value === "Both"));
+          });
+        });
+        </script>
         <fieldset class="field hours-field">
           <legend>Days and hours available</legend>
           <p class="help">Jobs are only booked inside these hours. Times go in 30 minute steps.</p>

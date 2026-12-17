@@ -1346,6 +1346,97 @@ def _progress_facts(job, refs, audience, ref, biz):
     return out
 
 
+def _van_location(job):
+    try:
+        loc = json.loads(job["van_location"] or "{}")
+    except (ValueError, TypeError, KeyError, IndexError):
+        loc = {}
+    return loc if isinstance(loc, dict) else {}
+
+
+def _maps_url(text="", lat="", lng=""):
+    from urllib.parse import quote
+    q = f"{lat},{lng}" if lat and lng else text
+    return "https://www.google.com/maps/dir/?api=1&destination=" + quote(q) if q else ""
+
+
+def _where_view(job, ref, audience):
+    """Where the job happens, once it is booked: the owner's van (mobile) or
+    the repairer's workshop. Only the booked repairer and the owner see it."""
+    if not ref or ref["status"] not in ("booked", "done"):
+        return None
+    ref = dict(ref)
+    if ref.get("appointment_id"):
+        ap = con.execute("SELECT status FROM appointments WHERE id = ?", (ref["appointment_id"],)).fetchone()
+        if ap and ap["status"] == "cancelled":
+            return None
+    mode = _job_mode(ref)
+    rep = db.get_repairer(con, ref["repairer_id"])
+    biz = (rep["business"] or rep["name"]) if rep else "the repairer"
+    editable = ref["status"] == "booked" and not ref.get("repairer_done_at") and (
+        _visit_date(ref) is None or _visit_date(ref) >= datetime.date.today())
+    if mode == "workshop":
+        addr = (rep["workshop_address"] if rep else "") or ""
+        return {"mode": "workshop", "biz": biz, "address": addr,
+                "maps": _maps_url(addr), "editable": False}
+    if mode == "mobile":
+        loc = _van_location(job)
+        kind = loc.get("kind") or ""
+        lines = []
+        if kind == "park":
+            lines.append((loc.get("park") or "Caravan park")
+                         + (", site " + loc["site"] if loc.get("site") else ""))
+        if loc.get("address"):
+            lines.append(loc["address"])
+        if not lines and loc.get("lat"):
+            lines.append("Pinned on the map")
+        if not lines and not editable:
+            return None
+        return {"mode": "mobile", "biz": biz, "loc": loc, "kind": kind, "lines": lines,
+                "note": loc.get("note") or "", "set": bool(lines),
+                "maps": _maps_url(", ".join(lines), loc.get("lat", ""), loc.get("lng", "")),
+                "updated": job["van_location_at"] or "", "editable": editable}
+    return None
+
+
+@app.post("/s/<token>/location")
+def status_location(token):
+    """Owner tells the booked mobile repairer where the van is."""
+    job = db.by_token(con, token)
+    if not job:
+        abort(404)
+    if not check_csrf():
+        abort(400)
+    ref = next((r for r in db.referrals(con, job["id"]) if r["status"] == "booked"), None)
+    view = _where_view(job, ref, "owner") if ref else None
+    if not view or view["mode"] != "mobile" or not view["editable"]:
+        flash("The van's location can't be changed on this job now.", "error")
+        return redirect(url_for("status", token=token))
+    kind = clean(request.form.get("kind"), 10)
+    loc = {"kind": kind if kind in ("home", "park", "other") else "other",
+           "address": clean(request.form.get("address"), 200),
+           "park": clean(request.form.get("park"), 120) if kind == "park" else "",
+           "site": clean(request.form.get("site"), 20) if kind == "park" else "",
+           "note": clean(request.form.get("note"), 300)}
+    lat, lng = request.form.get("lat", ""), request.form.get("lng", "")
+    try:
+        if lat and lng:
+            loc["lat"], loc["lng"] = f"{float(lat):.6f}", f"{float(lng):.6f}"
+    except ValueError:
+        pass
+    if not (loc["address"] or loc["park"] or loc.get("lat")):
+        flash("Add an address, a caravan park, or use your current location.", "error")
+        return redirect(url_for("status", token=token) + "#van-location")
+    changed = bool(job["van_location"])
+    db.update(con, job["id"], van_location=json.dumps(loc), van_location_at=db.now())
+    where = (loc["park"] + (", site " + loc["site"] if loc["site"] else "") if loc["kind"] == "park" else loc["address"]) or "pinned location"
+    db.log_comm(con, job["id"], "message",
+                "owner::" + ("I've updated where the van is: " if changed else "The van will be at: ") + where
+                + (". " + loc["note"] if loc["note"] else "."), channel="owner page")
+    flash("Thanks. " + view["biz"] + " can now see where the van is.", "ok")
+    return redirect(url_for("status", token=token) + "#van-location")
+
+
 @app.get("/s/<token>")
 def status(token):
     job = db.by_token(con, token)
@@ -1361,9 +1452,11 @@ def status(token):
     quotes = [_quote_view(r) for r in all_refs if r["status"] in ("quoted", "countered")]
     booked_ref = next((_quote_view(r) for r in all_refs
                        if r["status"] in ("booked", "done")), None)
+    raw_booked = next((r for r in all_refs if r["status"] in ("booked", "done")), None)
     return render_template("status.html", job=job, files=files, pretty=pretty,
                            messages=messages, appointments=appointments,
                            quotes=quotes, booked_ref=booked_ref,
+                           where=_where_view(job, raw_booked, "owner"),
                            prog=job_progress(job, all_refs, "owner"),
                            today_iso=datetime.date.today().isoformat(),
                            price=price_of(job["amount_cents"]),
@@ -1740,6 +1833,7 @@ def repairer_job(token):
         "repairer_job.html", job=job, ref=mine, token=token, appt=appt,
         status_label=status_label, owner_first=_first_name(job["name"] or ""),
         prog=job_progress(job, refs, "repairer", mine) if mine else None,
+        where=_where_view(job, mine, "repairer") if mine else None,
         actions_html=Markup(actions_html), pretty=pretty, csrf=csrf_token())
 
 
@@ -1790,7 +1884,9 @@ def brief_respond(token):
         q_end = _mins_to_hhmm(win[1]) if win else ""
         q_dur = win[2] if win else job_dur
         quote_slot = db.slot_for_start(win[0]) if win else "am"
-        quote_extra = {"quote_amount_cents": price_num * 100,
+        q_where = clean(request.form.get("quote_where"), 12)
+        quote_extra = {"quote_where": q_where if q_where in ("van", "workshop") else "",
+                       "quote_amount_cents": price_num * 100,
                        "quote_date": quote_date, "quote_slot": quote_slot,
                        "quote_time": q_start, "quote_end_time": q_end,
                        "quote_duration_mins": q_dur,
@@ -2256,6 +2352,8 @@ def admin_job(job_id):
                            repairers=repairer_rows, rec_hint=rec_hint,
                            referrals=referral_rows,
                            prog=job_progress(job, db.referrals(con, job["id"]), "admin"),
+                           where=_where_view(job, next((r for r in db.referrals(con, job["id"])
+                                                         if r["status"] in ("booked", "done")), None), "admin"),
                            activity=activity,
                            appointments=[_appt_view(r) for r in
                                          db.appointments_for_job(con, job_id)],
@@ -3610,7 +3708,13 @@ def _split_repairer_refs(refs):
 
 def _job_mode(ref):
     """mobile, workshop or '' (does both, or not set) for the repairer on a job."""
-    rid = ref.get("repairer_id") if hasattr(ref, "get") else ref["repairer_id"]
+    get = ref.get if hasattr(ref, "get") else (lambda k, d=None: ref[k] if k in ref.keys() else d)
+    where = (get("quote_where") or "").strip()
+    if where == "van":
+        return "mobile"
+    if where == "workshop":
+        return "workshop"
+    rid = get("repairer_id")
     r = db.get_repairer(con, rid) if rid else None
     t = ((r["service_type"] if r else "") or "").strip().lower()
     return t if t in ("mobile", "workshop") else ""
@@ -4327,6 +4431,7 @@ def repairer_profile_update():
                               if m in request.form.getlist("payments")),
         "hourly_rate": _clean_rate(request.form.get("hourly_rate")),
         "service_type": service_type if service_type in SERVICE_TYPES else "",
+        "workshop_address": clean(request.form.get("workshop_address"), 200),
     }
     hours = {}
     for day, _ in WEEK_DAYS:
@@ -4562,6 +4667,24 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
     if only == "repairer" and brief_token and rid:
         work = _work_minutes(rid)
     page = page.replace("__HOURS_JSON__", json.dumps(work))
+    where_html = ""
+    if only == "repairer" and brief_token and rid:
+        rep_w = db.get_repairer(con, rid)
+        stype = ((rep_w["service_type"] if rep_w else "") or "").strip().lower()
+        prev = ""
+        mine_ref = next((x for x in db.referrals(con, job["id"]) if x["repairer_id"] == rid), None)
+        if mine_ref:
+            prev = mine_ref["quote_where"] or ""
+        if stype == "both":
+            chk = lambda v: " checked" if (prev or "van") == v else ""  # noqa: E731
+            where_html = ('<fieldset class="brief-where"><legend>Where will you do the job?</legend>'
+                          '<div class="brief-where-opts">'
+                          f'<label><input type="radio" name="quote_where" value="van"{chk("van")}> At the owner&#39;s van</label>'
+                          f'<label><input type="radio" name="quote_where" value="workshop"{chk("workshop")}> At my workshop</label>'
+                          '</div></fieldset>')
+        elif stype in ("mobile", "workshop"):
+            where_html = (f'<input type="hidden" name="quote_where" value="{"van" if stype == "mobile" else "workshop"}">')
+    page = page.replace("__QUOTE_WHERE_HTML__", where_html)
     page = page.replace("__BUSY_JSON__", json.dumps(busy))
     area_tip_html = ""
     if only == "repairer" and brief_token:

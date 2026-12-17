@@ -164,6 +164,9 @@ def init(path):
     con = connect(path)
     con.executescript(SCHEMA)
     cols = [r[1] for r in con.execute("PRAGMA table_info(jobs)")]
+    for col in ("van_location", "van_location_at"):
+        if cols and col not in cols:
+            con.execute(f"ALTER TABLE jobs ADD COLUMN {col} TEXT DEFAULT ''")
     if "brief_token" not in cols:
         con.execute("ALTER TABLE jobs ADD COLUMN brief_token TEXT DEFAULT ''")
     rcols = [r[1] for r in con.execute("PRAGMA table_info(repairers)")]
@@ -181,6 +184,8 @@ def init(path):
         con.execute("ALTER TABLE repairers ADD COLUMN agreed_at TEXT DEFAULT ''")
     if rcols and "hours" not in rcols:
         con.execute("ALTER TABLE repairers ADD COLUMN hours TEXT DEFAULT ''")
+    if rcols and "workshop_address" not in rcols:
+        con.execute("ALTER TABLE repairers ADD COLUMN workshop_address TEXT DEFAULT ''")
     fcols = [r[1] for r in con.execute("PRAGMA table_info(referrals)")]
     if fcols and "quote_amount_cents" not in fcols:
         con.execute("ALTER TABLE referrals ADD COLUMN quote_amount_cents INTEGER")
@@ -191,7 +196,8 @@ def init(path):
                 "repairer_done_at", "owner_done_at", "paid_at",
                 "review_at", "review_by", "review_note",
                 "fee_billed_at", "fee_paid_at", "fee_waived_at",
-                "quote_time", "quote_end_time", "counter_time", "counter_end_time"):
+                "quote_time", "quote_end_time", "counter_time", "counter_end_time",
+                "quote_where"):
         if fcols and col not in fcols:
             con.execute(f"ALTER TABLE referrals ADD COLUMN {col} TEXT DEFAULT ''")
     for col in ("quote_duration_mins", "counter_duration_mins"):
@@ -393,7 +399,7 @@ def update_repairer(con, rid, **fields):
     allowed = {"name", "business", "phone", "email", "area", "categories",
                "payments", "hourly_rate", "service_type", "licenses",
                "password_hash", "notes", "active", "logo_path", "approval_status",
-               "agreed_at", "hours"}
+               "agreed_at", "hours", "workshop_address"}
     fields = {k: v for k, v in fields.items() if k in allowed}
     if not fields:
         return
@@ -600,7 +606,7 @@ def referrals(con, job_id):
 def update_referral(con, referral_id, status, outcome, **extra):
     if status not in REFERRAL_STATUSES:
         return
-    allowed = {"quote_amount_cents", "quote_date", "quote_slot",
+    allowed = {"quote_amount_cents", "quote_date", "quote_slot", "quote_where",
                "quote_time", "quote_end_time", "quote_duration_mins",
                "counter_amount_cents", "counter_date", "counter_slot", "counter_note",
                "counter_time", "counter_end_time", "counter_duration_mins",

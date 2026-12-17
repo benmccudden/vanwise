@@ -129,7 +129,8 @@ REPAIRERS = [
          phone="0412 555 302", email="sarah@bncaravanservice.example", area="Brisbane north and Moreton Bay",
          categories="Water, Hot water, Brakes / running gear, 12V / battery", service_type="Both",
          hourly_rate="105", licenses="Plumbing (QLD)",
-         hours=hours(WEEKDAYS, "07:00", "17:00"), lic=[("Plumbing", 500)]),
+         hours=hours(WEEKDAYS, "07:00", "17:00"), lic=[("Plumbing", 500)],
+         workshop="8 Industry Pl, Brendale QLD 4500"),
     dict(key="GC", name="Josh Tan", business="Gold Coast Mobile Van Tech",
          phone="0412 555 303", email="josh@gcvantech.example", area="Gold Coast and Logan",
          categories="Air-conditioning, Fridge, 12V / battery", service_type="Mobile", hourly_rate="120",
@@ -139,7 +140,8 @@ REPAIRERS = [
          phone="0412 555 304", email="dean@ipswichrv.example", area="Ipswich, Springfield and Lockyer Valley",
          categories="Brakes / running gear, Gas, Hot water, Water", service_type="Workshop",
          hourly_rate="95", licenses="Gas fitting (QLD)",
-         hours=hours(WEEKDAYS, "06:30", "15:30"), lic=[("Gas", 19)]),
+         hours=hours(WEEKDAYS, "06:30", "15:30"), lic=[("Gas", 19)],
+         workshop="27 Mort St, North Ipswich QLD 4305"),
 ]
 
 
@@ -147,10 +149,10 @@ def make_repairers():
     out = {}
     for spec in REPAIRERS:
         rid = db.add_repairer(con, **{k: v for k, v in spec.items()
-                                      if k not in ("key", "hours", "lic")},
+                                      if k not in ("key", "hours", "lic", "workshop")},
                               approval_status="approved", agreed_at=at(120))
-        con.execute("UPDATE repairers SET hours = ?, created_at = ? WHERE id = ?",
-                    (spec["hours"], at(120), rid))
+        con.execute("UPDATE repairers SET hours = ?, created_at = ?, workshop_address = ? WHERE id = ?",
+                    (spec["hours"], at(120), spec.get("workshop", ""), rid))
         for kind, expires_in in spec["lic"]:
             made = picture(kind + " licence", spec["business"], (40, 60, 80), LICENSES)
             if made:
@@ -382,7 +384,9 @@ def build(R):
         if when < 0:
             continue
         j = job(name, email, sub, van, cat, story, age=6 + abs(when) % 4)
-        fid = quote(j, r, 4, dollars, when, start=start, mins=mins)
+        where = {"Steve Collins": "workshop", "Leanne Ford": "van"}.get(name, "")
+        fid = quote(j, r, 4, dollars, when, start=start, mins=mins,
+                    **({"quote_where": where} if where else {}))
         book(j, fid, r, when, start=start, mins=mins, booked_days=2)
         set_ref(fid, fee_billed_at="")
         if r is IP and when == 1:
@@ -390,6 +394,9 @@ def build(R):
                     at(0.3), channel="brief page")
     j = con.execute("SELECT id FROM jobs WHERE name = 'Helen Marsh'").fetchone()["id"]
     message(j, "owner", "We're at site 14, the gate code is 2580.", at(0.6))
+    db.update(con, j, van_location_at=at(0.6), van_location=json.dumps({
+        "kind": "park", "park": "Mooloolaba Beach Holiday Park", "site": "14",
+        "address": "Parkyn Parade, Mooloolaba QLD 4557", "note": "Gate code 2580. Van is the white Avida by the amenities."}))
 
     # --- Repairer done, waiting on the owner to confirm
     j = job("Malcolm Reid", "malcolm.reid@example.com", "Caboolture", "2018 Jayco Starcraft",

@@ -1569,3 +1569,17 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
   border-color: var(--accent) !important; min-height: 48px; font-weight: 800; border-radius: 12px; cursor: pointer; }
 .job-actions .job-completion .brief-btn.ghost:last-child:not(:only-child) { background: #fff; color: var(--accent); }
 .job-actions:has(.job-completion form) .job-primary { background: #fff !important; color: var(--accent) !important; border: 1px solid var(--line) !important; }
+
+/* Where the job happens (van location / workshop) */
+.where-line { margin: 0 0 8px; font-weight: 650; line-height: 1.45; }
+.where-note { margin: 0; }
+.van-loc-form { margin-top: 12px; }
+.where-kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.where-kinds label { flex: 1 1 120px; display: flex; gap: 8px; align-items: center; min-height: 44px; padding: 8px 12px;
+  border: 1px solid var(--line-soft); border-radius: 10px; background: #fff; cursor: pointer; }
+.where-kinds label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.vl-park-row { display: flex; gap: 8px; }
+.vl-park-row input:first-child { flex: 1 1 auto; min-width: 0; }
+/* Owner Pulse Check cards are whole-card links: no underline */
+a.owner-job-row, a.owner-job-row:hover, a.owner-job-row * { text-decoration: none; }
+a.owner-job-row { display: block; color: inherit; }

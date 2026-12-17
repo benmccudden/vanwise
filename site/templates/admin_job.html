@@ -40,6 +40,20 @@
     {% set quoted_ref = referrals|selectattr('status', 'in', ['quoted', 'countered'])|first %}
     {% set rep_name = booked_ref and (booked_ref.repairer_business or booked_ref.repairer_name) %}
     {% include "_job_progress.html" %}
+    {% if where and (where.mode == 'workshop' or where.set or where.editable) %}
+    <section class="card where-card" aria-label="Where the job happens">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>{{ 'Workshop job' if where.mode == 'workshop' else 'Where the van is' }}</h2>
+      {% if where.mode == 'workshop' %}
+        <p class="where-line" style="margin:0"><b>{{ where.biz }}</b><br>{{ where.address or 'No workshop address on their profile yet.' }}</p>
+      {% elif where.set %}
+        <p class="where-line">{% for l in where.lines %}{{ l }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+        {% if where.note %}<p class="muted where-note">{{ where.note }}</p>{% endif %}
+        <a class="btn quiet" style="margin-top:10px" href="{{ where.maps }}" target="_blank" rel="noopener">Map</a>
+      {% else %}
+        <p class="muted" style="margin:0">The owner hasn't added where the van will be yet.</p>
+      {% endif %}
+    </section>
+    {% endif %}
 
     <section class="card job-next job-actions" aria-label="Actions">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 11-12h-7l1-8z"/></svg>Actions</h2>

@@ -26,6 +26,25 @@
 
     {% if prog %}{% include "_job_progress.html" %}{% endif %}
 
+    {% if where and where.mode == 'mobile' and not (ref and ref.status == 'done') %}
+    <section class="card where-card" id="van-location" aria-label="Where the van is">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Where the van is</h2>
+      {% if where.set %}
+      <p class="where-line">{% for l in where.lines %}{{ l }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+      {% if where.note %}<p class="muted where-note">{{ where.note }}</p>{% endif %}
+      <a class="btn" style="margin-top:10px" href="{{ where.maps }}" target="_blank" rel="noopener">Directions</a>
+      {% else %}
+      <p class="muted" style="margin:0">{{ owner_first or 'The owner' }} hasn't said where the van will be yet. We've asked them to add it; you can also ask in Messages.</p>
+      {% endif %}
+    </section>
+    {% elif where and where.mode == 'workshop' and not where.address %}
+    <section class="card where-card" aria-label="Workshop address">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Your workshop address</h2>
+      <p class="muted" style="margin:0 0 10px">The owner is dropping the van at your workshop, but your profile has no workshop address yet.</p>
+      <a class="btn quiet" href="{{ url_for('repairer_profile') }}#workshop-field">Add it to your profile</a>
+    </section>
+    {% endif %}
+
     {% set finished = ref and ref.status == 'done' %}
     {% if not finished %}
     <section class="card job-next job-actions" aria-label="Actions">
@@ -38,18 +57,6 @@
     </section>
     {% endif %}
 
-    {% if appt %}
-    <section class="card" aria-label="Visit">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Visit</h2>
-      <div class="ref-item">
-        <div class="ref-top">
-          <b>{{ appt.date_label }} &middot; {{ appt.slot_label }}</b>
-          <span class="pill {{ 'ready' if appt.status == 'done' else 'building' }}">{{ appt.status }}</span>
-        </div>
-        {% if appt.notes %}<p class="muted ref-meta">{{ appt.notes }}</p>{% endif %}
-      </div>
-    </section>
-    {% endif %}
 
     {% if finished %}
     <section class="card repairer-actions-wrap job-finished" aria-label="Messages">

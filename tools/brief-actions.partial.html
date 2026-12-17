@@ -109,6 +109,12 @@
     border: 1px solid #bdeef5; border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
   .brief-change-quote { margin: 0 0 12px; }
   #brief-quote-form[hidden] { display: none; }
+  .brief-where { border: 0; padding: 0; margin: 12px 0 4px; }
+  .brief-where legend { font-weight: 700; margin-bottom: 6px; }
+  .brief-where-opts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .brief-where-opts label { flex: 1 1 160px; display: flex; gap: 8px; align-items: center; min-height: 44px;
+    padding: 8px 12px; border: 1px solid #d9e2e8; border-radius: 10px; background: #fff; cursor: pointer; }
+  .brief-where-opts label:has(input:checked) { border-color: #123047; background: #e6f9fc; }
 </style>
     <div id="brief-actions" class="brief-actions-card">
       <h2>Can you do this job?</h2>
@@ -131,8 +137,9 @@
           <label for="brief-quote-reason" id="brief-reason-label">Why is it outside the estimated range?</label>
           <textarea id="brief-quote-reason" name="quote_note" rows="2"></textarea>
         </div>
+        __QUOTE_WHERE_HTML__
         <div class="brief-proposed-row">
-          <label for="brief-quote-date">Proposed visit (optional) &mdash; about __QUOTE_DURATION_LABEL__</label>
+          <label for="brief-quote-date">Proposed time (optional) &mdash; about __QUOTE_DURATION_LABEL__</label>
           <div class="vp-date">
             <input type="hidden" id="brief-quote-date" name="quote_date">
             <button type="button" class="vp-date-btn" id="vp-date-btn" aria-haspopup="dialog" aria-expanded="false">Pick a day</button>

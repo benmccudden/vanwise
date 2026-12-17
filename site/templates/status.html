@@ -52,9 +52,86 @@
         {% if job.report_ready and (unpaid or booked_ref or quotes) %}<a class="btn quiet" href="{{ url_for('status_report', token=job.token) }}">Pulse Check</a>{% endif %}
         <a class="btn quiet" href="#messages">Messages</a>
         {% if not booked_ref %}<a class="btn quiet" href="#add-photos">Add photos</a>{% endif %}
-        {% if appointments %}<a class="btn quiet" href="#appointments">Visit</a>{% endif %}
+        {% set next_appt = appointments|selectattr('status', 'equalto', 'scheduled')|first %}
+        {% if next_appt %}<a class="btn quiet" href="{{ url_for('appointment_ics', appointment_id=next_appt.id, t=job.token) }}">Add to calendar</a>{% endif %}
       </div>
     </section>
+    {% endif %}
+
+    {% if where and not finished %}
+    {% if where.mode == 'workshop' %}
+    <section class="card where-card" id="van-location" aria-label="Workshop">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Where to take your van</h2>
+      {% if where.address %}
+      <p class="where-line"><b>{{ where.biz }}</b><br>{{ where.address }}</p>
+      <a class="btn quiet" href="{{ where.maps }}" target="_blank" rel="noopener">Directions</a>
+      {% else %}
+      <p class="muted" style="margin:0">{{ where.biz }} will send you their workshop address. Ask in Messages if you need it sooner.</p>
+      {% endif %}
+    </section>
+    {% elif where.mode == 'mobile' %}
+    <section class="card where-card" id="van-location" aria-label="Where your van is">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Where's your van?</h2>
+      {% if where.set %}
+      <p class="where-line">{% for l in where.lines %}{{ l }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+      {% if where.note %}<p class="muted where-note">{{ where.note }}</p>{% endif %}
+      <p class="muted" style="margin:6px 0 0">{{ where.biz }} can see this. Only they and Ben can.</p>
+      {% else %}
+      <p style="margin:0 0 10px">{{ where.biz }} is coming to your van. Tell them where it will be.</p>
+      {% endif %}
+      {% if where.editable %}
+      {% if where.set %}<button type="button" class="btn quiet" style="margin-top:10px" onclick="var f=document.getElementById('van-loc-form');f.hidden=!f.hidden">Change location</button>{% endif %}
+      <form method="post" action="{{ url_for('status_location', token=job.token) }}" id="van-loc-form" class="van-loc-form"{% if where.set %} hidden{% endif %}>
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="lat" id="vl-lat" value="{{ where.loc.lat or '' }}">
+        <input type="hidden" name="lng" id="vl-lng" value="{{ where.loc.lng or '' }}">
+        <div class="where-kinds">
+          {% for k, lab in [('home', 'At home'), ('park', 'Caravan park'), ('other', 'Somewhere else')] %}
+          <label><input type="radio" name="kind" value="{{ k }}"{% if (where.kind or 'home') == k %} checked{% endif %}> {{ lab }}</label>
+          {% endfor %}
+        </div>
+        <div class="field vl-park"{% if where.kind != 'park' %} hidden{% endif %}>
+          <label for="vl-park">Park name and site</label>
+          <div class="vl-park-row">
+            <input id="vl-park" type="text" name="park" value="{{ where.loc.park or '' }}" placeholder="e.g. Mooloolaba Beach Holiday Park">
+            <input type="text" name="site" value="{{ where.loc.site or '' }}" placeholder="Site" aria-label="Site number" style="max-width:90px">
+          </div>
+        </div>
+        <div class="field">
+          <label for="vl-address">Address</label>
+          <input id="vl-address" type="text" name="address" value="{{ where.loc.address or '' }}" autocomplete="street-address" placeholder="Street, suburb, postcode">
+          <button type="button" class="btn quiet small" id="vl-here" style="margin-top:8px">Use my current location</button>
+          <span class="muted" id="vl-here-msg" style="font-size:.85em;margin-left:6px"></span>
+        </div>
+        <div class="field">
+          <label for="vl-note">Anything they should know? (optional)</label>
+          <input id="vl-note" type="text" name="note" value="{{ where.note }}" placeholder="Gate code, where the van is parked, dogs on site">
+        </div>
+        <button class="btn" type="submit">Save location</button>
+      </form>
+      <script>
+      (function () {
+        var f = document.getElementById("van-loc-form");
+        if (!f) return;
+        f.querySelectorAll('input[name="kind"]').forEach(function (r) {
+          r.addEventListener("change", function () { f.querySelector(".vl-park").hidden = f.kind.value !== "park"; });
+        });
+        document.getElementById("vl-here").addEventListener("click", function () {
+          var msg = document.getElementById("vl-here-msg");
+          if (!navigator.geolocation) { msg.textContent = "Your phone can't share location here."; return; }
+          msg.textContent = "Finding you…";
+          navigator.geolocation.getCurrentPosition(function (p) {
+            document.getElementById("vl-lat").value = p.coords.latitude;
+            document.getElementById("vl-lng").value = p.coords.longitude;
+            msg.textContent = "Location pinned ✓";
+          }, function () { msg.textContent = "Couldn't get your location. Type the address instead."; },
+          { enableHighAccuracy: true, timeout: 10000 });
+        });
+      })();
+      </script>
+      {% endif %}
+    </section>
+    {% endif %}
     {% endif %}
 
     <div class="card">
@@ -168,21 +245,6 @@
     </div>
     {% endif %}
 
-    {% if appointments %}
-    <div class="card" id="appointments">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Appointments</h2>
-      {% for a in appointments %}
-      <div class="ref-item">
-        <div class="ref-top">
-          <b>{{ a.date_label }} &middot; {{ a.slot_label }}</b>
-          <span class="pill {{ 'ready' if a.status == 'done' else 'building' if a.status == 'scheduled' else '' }}">{{ a.status }}</span>
-        </div>
-        <p class="muted ref-meta">{{ a.business or 'Repairer to be confirmed' }}{% if a.notes %} &middot; {{ a.notes }}{% endif %}</p>
-        <p style="margin:8px 0 0"><a class="btn quiet small" href="{{ url_for('appointment_ics', appointment_id=a.id, t=job.token) }}">Add to Calendar</a></p>
-      </div>
-      {% endfor %}
-    </div>
-    {% endif %}
 
     <div class="card" id="messages">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Messages</h2>
