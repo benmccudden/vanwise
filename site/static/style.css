@@ -1505,6 +1505,24 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
 .job-when-day span { font-size: .8em; font-weight: 650; }
 .job-when .job-when-day b { font-size: 1.5em; font-weight: 800; line-height: 1.15; }
 .job-when .job-when-day.is-today { background: var(--accent); color: #fff; }
+.job-when.maybe { background: #fff; border: 1.5px dashed var(--p-ink); padding: 9.5px 12.5px; }
+.job-when.maybe .job-when-day { background: var(--p-bg); }
+.job-card-problem { display: block; margin-top: 9px; line-height: 1.35; }
+/* Jobs page timeline: date tiles on a line, job cards beside them */
+.tl { position: relative; margin-top: 18px; }
+.tl::before { content: ""; position: absolute; left: 28px; top: 14px; bottom: 0; width: 2px; background: #cfd9e1; }
+.tl-head { position: relative; margin: 22px 0 10px; padding-left: 74px; font-size: 1.05em; line-height: 28px; }
+.tl-head:first-child { margin-top: 0; }
+.tl-head::before { content: ""; position: absolute; left: 22px; top: 7px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; background: var(--accent); border: 3px solid #fff; box-shadow: 0 0 0 2px var(--accent); }
+.tl-day { position: relative; display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 12px; }
+.tl-tile { display: flex; flex-direction: column; align-items: center; padding: 8px 0; box-sizing: border-box; background: #fff; border: 1px solid var(--line); border-radius: 11px; color: var(--accent); line-height: 1.15; }
+.tl-tile b { font-size: 1.5em; font-weight: 800; }
+.tl-tile.is-today { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tl-dot { width: 10px; height: 10px; margin: 18px 0 0 24px; border-radius: 50%; background: #9fb0bd; }
+.tl-cards { display: grid; gap: 10px; min-width: 0; }
+.tl-cards .job-card { margin: 0; background: #fff; }
+.tl-reply .job-card + .job-card { margin-top: 10px; }
+.tl-none { margin: 18px 0 0; }
 .job-when-date { display: block; font-size: 1.05em; font-weight: 650; line-height: 1.35; }
 .job-when-date span { white-space: nowrap; }
 .job-when-note { display: block; font-size: .88em; }

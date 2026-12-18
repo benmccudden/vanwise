@@ -4667,6 +4667,51 @@ def _repairer_job_cards(d, aggregate=False):
     return refs, completed_refs
 
 
+def _job_timeline(d, refs, completed):
+    """The Jobs page as a timeline: jobs waiting on the repairer first, then
+    the rest by visit day under date headings, then finished jobs by month."""
+    today = datetime.datetime.now(_tz(d.get("timezone") or _tz_from_place(d.get("area") or ""))).date()
+    sunday = today + datetime.timedelta(days=6 - today.weekday())
+
+    def heading(day):
+        if day < today:
+            return "Earlier, still open"
+        if day == today:
+            return "Today"
+        if day == today + datetime.timedelta(days=1):
+            return "Tomorrow"
+        if day <= sunday:
+            return "This week"
+        if day <= sunday + datetime.timedelta(days=7):
+            return "Next week"
+        if (day.year, day.month) == (today.year, today.month):
+            return f"Later in {day:%B}"
+        return month(day)
+
+    def month(day):
+        return f"{day:%B}" + (f" {day.year}" if day.year != today.year else "")
+
+    def groups(jobs, name):
+        out = []
+        for r in jobs:  # already in date order
+            day = datetime.date.fromisoformat(r["when"]["sort"][:10])
+            if not out or out[-1]["label"] != name(day):
+                out.append({"label": name(day), "days": []})
+            days = out[-1]["days"]
+            if not days or days[-1]["date"] != day:
+                days.append({"date": day, "tile": r["when"]["tile"], "today": day == today, "refs": []})
+            days[-1]["refs"].append(r)
+        return out
+
+    reply = [r for r in refs if r["cta"][1]]
+    waiting = [r for r in refs if not r["cta"][1]]
+    dated = sorted((r for r in waiting if r["when"]["date"]), key=lambda r: r["when"]["sort"])
+    return {"reply": reply, "coming": groups(dated, heading),
+            "undated": [r for r in waiting if not r["when"]["date"]],
+            "done": groups([r for r in completed if r["when"]["date"]], month),
+            "not_booked": [r for r in completed if not r["when"]["date"]]}
+
+
 def _split_repairer_refs(refs):
     """Sorted by next step; finished (and paid), passed and lost jobs go to Completed."""
     taken = {r["job_id"]: r["repairer_id"] for r in con.execute(
@@ -4691,7 +4736,7 @@ def _card_when(ref):
     q, stage = ref["quote"], ref_stage(ref)
     price = q["amount_label"] or ""
     was = f", you quoted {price}" if price else ""
-    out = {"colour": stage_colour(stage), "date": "", "time": "", "sort": "", "note": ""}
+    out = {"colour": stage_colour(stage), "maybe": stage in ("quoted", "countered"), "date": "", "time": "", "sort": "", "note": ""}
     if stage == "newbrief":
         est = (ref.get("estimate") or "").split(" \u00b7 ")[0]
         out["head"] = ("New job" if ref["status"] == "sent" else "Ready to quote") + (f", estimate {est}" if est else "")
@@ -4976,6 +5021,7 @@ def repairer_briefs():
                      undated=sum(1 for r in refs if not r["when"]["date"]))
     return render_template("repairer_briefs.html", repairer=d, refs=refs,
                            completed_refs=completed_refs, aggregate=aggregate, calendar=calendar,
+                           tl=_job_timeline(d, refs, completed_refs),
                            pretty=pretty, csrf=csrf_token(), **extra)
 
 

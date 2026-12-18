@@ -26,19 +26,50 @@
     {% set feed_action = url_for('repairer_feed_token') %}{% include "_calendar_sync.html" %}
     {% else %}
 
-    <div class="card" id="briefs">
+    {% macro day_row(day) %}
+    <div class="tl-day">
+      <span class="job-when-day tl-tile{{ ' is-today' if day.today }}"><span>{{ day.tile[0] }}</span> <b>{{ day.tile[1] }}</b> <span>{{ day.tile[2] }}</span></span>
+      <div class="tl-cards">{% set in_line = true %}{% for ref in day.refs %}{% include "_job_card.html" %}{% endfor %}</div>
+    </div>
+    {% endmacro %}
+    {% macro plain_row(refs) %}
+    <div class="tl-day">
+      <span class="tl-dot" aria-hidden="true"></span>
+      <div class="tl-cards">{% set in_line = true %}{% for ref in refs %}{% include "_job_card.html" %}{% endfor %}</div>
+    </div>
+    {% endmacro %}
+    <div id="briefs">
       {% if not refs and not completed_refs %}
-        <p class="muted" style="margin:0">No jobs yet. When Concierge sends you a job, it will show up here.</p>
-      {% else %}
-        {% for ref in refs %}
-        {% include "_job_card.html" %}
+      <div class="card"><p class="muted" style="margin:0">No jobs yet. When Concierge sends you a job, it will show up here.</p></div>
+      {% endif %}
+      {% if tl.reply %}
+      <section class="card tl-reply" aria-label="Waiting on you">
+        <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/></svg>Waiting on you <span class="todo-count">{{ tl.reply|length }}</span></h2>
+        {% for ref in tl.reply %}{% include "_job_card.html" %}{% endfor %}
+      </section>
+      {% endif %}
+      {% if tl.coming or tl.undated %}
+      <div class="tl">
+        {% for g in tl.coming %}
+        <h2 class="tl-head">{{ g.label }}</h2>
+        {% for day in g.days %}{{ day_row(day) }}{% endfor %}
         {% endfor %}
-        {% if completed_refs %}
-        <details class="completed-section">
-          <summary>Completed <span class="todo-count">{{ completed_refs|length }}</span></summary>
-          {% for ref in completed_refs %}{% include "_job_card.html" %}{% endfor %}
-        </details>
-        {% endif %}
+        {% if tl.undated %}<h2 class="tl-head">No date yet</h2>{{ plain_row(tl.undated) }}{% endif %}
+      </div>
+      {% elif refs or completed_refs %}
+      <p class="muted tl-none">Nothing else coming up.</p>
+      {% endif %}
+      {% if completed_refs %}
+      <details class="completed-section tl-earlier">
+        <summary>Earlier <span class="todo-count">{{ completed_refs|length }}</span></summary>
+        <div class="tl">
+          {% for g in tl.done %}
+          <h2 class="tl-head">{{ g.label }}</h2>
+          {% for day in g.days %}{{ day_row(day) }}{% endfor %}
+          {% endfor %}
+          {% if tl.not_booked %}<h2 class="tl-head">Never booked</h2>{{ plain_row(tl.not_booked) }}{% endif %}
+        </div>
+      </details>
       {% endif %}
     </div>
     {% endif %}

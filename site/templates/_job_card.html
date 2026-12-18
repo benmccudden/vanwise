@@ -1,28 +1,22 @@
-{# One repairer job card in the jobs list. The whole card opens the job. The
-   coloured strip says where the job is up to, its price and the visit. #}
+{# One job on the repairer's Jobs page. The whole card opens the job. The
+   coloured strip says where the job is up to, its price and the visit time.
+   in_line: the card sits on the timeline, where a tile already shows the date. #}
         {% set job_href = url_for('repairer_job', token=ref.brief_token) if ref.brief_token else '' %}
         <div class="ref-item brief-item job-card" id="job-{{ ref.job_id }}">
           <a class="brief-card-link"{% if job_href %} href="{{ job_href }}"{% endif %}>
             <b class="job-card-title">{{ ref.van or ref.job_id }}</b>
             <span class="brief-owner">{{ ref.owner_first }}{% if ref.owner_first and ref.suburb %} &middot; {% endif %}{% if ref.suburb %}{{ ref.suburb|with_state }}{% endif %}</span>
-            <span class="job-when {{ ref.when.colour }}">
-              {% if ref.when.tile %}<span class="job-when-day{{ ' is-today' if ref.when.tag == 'Today' }}"><span>{{ ref.when.tile[0] }}</span> <b>{{ ref.when.tile[1] }}</b> <span>{{ ref.when.tile[2] }}</span></span>
-              {% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>{% endif %}
+            <span class="job-when {{ ref.when.colour }}{{ ' maybe' if ref.when.maybe }}">
+              {% if ref.when.tile and not in_line %}<span class="job-when-day{{ ' is-today' if ref.when.tag == 'Today' }}"><span>{{ ref.when.tile[0] }}</span> <b>{{ ref.when.tile[1] }}</b> <span>{{ ref.when.tile[2] }}</span></span>{% endif %}
               <span>
                 <b>{{ ref.when.head }}</b>
-                {% if ref.when.tile %}<span class="job-when-date">{% if ref.when.tag %}<span>{{ ref.when.tag }},</span> {% endif %}<span>{{ ref.when.time }}</span></span>{% endif %}
+                {% if ref.when.tile %}<span class="job-when-date">{% if ref.when.tag and not in_line %}<span>{{ ref.when.tag }},</span> {% endif %}<span>{{ ref.when.time }}</span></span>{% endif %}
                 {% if ref.when.note %}<span class="job-when-note">{{ ref.when.note }}</span>{% endif %}
               </span>
             </span>
-            <span class="brief-line"><span class="brief-label">Problem{% if ref.category %} &middot; {{ ref.category }}{% endif %}{% if aggregate %} &middot; {{ ref.repairer_business or ref.repairer_name }}{% endif %}</span>{{ ref.problem }}</span>
-            {% if ref.fix %}<span class="brief-line"><span class="brief-label">Likely fix</span>{{ ref.fix }}</span>{% endif %}
+            <span class="job-card-problem">{{ ref.problem or ref.category }}{% if aggregate %} &middot; {{ ref.repairer_business or ref.repairer_name }}{% endif %}</span>
           </a>
-          {% if ref.quote and ref.quote.amount_label and ref.quote.reason %}<span class="job-price-note">{{ ref.quote.reason }}</span>{% endif %}
-          <div class="job-card-row">
-            {% if ref.cta[1] and job_href %}
-            <a class="btn small brief-item-cta" href="{{ job_href }}{{ '' if ref.status == 'sent' else '#brief-actions' }}">{{ ref.cta[1] }}</a>
-            {% else %}
-            <span class="brief-cta">Open job &rarr;</span>
-            {% endif %}
-          </div>
+          {% if ref.cta[1] and job_href %}
+          <div class="job-card-row"><a class="btn small brief-item-cta" href="{{ job_href }}{{ '' if ref.status == 'sent' else '#brief-actions' }}">{{ ref.cta[1] }}</a></div>
+          {% endif %}
         </div>
