@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Job {{ job.id }} &middot; {{ brand }}{% endblock %}
+{% block title %}{{ job.van or 'Your job' }} &middot; {{ brand }}{% endblock %}
 {% block bodyclass %}admin-page{% endblock %}
 
 {% block content %}
@@ -17,7 +17,7 @@
         <h1>{{ job.van or 'Your van' }}</h1>
         <span class="pill {{ 'unpaid' if unpaid else 'ready' if booked_ref else 'building' if quotes else job.status }}">{{ 'unpaid' if unpaid else (booked_ref.status if booked_ref else ('quote in' if quotes else 'answer ready' if job.report_ready else job.status)) }}</span>
       </div>
-      <p class="job-subline">{{ job.category or 'Category not given' }} &middot; {{ job.id }} &middot; Sent {{ pretty(job.created_at) }}</p>
+      <p class="job-subline">{{ job.category or 'Category not given' }} &middot; Sent {{ pretty(job.created_at) }}</p>
       {% if booked_ref or job.suburb %}
       <div class="job-contact">
         <div class="jc-row">
@@ -50,7 +50,7 @@
     <section class="card" aria-label="Your Pulse Check" style="order:{{ 3 if not (booked_ref or quotes) else 30 }}">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>Your Pulse Check</h2>
       <p style="margin:0 0 12px">{{ 'What Ben found, whether it is safe, and what the fix should cost.' if not (booked_ref or quotes) else 'Ben\'s answer on what is wrong and what the fix should cost.' }}</p>
-      <a class="btn {{ 'wide' if not (booked_ref or quotes) else 'quiet' }}" href="{{ url_for('status_report', token=job.token) }}">Open Your Pulse Check</a>
+      <a class="btn {{ 'wide' if not (booked_ref or quotes) else 'quiet' }}" href="{{ url_for('status_report', token=job.token) }}">Open your Pulse Check</a>
     </section>
     {% endif %}
 
@@ -131,17 +131,19 @@
     {% endif %}
 
     <div class="card" style="order:40">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>What You Sent</h2>
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>What you sent</h2>
       {% if job.story %}
       <p style="white-space:pre-wrap">{{ job.story }}</p>
       {% endif %}
-      <p class="muted" style="margin-bottom:0">
-        {{ files|length }} file{{ '' if files|length == 1 else 's' }}
-        {% if files %}
-        ({% for f in files %}{{ f.kind }}{% if not loop.last %}, {% endif %}{% endfor %})
-        {% endif %}
-        saved with your job.
-      </p>
+      {% if files %}
+      <div class="sent-thumbs">
+        {% for f in files %}
+        <a href="{{ url_for('status_upload', token=job.token, upload_id=f.id) }}" target="_blank" rel="noopener">
+          {% if f.kind == 'video' %}<span class="sent-video">Video</span>{% else %}<img src="{{ url_for('status_upload', token=job.token, upload_id=f.id) }}" alt="{{ f.original or 'Your photo' }}" loading="lazy">{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
     </div>
 
     {% set plain_booked = booked_ref and booked_ref.status == 'booked' and not booked_ref.repairer_done_at and not booked_ref.owner_done_at %}
@@ -155,7 +157,7 @@
         <p class="muted" style="margin:10px 0 0">You confirmed the repair. Waiting for {{ booked_ref.business }} to mark it done{% if booked_ref.review_by == 'owner' %}. <b>Review requested.</b> Concierge has your proof.{% endif %}</p>
         {% if booked_ref.review_by != 'owner' %}
         <details class="opt-note" style="margin-top:10px">
-          <summary>Ask Concierge to Review</summary>
+          <summary>Ask Concierge to review</summary>
           <form method="post" action="{{ url_for('status_request_review', token=job.token) }}" enctype="multipart/form-data">
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <div class="field">
@@ -166,7 +168,7 @@
               <label for="owner-review-proof">Proof photo (optional)</label>
               <input id="owner-review-proof" type="file" name="proof" accept="image/*">
             </div>
-            <button class="btn quiet" type="submit">Request Concierge Review</button>
+            <button class="btn quiet" type="submit">Request Concierge review</button>
           </form>
         </details>
         {% endif %}
@@ -186,7 +188,7 @@
         {% else %}
         <form method="post" action="{{ url_for('status_paid', token=job.token) }}" class="confirm-booking-form">
           <input type="hidden" name="csrf" value="{{ csrf }}">
-          <button class="btn" type="submit">Confirm Paid</button>
+          <button class="btn" type="submit">Confirm paid</button>
         </form>
         <p class="muted" style="margin:6px 0 0">Paid directly to your repairer outside this site.</p>
         {% endif %}
@@ -194,7 +196,7 @@
     </div>
     {% elif quotes %}
     <div class="card" id="quote" style="order:{{ 1 if quotes|selectattr('status', 'equalto', 'quoted')|list else 10 }}">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Quote Received</h2>
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Quote received</h2>
       {% for q in quotes %}
       <div class="quote-box">
         <div class="quote-box-head">
@@ -263,7 +265,7 @@
 
     {% if not booked_ref %}
     <div class="card" id="add-photos" style="order:45">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Add More Photos</h2>
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Add more photos</h2>
       <p class="muted" style="font-size:.93em">
         If I ask for another photo, or you remember something else, add it here. It
         goes straight to Concierge with your job.
@@ -332,7 +334,7 @@ document.querySelectorAll("[data-change-booking]").forEach(function (btn) {
     if (!target) return;
     target.hidden = !target.hidden;
     btn.setAttribute("aria-expanded", target.hidden ? "false" : "true");
-    btn.textContent = target.hidden ? "Change Booking" : "Hide Changes";
+    btn.textContent = target.hidden ? "Change booking" : "Hide changes";
   });
 });
 </script>

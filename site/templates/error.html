@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} &middot; {{ brand }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap form-wrap">
+    <div class="card">
+      <p class="eyebrow">{{ code }}</p>
+      <h1>{{ heading }}</h1>
+      <p class="muted">{{ text }}</p>
+      <p style="margin:16px 0 0"><a class="btn" href="{{ home }}">{{ home_label }}</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

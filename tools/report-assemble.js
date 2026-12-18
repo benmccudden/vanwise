@@ -547,7 +547,7 @@
     return {
       kicker: COPY.kicker,
       vanLine: van,
-      metaLine: "Ref " + ref + " \u00b7 " + date + " \u00b7 " + COPY.metaSuffix,
+      metaLine: date + " \u00b7 " + COPY.metaSuffix,
       ownerFirst: (text(state.owner).split(/\s+/)[0] || ""),
       dateText: date,
       refText: ref,

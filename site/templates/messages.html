@@ -7,12 +7,12 @@
   <div class="wrap-wide job-page-wrap">
     {% if conversation %}
     <div class="dash-head">
-      <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>{% set t_owner = (conversation.name.split()[0] if actor[0] == 'repairer' and conversation.name else conversation.name or '') %}{% if t_owner %}{{ t_owner }} · {% endif %}{{ conversation.van or 'Your Van' }}</h1>
+      <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>{% set t_owner = (conversation.name.split()[0] if actor[0] == 'repairer' and conversation.name else conversation.name or '') %}{% if t_owner %}{{ t_owner }} · {% endif %}{{ conversation.van or 'Your van' }}</h1>
     </div>
     <p style="margin:0 0 14px">{% if link_token %}<a href="{{ url_for('status', token=link_token) }}">&larr; Back to your job</a>{% else %}<a href="{{ url_for('messages_inbox') }}">&larr; All messages</a>{% endif %}</p>
 
     <div class="card" id="messages">
-      <p class="muted" style="margin-top:0">{{ conversation.category }}{% if conversation.suburb %} &middot; {{ conversation.suburb|with_state }}{% endif %} &middot; Job {{ conversation.id }}</p>
+      <p class="muted" style="margin-top:0">{{ conversation.category }}{% if conversation.suburb %} &middot; {{ conversation.suburb|with_state }}{% endif %}{% if actor[0] == 'admin' %} &middot; Job {{ conversation.id }}{% endif %}</p>
       {% if thread %}
       <ul class="comm-list">
         {% for m in thread %}
@@ -33,7 +33,7 @@
           <label for="messages_text">Message</label>
           <textarea id="messages_text" name="message_text" rows="3" required maxlength="1000" placeholder="Type your message"></textarea>
         </div>
-        <button class="btn" type="submit">Send Message</button>
+        <button class="btn" type="submit">Send message</button>
       </form>
     </div>
     {% else %}
@@ -61,7 +61,7 @@
       {% endfor %}
     {% else %}
       <div class="card">
-        <h2 class="icon-h" style="font-size:1.1em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>No Conversations Yet</h2>
+        <h2 class="icon-h" style="font-size:1.1em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>No conversations yet</h2>
         <p class="muted" style="margin:0">Messages with {% if actor[0] == 'repairer' %}the owner and Concierge{% elif actor[0] == 'owner' %}Concierge and your repairer{% else %}owners and repairers{% endif %} will show up here, one thread per job.</p>
       </div>
     {% endif %}

@@ -273,6 +273,18 @@ STATE_TZ = {"QLD": "Australia/Brisbane", "NSW": "Australia/Sydney", "ACT": "Aust
             "NT": "Australia/Darwin", "WA": "Australia/Perth"}
 
 
+def nice_date(iso):
+    """'2027-09-04' -> '4 Sep 2027'."""
+    try:
+        d = datetime.date.fromisoformat((iso or "")[:10])
+    except ValueError:
+        return iso or ""
+    return f"{d.day} {d:%b %Y}"
+
+
+app.jinja_env.filters["nice_date"] = nice_date
+
+
 def _tz(name):
     name = name if any(name == t[0] for t in TIMEZONES) else DEFAULT_TZ
     try:
@@ -3164,8 +3176,9 @@ def _fee_statement(business, summary):
 
 
 PAYMENT_METHODS = ["Cash", "EFTPOS", "Bank Transfer"]
-SIGNUP_CATEGORIES = ["Fridge", "Water pumps and plumbing",
-                     "12V power and battery", "General repairs"]
+SIGNUP_CATEGORIES = ["Fridge", "Water pumps and plumbing", "Hot water", "Gas",
+                     "12V power and battery", "Air-conditioning",
+                     "Brakes and running gear", "General repairs"]
 LICENSE_TYPES = ["Electrical", "Gas", "Refrigeration", "Plumbing"]
 SERVICE_TYPES = ["Mobile", "Workshop", "Both"]
 SERVICE_LABELS = {"Mobile": "Mobile", "Workshop": "Workshop",
@@ -4411,8 +4424,8 @@ def owner_calendar():
            " j.name AS owner_name, j.token AS job_token"
            " FROM appointments a LEFT JOIN repairers p ON p.id = a.repairer_id"
            " JOIN jobs j ON j.id = a.job_id"
-           " WHERE a.appt_date >= ? AND a.status IN ('scheduled', 'done')")
-    params = [today]
+           " WHERE a.appt_date != '' AND a.status IN ('scheduled', 'done')")
+    params = []
     if not aggregate:
         sql += " AND lower(j.email) = ?"
         params.append(email)
@@ -4421,10 +4434,15 @@ def owner_calendar():
     for r in rows:
         v = _appt_view(r)
         v["job_token"] = r["job_token"]
+        v["van"] = r["van"]
+        v["business"] = r["repairer_business"] or r["repairer_name"] or "Your repairer"
+        v["upcoming"] = r["appt_date"] >= today and r["status"] == "scheduled"
+        v["ics"] = url_for("appointment_ics", appointment_id=r["id"], t=r["job_token"])
         appts.append(v)
-    return render_template("owner_calendar.html", appts=appts, cal_owner=True,
-                           pretty=pretty, csrf=csrf_token(),
-                           **_week_data("owner", None, None if aggregate else email))
+    upcoming = [a for a in appts if a["upcoming"]]
+    past = list(reversed([a for a in appts if not a["upcoming"]]))
+    return render_template("owner_calendar.html", upcoming=upcoming, past=past,
+                           pretty=pretty, csrf=csrf_token())
 
 
 SLOT_PX = 26  # height of one 30 minute row in the weekly calendar
@@ -4801,7 +4819,7 @@ def repairer_profile():
         return redirect(url_for("repairer_login"))
     d, docs = view
     return render_template("repairer_profile.html", repairer=d,
-                           timezones=TIMEZONES,
+                           timezones=TIMEZONES, signup_categories=SIGNUP_CATEGORIES,
                            tz_now=(d.get("timezone") or _tz_from_place(d.get("area") or "")),
                            hours=_repairer_hours(d), week_days=WEEK_DAYS,
                            time_options=_half_hour_options(),
@@ -4829,12 +4847,11 @@ def repairer_license_upload():
     if license_type not in LICENSE_TYPES:
         license_type = ""
     expires_at = clean(request.form.get("expires_at"), 12)
-    if expires_at:
-        try:
-            datetime.date.fromisoformat(expires_at)
-        except ValueError:
-            flash("Expiry date needs to be in the form 2027-06-30.", "error")
-            return redirect(url_for("repairer_licences"))
+    try:
+        datetime.date.fromisoformat(expires_at)
+    except ValueError:
+        flash("Please add the licence's expiry date.", "error")
+        return redirect(url_for("repairer_licences"))
     os.makedirs(LICENSE_DIR, exist_ok=True)
     stored = rid + "_" + secrets.token_hex(6) + ext
     with open(os.path.join(LICENSE_DIR, stored), "wb") as f:
@@ -4879,7 +4896,7 @@ def repairer_profile_update():
         "phone": clean(request.form.get("phone"), 40),
         "email": clean(request.form.get("email"), 120),
         "area": clean(request.form.get("area"), 160),
-        "categories": clean(request.form.get("categories"), 300),
+        "categories": ", ".join(c for c in SIGNUP_CATEGORIES if c in request.form.getlist("categories")),
         "payments": ", ".join(m for m in PAYMENT_METHODS
                               if m in request.form.getlist("payments")),
         "hourly_rate": _clean_rate(request.form.get("hourly_rate")),
@@ -4974,6 +4991,16 @@ def admin_report_save(job_id):
 def admin_upload(upload_id):
     row = con.execute("SELECT * FROM uploads WHERE id = ?", (upload_id,)).fetchone()
     if not row:
+        abort(404)
+    return send_from_directory(UPLOAD_DIR, row["stored"], mimetype=row["mime"] or None)
+
+
+@app.get("/s/<token>/file/<upload_id>")
+def status_upload(token, upload_id):
+    """An owner's own photo or video, via their job link."""
+    job = db.by_token(con, token)
+    row = con.execute("SELECT * FROM uploads WHERE id = ?", (upload_id,)).fetchone()
+    if not job or not row or row["job_id"] != job["id"]:
         abort(404)
     return send_from_directory(UPLOAD_DIR, row["stored"], mimetype=row["mime"] or None)
 
@@ -5085,7 +5112,8 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
             saved["owner"] = _first_name(saved["owner"])
         data["saved"] = saved
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
-    page = page.replace("__TITLE__", ("Repair brief " if only == "repairer" else "Pulse Check ") + job["id"])
+    page = page.replace("__TITLE__", ("Repair brief " if only == "repairer" else "Pulse Check ")
+                        + (job["id"] if not only else "\u00b7 " + (job["van"] or "your van")))
     page = page.replace("__ASSEMBLE__", assemble)
     page = page.replace("__SITE_CHROME__",
                         render_template("_site_header.html")
@@ -5391,6 +5419,35 @@ def _backfill_notices():
 
 
 _backfill_notices()
+
+
+def _error_page(code, heading, text):
+    if session.get("admin"):
+        home, label = url_for("dashboard"), "Back to your dashboard"
+    elif session.get("repairer_id"):
+        home, label = url_for("repairer_dashboard"), "Back to your dashboard"
+    elif session.get("owner"):
+        home, label = url_for("owner_dashboard"), "Back to your dashboard"
+    else:
+        home, label = url_for("index"), "Back to VanPulse"
+    try:
+        return render_template("error.html", code=code, heading=heading, text=text,
+                               home=home, home_label=label), code
+    except Exception:
+        return f"{heading}. {text}", code
+
+
+@app.errorhandler(404)
+def _not_found(e):
+    return _error_page(404, "We can't find that page",
+                       "The link may be old or mistyped. If it came from a text or email, "
+                       "log in and you'll find your jobs on your dashboard.")
+
+
+@app.errorhandler(500)
+def _server_error(e):
+    return _error_page(500, "Something went wrong",
+                       "That's on us, not you. Try again in a minute, or message Ben if it keeps happening.")
 
 
 def pretty_label(key):

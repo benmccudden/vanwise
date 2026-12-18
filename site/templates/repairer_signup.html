@@ -7,7 +7,7 @@
   <div class="wrap form-wrap">
     <div class="card">
       <p class="eyebrow">{{ brand }}</p>
-      <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>Join as a Repairer</h1>
+      <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>Join as a repairer</h1>
       <p class="muted" style="font-size:.94em">Apply to join the VanPulse bench. Concierge reviews every application and will text you login details if approved. VanPulse charges $30 per booked job accepted from a brief.</p>
 
       {% with messages = get_flashed_messages(with_categories=true) %}
@@ -23,11 +23,11 @@
           <input id="su-website" type="text" name="website" tabindex="-1" autocomplete="off">
         </div>
         <div class="field">
-          <label for="su-business">Business Name</label>
+          <label for="su-business">Business name</label>
           <input id="su-business" type="text" name="business" value="{{ form.business or '' }}" autocomplete="organization" required>
         </div>
         <div class="field">
-          <label for="su-name">Your Name</label>
+          <label for="su-name">Your name</label>
           <input id="su-name" type="text" name="name" value="{{ form.name or '' }}" autocomplete="name" required>
         </div>
         <div class="field">
@@ -39,40 +39,40 @@
           <input id="su-email" type="email" name="email" value="{{ form.email or '' }}" autocomplete="email" required>
         </div>
         <div class="field">
-          <label for="su-area">Area You Cover</label>
+          <label for="su-area">Area you cover</label>
           <input id="su-area" type="text" name="area" value="{{ form.area or '' }}" placeholder="e.g. Sunshine Coast, mobile" autocomplete="off" required>
         </div>
         <div class="field">
-          <span class="label">Work Categories</span>
+          <span class="label">Work categories</span>
           {% for c in signup_categories %}
           <label class="pay-check"><input type="checkbox" name="categories" value="{{ c }}"{% if form.categories and c in form.categories %} checked{% endif %}> {{ c }}</label>
           {% endfor %}
         </div>
         <div class="field">
-          <span class="label">How Do You Work?</span>
+          <span class="label">How do you work?</span>
           {% for s in service_types %}
           <label class="pay-check"><input type="radio" name="service_type" value="{{ s }}"{% if form.service_type == s %} checked{% endif %}> {{ service_labels[s] }}</label>
           {% endfor %}
         </div>
         <div class="field">
-          <span class="label">Payments Accepted</span>
+          <span class="label">Payments accepted</span>
           {% for m in payment_methods %}
           <label class="pay-check"><input type="checkbox" name="payments" value="{{ m }}"{% if form.payments and m in form.payments %} checked{% endif %}> {{ m }}</label>
           {% endfor %}
         </div>
         <div class="field">
-          <label for="su-hourly">Hourly Rate ($/hr)</label>
+          <label for="su-hourly">Hourly rate ($/hr)</label>
           <input id="su-hourly" type="number" name="hourly_rate" min="1" max="999" step="1" inputmode="numeric" value="{{ form.hourly_rate or '' }}" placeholder="e.g. 120" required>
         </div>
         <div class="field">
-          <label for="su-notes">Anything Else We Should Know (optional)</label>
+          <label for="su-notes">Anything else we should know (optional)</label>
           <textarea id="su-notes" name="notes" rows="3">{{ form.notes or '' }}</textarea>
         </div>
         <label class="pay-check" style="display:block;margin:14px 0">
           <input type="checkbox" name="agree"{% if form.agree %} checked{% endif %}>
           I understand VanPulse charges $30 per owner-confirmed booking, invoiced monthly and due within 7 days. Jobs cancelled before attendance are credited. Unpaid fees pause new briefs.
         </label>
-        <button class="btn wide" type="submit">Send Application</button>
+        <button class="btn wide" type="submit">Send application</button>
       </form>
       <p class="muted" style="text-align:center;font-size:.88em;margin-top:14px">
         Already approved? <a href="{{ url_for('repairer_login') }}">Sign in</a>

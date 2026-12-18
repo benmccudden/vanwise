@@ -22,7 +22,7 @@
 
     {% if applications %}
     <div class="card" style="margin-top:16px;border-color:#9dc0b6">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Applications Awaiting Approval</h2>
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Applications awaiting approval</h2>
       {% for r in applications %}
       <div class="ref-item">
         <div class="ref-top">
@@ -33,9 +33,9 @@
           <div class="job-rowline"><dt>Contact</dt><dd>{{ r.name }}{% if r.phone %} &middot; {{ r.phone }}{% endif %}{% if r.email %} &middot; <a href="mailto:{{ r.email }}">{{ r.email }}</a>{% endif %}</dd></div>
           {% if r.area %}<div class="job-rowline"><dt>Area</dt><dd>{{ r.area|with_state }}</dd></div>{% endif %}
           {% if r.categories %}<div class="job-rowline"><dt>Categories</dt><dd>{{ r.categories }}</dd></div>{% endif %}
-          {% if r.service_type %}<div class="job-rowline"><dt>Service Type</dt><dd>{{ service_labels[r.service_type] }}</dd></div>{% endif %}
+          {% if r.service_type %}<div class="job-rowline"><dt>Service type</dt><dd>{{ service_labels[r.service_type] }}</dd></div>{% endif %}
           {% if r.payments %}<div class="job-rowline"><dt>Payments</dt><dd>{{ r.payments }}</dd></div>{% endif %}
-          {% if r.hourly_rate %}<div class="job-rowline"><dt>Hourly Rate</dt><dd>${{ r.hourly_rate }}/hr</dd></div>{% endif %}
+          {% if r.hourly_rate %}<div class="job-rowline"><dt>Hourly rate</dt><dd>${{ r.hourly_rate }}/hr</dd></div>{% endif %}
           {% if r.notes %}<div class="job-rowline"><dt>Notes</dt><dd>{{ r.notes }}</dd></div>{% endif %}
           <div class="job-rowline"><dt>Applied</dt><dd>{{ r.created_at[:10] }}</dd></div>
         </dl>
@@ -63,7 +63,7 @@
 
     <div class="card" id="add-repairer-card" style="margin-top:16px" hidden>
       <div class="add-card-head">
-        <h2 class="icon-h" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 20c1.2-3.6 3.6-5.4 6.5-5.4 1.2 0 2.3.3 3.3.9"/><path d="M19 8v6M16 11h6"/></svg>Add a Repairer</h2>
+        <h2 class="icon-h" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 20c1.2-3.6 3.6-5.4 6.5-5.4 1.2 0 2.3.3 3.3.9"/><path d="M19 8v6M16 11h6"/></svg>Add a repairer</h2>
         <button type="button" class="btn quiet small" aria-label="Close add repairer form" onclick="document.getElementById('add-repairer-card').hidden=true;document.getElementById('add-repairer-btn').hidden=false;">&#10007; Close</button>
       </div>
       <form method="post">
@@ -94,25 +94,25 @@
           <input id="r-categories" type="text" name="categories" placeholder="e.g. Fridge, 12V" autocomplete="off">
         </div>
         <div class="field">
-          <label class="label">Payments Accepted</label>
+          <label class="label">Payments accepted</label>
           <div class="pay-checks">
             {% for m in payment_methods %}<label class="pay-check"><input type="checkbox" name="payments" value="{{ m }}">{{ m }}</label>{% endfor %}
           </div>
           <p class="help">Tick what they take. Workshops usually have EFTPOS; many mobile repairers are cash or bank transfer only.</p>
         </div>
         <div class="field">
-          <label for="r-hourly">Hourly Rate ($/hr)</label>
+          <label for="r-hourly">Hourly rate ($/hr)</label>
           <input id="r-hourly" type="number" name="hourly_rate" min="1" max="999" step="1" inputmode="numeric" placeholder="e.g. 120" required>
           <p class="help">Their exact hourly rate, used instead of a price band when quoting.</p>
         </div>
         <div class="field">
-          <label class="label">Service Type</label>
+          <label class="label">Service type</label>
           <div class="pay-checks">
             {% for s in service_types %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}">{{ service_labels[s] }}</label>{% endfor %}
           </div>
         </div>
         <div class="field">
-          <label for="r-password">Login Password</label>
+          <label for="r-password">Login password</label>
           <input id="r-password" type="password" name="password" autocomplete="new-password">
           <p class="help">Optional. Set a password and give it to the repairer so they can log in, upload licence documents and respond to briefs.</p>
         </div>
@@ -126,7 +126,7 @@
         </div>
         <div class="add-card-actions">
           <button type="button" class="btn quiet" onclick="document.getElementById('add-repairer-card').hidden=true;document.getElementById('add-repairer-btn').hidden=false;">Close</button>
-          <button class="btn" type="submit">Save Repairer</button>
+          <button class="btn" type="submit">Save repairer</button>
         </div>
       </form>
     </div>
@@ -164,16 +164,16 @@
           <div class="job-rowline"><dt>Payments</dt><dd>{{ r.payments }}</dd></div>
           {% endif %}
           {% if r.hourly_rate %}
-          <div class="job-rowline"><dt>Hourly Rate</dt><dd>${{ r.hourly_rate }}/hr</dd></div>
+          <div class="job-rowline"><dt>Hourly rate</dt><dd>${{ r.hourly_rate }}/hr</dd></div>
           {% endif %}
           {% if r.license_docs %}
-          <div class="job-rowline"><dt>Licence Docs</dt><dd>{% for doc in r.license_docs %}<a class="lic-doc{{ ' expiring' if doc.status == 'expiring' else ' expired' if doc.status == 'expired' else '' }}" href="{{ url_for('admin_license_file', repairer_id=r.id, license_id=doc.id) }}">{{ doc.license_type or 'Licence' }}{% if doc.expires_at %} (exp {{ doc.expires_at }}){% endif %}</a>{% if not loop.last %} &middot; {% endif %}{% endfor %}</dd></div>
+          <div class="job-rowline"><dt>Licence docs</dt><dd>{% for doc in r.license_docs %}<a class="lic-doc{{ ' expiring' if doc.status == 'expiring' else ' expired' if doc.status == 'expired' else '' }}" href="{{ url_for('admin_license_file', repairer_id=r.id, license_id=doc.id) }}">{{ doc.license_type or 'Licence' }}{% if doc.expires_at %} (exp {{ doc.expires_at|nice_date }}){% endif %}</a>{% if not loop.last %} &middot; {% endif %}{% endfor %}</dd></div>
           {% endif %}
           {% if r.notes %}
           <div class="job-rowline"><dt>Notes</dt><dd>{{ r.notes }}</dd></div>
           {% endif %}
           {% if r.fee_due_n or r.fee_paid_n or r.fee_waived_n %}
-          <div class="job-rowline"><dt>VanPulse Fees</dt><dd>
+          <div class="job-rowline"><dt>VanPulse fees</dt><dd>
             {% if r.fee_overdue %}<b style="color:#8c3a22">Overdue</b> &middot; {% endif %}
             Due ${{ r.fee_due_total }} ({{ r.fee_due_n }} job{{ '' if r.fee_due_n == 1 else 's' }})
             {% if r.fee_paid_n %} &middot; Paid {{ r.fee_paid_n }}{% endif %}
@@ -183,7 +183,7 @@
         </dl>
         {% if r.fee_due_n %}
         <details class="opt-note" style="margin-top:8px">
-          <summary>Fee Statement</summary>
+          <summary>Fee statement</summary>
           <textarea readonly rows="8" style="width:100%;box-sizing:border-box;margin-top:8px" onclick="this.select()">{{ r.fee_statement }}</textarea>
           {% for f in r.fee_unbilled + r.fee_billed_unpaid %}
           <div class="muted ref-meta" style="margin:8px 0 0">{{ (f.booked_at or '')[:10] }} &middot; {{ f.van or f.job_id }}{% if f.suburb %} &middot; {{ f.suburb|with_state }}{% endif %} &middot; $30
@@ -201,7 +201,7 @@
               <input type="hidden" name="csrf" value="{{ csrf }}">
               <input type="hidden" name="action" value="fee-bill">
               <input type="hidden" name="repairer_id" value="{{ r.id }}">
-              <button class="btn small" type="submit">Mark Billed (${{ r.fee_unbilled|length * 30 }})</button>
+              <button class="btn small" type="submit">Mark billed (${{ r.fee_unbilled|length * 30 }})</button>
             </form>
             {% endif %}
             {% if r.fee_billed_unpaid %}
@@ -209,7 +209,7 @@
               <input type="hidden" name="csrf" value="{{ csrf }}">
               <input type="hidden" name="action" value="fee-paid">
               <input type="hidden" name="repairer_id" value="{{ r.id }}">
-              <button class="btn small" type="submit">Mark Paid (${{ r.fee_billed_unpaid|length * 30 }})</button>
+              <button class="btn small" type="submit">Mark paid (${{ r.fee_billed_unpaid|length * 30 }})</button>
             </form>
             {% endif %}
           </div>
@@ -254,25 +254,25 @@
               <input id="e-categories-{{ r.id }}" type="text" name="categories" value="{{ r.categories or '' }}" autocomplete="off">
             </div>
             <div class="field">
-              <label class="label">Payments Accepted</label>
+              <label class="label">Payments accepted</label>
               <div class="pay-checks">
                 {% for m in payment_methods %}<label class="pay-check"><input type="checkbox" name="payments" value="{{ m }}"{% if m in r.payment_list %} checked{% endif %}>{{ m }}</label>{% endfor %}
               </div>
               <p class="help">Tick what they take. Workshops usually have EFTPOS; many mobile repairers are cash or bank transfer only.</p>
             </div>
             <div class="field">
-              <label for="e-hourly-{{ r.id }}">Hourly Rate ($/hr)</label>
+              <label for="e-hourly-{{ r.id }}">Hourly rate ($/hr)</label>
               <input id="e-hourly-{{ r.id }}" type="number" name="hourly_rate" min="1" max="999" step="1" inputmode="numeric" value="{{ r.hourly_rate or '' }}" placeholder="e.g. 120" required>
               <p class="help">Their exact hourly rate, used instead of a price band when quoting.</p>
             </div>
             <div class="field">
-              <label class="label">Service Type</label>
+              <label class="label">Service type</label>
               <div class="pay-checks">
                 {% for s in service_types %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}"{% if r.service_type == s %} checked{% endif %}>{{ service_labels[s] }}</label>{% endfor %}
               </div>
             </div>
             <div class="field">
-              <label for="e-password-{{ r.id }}">Login Password</label>
+              <label for="e-password-{{ r.id }}">Login password</label>
               <input id="e-password-{{ r.id }}" type="password" name="password" autocomplete="new-password">
               <p class="help">Leave blank to keep the current password.</p>
             </div>
@@ -284,7 +284,7 @@
               <label for="e-logo-{{ r.id }}">Logo (optional)</label>
               <input id="e-logo-{{ r.id }}" type="file" name="logo" accept="image/png,image/jpeg,image/webp">
             </div>
-            <button class="btn quiet" type="submit">Save Repairer</button>
+            <button class="btn quiet" type="submit">Save repairer</button>
           </form>
           <div class="rep-dangerzone">
             <form method="post">

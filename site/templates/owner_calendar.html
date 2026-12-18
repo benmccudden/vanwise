@@ -1,17 +1,36 @@
 {% extends "base.html" %}
-{% block title %}Calendar &middot; {{ brand }}{% endblock %}
+{% block title %}Bookings &middot; {{ brand }}{% endblock %}
 {% block bodyclass %}admin-page{% endblock %}
 
 {% block content %}
 <section class="section-tight type-owner-page">
   <div class="wrap-wide job-page-wrap">
+    <div class="dash-head"><h1>Bookings</h1></div>
 
-    <div class="dash-head">
-      <h1>Calendar</h1>
-    </div>
+    <section class="card" aria-label="Upcoming bookings">
+      <h2>Upcoming</h2>
+      {% for a in upcoming %}
+      <div class="week-row">
+        <b>{{ a.date_label }} &middot; {{ a.slot_label }}</b>
+        <span><a href="{{ url_for('status', token=a.job_token) }}">{{ a.van or 'Your van' }}</a> &middot; {{ a.business }}</span>
+        <span><a href="{{ a.ics }}">Add to calendar</a></span>
+      </div>
+      {% else %}
+      <p class="muted" style="margin:0">No bookings coming up. When you book a repairer, the date shows here.</p>
+      {% endfor %}
+    </section>
 
-    {% include "_calendar_week.html" %}
-
+    {% if past %}
+    <section class="card" aria-label="Past bookings">
+      <h2>Past</h2>
+      {% for a in past %}
+      <div class="week-row">
+        <b>{{ a.date_label }} &middot; {{ a.slot_label }}</b>
+        <span><a href="{{ url_for('status', token=a.job_token) }}">{{ a.van or 'Your van' }}</a> &middot; {{ a.business }}</span>
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
   </div>
 </section>
 {% endblock %}

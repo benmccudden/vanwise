@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Your Profile &middot; {{ brand }}{% endblock %}
+{% block title %}Profile &middot; {{ brand }}{% endblock %}
 {% block bodyclass %}admin-page{% endblock %}
 
 {% block content %}
@@ -23,7 +23,7 @@
           <input id="p-business" type="text" name="business" value="{{ repairer.business or '' }}" autocomplete="organization">
         </div>
         <div class="field">
-          <label for="p-name">Your Name</label>
+          <label for="p-name">Your name</label>
           <input id="p-name" type="text" name="name" value="{{ repairer.name }}" required autocomplete="name">
         </div>
         <div class="field">
@@ -39,11 +39,14 @@
           <input id="p-area" type="text" name="area" value="{{ repairer.area or '' }}" placeholder="e.g. Sunshine Coast, mobile">
         </div>
         <div class="field">
-          <label for="p-categories">Categories</label>
-          <input id="p-categories" type="text" name="categories" value="{{ repairer.categories or '' }}" placeholder="e.g. Fridge, 12V">
+          <span class="label">Categories</span>
+          {% set mine = (repairer.categories or '').split(', ') %}
+          {% for c in signup_categories %}
+          <label class="pay-check"><input type="checkbox" name="categories" value="{{ c }}"{% if c in mine %} checked{% endif %}> {{ c }}</label>
+          {% endfor %}
         </div>
         <div class="field">
-          <label class="label">Payments Accepted</label>
+          <label class="label">Payments accepted</label>
           <div class="pay-checks">
             {% for m in payment_methods %}<label class="pay-check"><input type="checkbox" name="payments" value="{{ m }}"{% if m in repairer.payment_list %} checked{% endif %}>{{ m }}</label>{% endfor %}
           </div>
@@ -56,12 +59,12 @@
           <p class="help">Times on the site show in this time zone.</p>
         </div>
         <div class="field">
-          <label for="p-hourly">Hourly Rate ($/hr)</label>
+          <label for="p-hourly">Hourly rate ($/hr)</label>
           <input id="p-hourly" type="number" name="hourly_rate" min="1" max="999" step="1" inputmode="numeric" value="{{ repairer.hourly_rate or '' }}" placeholder="e.g. 120" required>
           <p class="help">Required. Your quote range is worked out from it: labour hours × your rate + parts.</p>
         </div>
         <div class="field">
-          <label class="label">Service Type</label>
+          <label class="label">Service type</label>
           <div class="pay-checks">
             {% for s, label in service_labels.items() %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}"{% if repairer.service_type == s %} checked{% endif %}>{{ label }}</label>{% endfor %}
           </div>
@@ -82,6 +85,7 @@
         <fieldset class="field hours-field">
           <legend>Days and hours available</legend>
           <p class="help">Jobs are only booked inside these hours. Times go in 30 minute steps.</p>
+          <button type="button" class="btn quiet small" id="hours-copy" style="margin:4px 0 10px">Use Monday's hours for Tue to Fri</button>
           {% for day, label in week_days %}
           {% set h = hours[day] %}
           <div class="hours-row">
@@ -101,11 +105,27 @@
           {% if repairer.logo_path %}<p style="margin:0 0 8px"><img class="rep-logo" src="{{ url_for('static', filename='img/repairer-logos/' ~ repairer.logo_path) }}" alt=""> {{ repairer.business or repairer.name }}</p>{% endif %}
           <input id="p-logo" type="file" name="logo" accept="image/png,image/jpeg,image/webp">
         </div>
-        <button class="btn" type="submit">Save Profile</button>
+        <button class="btn" type="submit">Save profile</button>
       </form>
     </div>
 
 
   </div>
 </section>
+<script>
+(function () {
+  var b = document.getElementById("hours-copy");
+  if (!b) return;
+  b.addEventListener("click", function () {
+    var f = b.form || document;
+    function q(n) { return f.querySelector('[name="' + n + '"]'); }
+    ["tue", "wed", "thu", "fri"].forEach(function (d) {
+      q("hours_" + d + "_on").checked = q("hours_mon_on").checked;
+      q("hours_" + d + "_start").value = q("hours_mon_start").value;
+      q("hours_" + d + "_end").value = q("hours_mon_end").value;
+    });
+    b.textContent = "Copied. Save profile to keep it.";
+  });
+})();
+</script>
 {% endblock %}

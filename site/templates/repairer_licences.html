@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Your Licences &middot; {{ brand }}{% endblock %}
+{% block title %}Licences &middot; {{ brand }}{% endblock %}
 {% block bodyclass %}admin-page{% endblock %}
 
 {% block content %}
@@ -19,7 +19,7 @@
       {% if license_docs %}
         {% for doc in license_docs %}
         <div class="rep-doc-row">
-          <span><b>{{ doc.license_type or 'Licence' }}</b>{% if doc.expires_at %} &middot; Expires {{ doc.expires_at }}{% endif %}
+          <span><b>{{ doc.license_type or 'Licence' }}</b>{% if doc.expires_at %} &middot; Expires {{ doc.expires_at|nice_date }}{% endif %}
             <span class="rep-chip {{ 'bad' if doc.status == 'expired' else 'warn' if doc.status == 'expiring' else 'ok' }}" style="margin-left:6px">{% if doc.status == 'expired' %}Expired{% elif doc.status == 'expiring' %}Expiring Soon{% else %}On File{% endif %}</span></span>
           <span style="display:inline-flex;gap:8px;align-items:center">
             <a class="btn quiet small" href="{{ url_for('repairer_license_file', license_id=doc.id) }}">View</a>
@@ -37,20 +37,20 @@
       <form method="post" action="{{ url_for('repairer_license_upload') }}" enctype="multipart/form-data" style="margin-top:16px">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <div class="field">
-          <label for="lic-type">Licence Type</label>
+          <label for="lic-type">Licence type</label>
           <select id="lic-type" name="license_type">
             {% for t in license_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
           </select>
         </div>
         <div class="field">
-          <label for="lic-expires">Expiry Date (optional)</label>
-          <input id="lic-expires" type="date" name="expires_at">
+          <label for="lic-expires">Expiry date</label>
+          <input id="lic-expires" type="date" name="expires_at" required>
         </div>
         <div class="field">
           <label for="lic-file">Document (PDF or photo, max 5 MB)</label>
           <input id="lic-file" type="file" name="license_file" accept=".pdf,.png,.jpg,.jpeg,.webp" required>
         </div>
-        <button class="btn" type="submit">Upload Licence</button>
+        <button class="btn" type="submit">Upload licence</button>
       </form>
     </div>
 

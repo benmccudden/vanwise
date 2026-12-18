@@ -58,21 +58,21 @@
     <section class="card job-assessment" aria-label="Assessment">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>Assessment</h2>
       {% if not closed and not booked_ref %}
-      <a class="btn wide{{ ' quiet' if job.report_ready }}" href="{{ url_for('admin_report', job_id=job.id) }}" target="_blank" title="Open the Assessment Builder">{{ 'Assessment Published ✓' if job.report_ready else 'Publish Assessment' }}</a>
+      <a class="btn wide{{ ' quiet' if job.report_ready }}" href="{{ url_for('admin_report', job_id=job.id) }}" target="_blank" title="Open the Assessment Builder">{{ 'Assessment published ✓' if job.report_ready else 'Publish assessment' }}</a>
       {% endif %}
       <div class="job-actions-grid">
           {% if job.report_ready %}
-          <a class="btn quiet" href="{{ url_for('status_report', token=job.token) }}" target="_blank">View Assessment</a>
-          <a class="btn quiet" href="{{ url_for('admin_brief', job_id=job.id) }}" target="_blank">Repair Brief</a>
+          <a class="btn quiet" href="{{ url_for('status_report', token=job.token) }}" target="_blank">View assessment</a>
+          <a class="btn quiet" href="{{ url_for('admin_brief', job_id=job.id) }}" target="_blank">Repair brief</a>
           {% endif %}
           {% if owner_sms_href and job.status != 'sent' and not booked_ref %}
-          <a class="btn quiet" href="{{ owner_sms_href }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Text Owner</a>
+          <a class="btn quiet" href="{{ owner_sms_href }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Text owner</a>
           <form method="post">
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <input type="hidden" name="action" value="texted">
             <input type="hidden" name="audience" value="owner">
             <input type="hidden" name="sent" value="{{ '0' if owner_texted else '1' }}">
-            <button class="btn quiet{{ ' done' if owner_texted }}" type="submit" aria-pressed="{{ 'true' if owner_texted else 'false' }}">{{ '✓ Texted, undo' if owner_texted else 'Mark Texted' }}</button>
+            <button class="btn quiet{{ ' done' if owner_texted }}" type="submit" aria-pressed="{{ 'true' if owner_texted else 'false' }}">{{ '✓ Texted, undo' if owner_texted else 'Mark texted' }}</button>
           </form>
           {% endif %}
       </div>
@@ -91,7 +91,7 @@
           <input id="payment-ref" type="text" name="payment_ref" maxlength="80" placeholder="e.g. paid by phone, bank transfer">
         </div>
         {% endif %}
-        <button class="btn quiet" type="submit">{{ 'Mark Unpaid' if job.paid else 'Mark Paid' }}</button>
+        <button class="btn quiet" type="submit">{{ 'Mark unpaid' if job.paid else 'Mark paid' }}</button>
       </form>
     </section>
     {% endif %}
@@ -104,9 +104,9 @@
 
         <details class="card">
           <summary class="submission-summary"><span class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>Customer&rsquo;s Submission: Story, Photos &amp; Answers</span></summary>
-          <h3 class="icon-h" style="margin:16px 0 6px;font-size:1em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>In Their Words</h3>
+          <h3 class="icon-h" style="margin:16px 0 6px;font-size:1em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>In their words</h3>
           <p style="white-space:pre-wrap;margin:0">{{ job.story or '(nothing written)' }}</p>
-          <h3 class="icon-h" style="margin:16px 0 6px;font-size:1em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Photos and Video
+          <h3 class="icon-h" style="margin:16px 0 6px;font-size:1em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Photos and video
             <span class="muted" style="font-weight:400;font-size:.85em">({{ files|length }})</span>
           </h3>
           {% if files %}
@@ -132,7 +132,7 @@
           <p class="muted" style="margin:0">Nothing uploaded.</p>
           {% endif %}
           {% if intake %}
-          <h3 class="icon-h" style="margin:16px 0 6px;font-size:1em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>Everything They Answered</h3>
+          <h3 class="icon-h" style="margin:16px 0 6px;font-size:1em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>Everything they answered</h3>
           <dl class="kv">
             {% for key, value in intake.items() %}
             {% if value and key != 'safety' and key != 'story' %}
@@ -162,7 +162,7 @@
               </div>
               <p class="muted ref-meta">{{ a.business or 'No repairer yet' }}{% if a.notes %} &middot; {{ a.notes }}{% endif %}</p>
               <div class="appt-row-actions">
-                <a class="btn quiet small" href="{{ url_for('appointment_ics', appointment_id=a.id) }}">Add to Calendar</a>
+                <a class="btn quiet small" href="{{ url_for('appointment_ics', appointment_id=a.id) }}">Add to calendar</a>
                 {% if a.status == 'scheduled' %}
                 <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="appt-cancel"><input type="hidden" name="appointment_id" value="{{ a.id }}"><button class="btn quiet small" type="submit">Cancel</button></form>
                 {% endif %}
@@ -205,7 +205,7 @@
           {% endif %}
           {% if not job_done %}
           <details class="opt-note" style="margin-top:14px">
-            <summary>Schedule Appointment</summary>
+            <summary>Schedule appointment</summary>
           <form method="post" class="appt-form">
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <input type="hidden" name="action" value="appt-create">
@@ -236,7 +236,7 @@
               <label for="na-notes">Notes (optional)</label>
               <input id="na-notes" type="text" name="appt_notes" placeholder="e.g. Gate code, access">
             </div>
-            <button class="btn quiet" type="submit">Schedule Appointment</button>
+            <button class="btn quiet" type="submit">Schedule appointment</button>
           </form>
           </details>
           {% endif %}
@@ -268,7 +268,7 @@
         <form method="post" class="job-close-form" onsubmit="return confirm('Close this job?');">
           <input type="hidden" name="csrf" value="{{ csrf }}">
           <input type="hidden" name="action" value="delete">
-          <button class="btn danger small" type="submit">Close Job</button>
+          <button class="btn danger small" type="submit">Close job</button>
         </form>
         {% endif %}
       </div>
@@ -307,7 +307,7 @@ window.briefSms = function (sel) {
     var can = !!id;
     aud.value = can ? "repairer:" + id : "";
     sent.value = texted ? "0" : "1";
-    btn.textContent = texted ? "✓ Texted, undo" : "Mark Texted";
+    btn.textContent = texted ? "✓ Texted, undo" : "Mark texted";
     btn.setAttribute("aria-pressed", texted ? "true" : "false");
     btn.classList.toggle("off", !can);
     btn.classList.toggle("done", can && texted);
