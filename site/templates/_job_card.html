@@ -21,8 +21,9 @@
                 <span class="job-price-was">vs {{ ref.quote.amount_label }}</span>
               </span>
               {% else %}
-              <span class="job-price-main">
-                <span class="job-price-label">{{ 'Booked' if ref.status in ('booked', 'done') else 'Quote' }}</span>
+              {% set price_label = ('Paid' if ref.paid_at else 'Unpaid') if ref.status == 'done' else 'Booked' if ref.status == 'booked' else 'Cancelled' if ref.status == 'cancelled' else 'Quote' %}
+              <span class="job-price-main{{ ' job-price-unpaid' if price_label == 'Unpaid' else ' job-price-paid' if price_label == 'Paid' else '' }}">
+                <span class="job-price-label">{{ price_label }}</span>
                 <span class="job-price-amt">{{ ref.quote.amount_label }}</span>
               </span>
               {% endif %}

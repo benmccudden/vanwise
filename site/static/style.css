@@ -1637,3 +1637,7 @@ a.owner-job-row { display: block; color: inherit; }
 .sent-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sent-video { display: flex; align-items: center; justify-content: center; height: 100%; font-weight: 650; color: var(--muted); }
 .job-head2 .jc-where::before, .jc-where::before { content: none !important; } .jc-row { display: flex; flex-wrap: wrap; column-gap: 14px; row-gap: 2px; }
+.job-price-main.job-price-paid { background: #e4f1e9; border-color: #bfe3cf; }
+.job-price-main.job-price-paid .job-price-label { color: var(--ok); }
+.job-price-main.job-price-unpaid { background: var(--warn-soft); border-color: #f0ddba; }
+.job-price-main.job-price-unpaid .job-price-label { color: var(--warn); }
