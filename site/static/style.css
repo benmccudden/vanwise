@@ -1658,3 +1658,4 @@ a.owner-job-row { display: block; color: inherit; }
 /* One type scale: every signed-in page matches (15px base, 30/26px titles,
    17px card headings, the same buttons). The brand font is the wordmark only. */
 .brief-btn { border-radius: 999px !important; font-size: .95em !important; font-weight: 700 !important; min-height: 44px !important; }
+.acct-pick-item { flex-shrink: 0; height: auto !important; min-height: 44px; padding-top: 7px; padding-bottom: 7px; line-height: 1.3; }
