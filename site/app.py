@@ -3634,7 +3634,6 @@ def repairer_logout():
 
 
 _PART_BANDS = None
-_PART_LABELS = {}
 LABOUR_HOURS = {
     "under 30 minutes": (0.25, 0.5),
     "0.5\u20131 hour": (0.5, 1),
@@ -3656,7 +3655,6 @@ def _part_bands():
         _PART_BANDS = {}
         for m in re.finditer(r'\{\s*id:\s*"([^"]+)",\s*label:\s*"([^"]*)".*?band:\s*"([^"]*)"', block, re.S):
             _PART_BANDS[m.group(1)] = m.group(3).encode().decode("unicode_escape")
-            _PART_LABELS[m.group(1)] = m.group(2).encode().decode("unicode_escape")
     return _PART_BANDS
 
 
@@ -3676,44 +3674,6 @@ def _part_price(state):
     if len(nums) == 1 or ";" in band:
         return (nums[0], nums[0])
     return (min(nums), max(nums))
-
-
-def _main_part_id(state):
-    ranked = [x for x in (state.get("rankedParts") or []) if x]
-    return ranked[0] if ranked else ("__custom__" if (state.get("partOther") or "").strip()
-                                     else (state.get("part") or "none"))
-
-
-def _quote_breakdown(job, repairer, cents):
-    """Rough split of a quote into labour and parts, for the owner. [] if it can't be shown."""
-    if not cents or not repairer:
-        return []
-    try:
-        rate = float(re.sub(r"[^\d.]", "", repairer["hourly_rate"] or "") or 0)
-    except (ValueError, TypeError):
-        rate = 0
-    if rate <= 0:
-        return []
-    st = db.report_state(job)
-    part = _part_price(st)
-    pid = _main_part_id(st)
-    if part is None:
-        return []  # part price unknown, so labour can't be split out honestly
-    part_cost = int(round((part[0] + part[1]) / 2)) if part else 0
-    total = cents / 100
-    labour = total - part_cost
-    if labour <= 0:
-        return []
-    hours = round(labour / rate * 4) / 4
-    hrs = (f"{hours:g} hr" if hours == 1 else f"{hours:g} hrs") if hours >= 0.25 else "under 15 min"
-    rows = [("Labour", f"about {hrs} at ${rate:g}/hr", "$" + f"{labour:,.0f}")]
-    if part_cost:
-        _part_bands()
-        rows.append(("Parts", re.sub(r"\s*\(.*?\)", "", _PART_LABELS.get(pid, "parts")).lower(),
-                     "$" + f"{part_cost:,}"))
-    elif pid == "none":
-        rows.append(("Parts", "None expected", "$0"))
-    return [{"what": w, "detail": d, "amount": a} for w, d, a in rows]
 
 
 def _quote_range_numbers(job, repairer=None):
@@ -3916,6 +3876,9 @@ def _quote_view(ref):
         win = _legacy_window(slot, q_dur)
         if win:
             q_time, q_end, q_dur = _mins_to_hhmm(win[0]), _mins_to_hhmm(win[1]), win[2]
+    span = (_hhmm_to_mins(q_end) or 0) - (_hhmm_to_mins(q_time) or 0) if q_time and q_end else 0
+    if span > 0:
+        q_dur = span  # the quoted window is the length, not the Pulse Check's labour estimate
     time_label = _window_label(q_time, q_end)
     try:
         date_label = datetime.date.fromisoformat(appt_date).strftime("%a " + DAY_FMT) if appt_date else ""
@@ -3944,7 +3907,6 @@ def _quote_view(ref):
             "amount_dollars": (cents // 100 if cents is not None and cents % 100 == 0
                                else (cents / 100 if cents is not None else "")),
             "reason": reason,
-            "breakdown": _quote_breakdown(job_row, db.get_repairer(con, ref["repairer_id"]), cents) if job_row else [],
             "proposed_date": appt_date, "proposed_slot": slot,
             "proposed_time": q_time, "proposed_end_time": q_end,
             "proposed_duration_mins": q_dur, "duration_label": _duration_label(q_dur),

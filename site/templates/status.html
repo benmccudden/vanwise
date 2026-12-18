@@ -194,9 +194,9 @@
         {% endif %}
       {% endif %}
     </div>
-    {% elif quotes %}
+    {% elif quotes and not booked_ref and job.status != 'closed' %}
     <div class="card" id="quote" style="order:{{ 1 if quotes|selectattr('status', 'equalto', 'quoted')|list else 10 }}">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Quote received</h2>
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>{{ 'Quotes received' if quotes|length > 1 else 'Quote received' }}</h2>
       {% for q in quotes %}
       <div class="quote-box">
         <div class="quote-box-head">
@@ -204,10 +204,8 @@
           <span class="pill building">{{ q.status }}</span>
         </div>
         <div class="quote-box-figs">
-          <div class="quote-fig"><span>Quote</span><b>{{ q.amount_label or 'Ask' }}</b>
-            {% if q.breakdown %}<ul class="quote-split">{% for r in q.breakdown %}<li><span>{{ r.what }}: {{ r.detail }}</span><i>{{ r.amount }}</i></li>{% endfor %}</ul>{% endif %}
-          </div>
-          <div class="quote-fig"><span>Proposed</span>{% if q.proposed_date %}<b>{{ q.date_label }}</b><em>{{ q.slot_label }}</em>{% else %}<b>No time yet</b>{% endif %}</div>
+          <div class="quote-fig"><span>Quote</span><b>{{ q.amount_label or 'Ask' }}</b>{% if q.proposed_date and q.duration_label %}<em>About {{ q.duration_label }}</em>{% endif %}</div>
+          <div class="quote-fig"><span>Booking time</span>{% if q.proposed_date %}<b>{{ q.date_label }}</b><em>{{ q.slot_label }}</em>{% else %}<b>No time yet</b>{% endif %}</div>
         </div>
         {% if q.reason %}<p class="quote-box-note">{{ q.reason }}</p>{% endif %}
         {% if q.status == 'countered' %}
