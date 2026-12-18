@@ -1625,6 +1625,11 @@ def _progress_facts(job, refs, audience, ref, biz):
                 late = (datetime.date.today() - billed).days > FEE_OVERDUE_DAYS
                 out.append(f"{fee} was billed on {_short_day(ref['fee_billed_at'])}"
                            + (" and is overdue." if late else "."))
+            elif st in ("booked", "done"):
+                due = _short_date(_next_invoice_day(datetime.datetime.now(_tz(DEFAULT_TZ)).date()))
+                amount = _money_cents(FEE_PER_JOB_CENTS)
+                out.append(f"{fee} of {amount} goes on the {due} invoice." if _fees_mode()
+                           else f"{fee} is {amount}, not invoiced yet.")
     return out
 
 
