@@ -25,6 +25,7 @@
     </div>
 
     {% if prog %}{% include "_job_progress.html" %}{% endif %}
+    {% include "_booking_change.html" %}
 
     {% if where and where.mode == 'mobile' and not (ref and ref.status == 'done') %}
     <section class="card where-card" id="van-location" aria-label="Where the van is" style="order:5">
@@ -109,4 +110,8 @@
 
   </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+{% include "_change_booking_js.html" %}
 {% endblock %}

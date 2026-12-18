@@ -1,0 +1,22 @@
+{# The change-booking form: move = _move_for(...). Opened by a data-change-booking button. #}
+<form method="post" action="{{ move.url }}" class="change-booking-fields" id="move-form" hidden data-hours="{{ move.work|tojson|forceescape }}" data-duration="{{ move.dur }}"{% if move.side == 'repairer' %} data-self{% endif %}>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="step" value="suggest">
+  <div class="field">
+    <label for="move-date">New day</label>
+    <input id="move-date" type="date" name="move_date" value="{{ move.date }}" min="{{ move.today }}" required>
+    <p class="help hours-note" hidden></p>
+  </div>
+  <div class="field">
+    <label for="move-time">Start time (about {{ move.dur_label }})</label>
+    <select id="move-time" name="move_time" required>
+      {% for o in move.options %}<option value="{{ o.value }}"{% if o.selected %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="move-note">Reason (optional)</label>
+    <input id="move-note" type="text" name="move_note" maxlength="300" placeholder="{{ 'e.g. Running late on another job' if move.side == 'repairer' else 'e.g. We get back a day later' }}">
+  </div>
+  <button class="btn" type="submit">Ask {{ move.other }}</button>
+  <p class="help">The booking only moves if {{ move.other }} accepts.</p>
+</form>

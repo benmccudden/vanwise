@@ -1628,6 +1628,16 @@ a.owner-job-row { display: block; color: inherit; }
 .quote-box-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 12px; }
 .quote-box-actions .btn { width: 100%; margin: 0; }
 .quote-box .change-booking-fields { margin-top: 12px; }
+.progress-btns, .move-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.move-actions form { margin: 0; display: flex; }
+.progress-btns .btn, .move-actions .btn { margin: 0; }
+.move-clash { margin: 10px 0 0; color: #8c3a22; font-weight: 650; }
+.move-note { margin: 4px 0 0; font-size: .9em; color: #8a5a12; font-weight: 600; }
+@media (max-width: 520px) {
+  .progress-btns, .move-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .progress-btns > *, .move-actions .btn { width: 100%; padding-left: 8px; padding-right: 8px; }
+  .move-actions > :only-child, .move-actions > :nth-child(3) { grid-column: 1 / -1; }
+}
 /* Job pages: cards sorted by what needs doing first (inline order) */
 .cta-sorted { display: flex; flex-direction: column; gap: 14px; }
 .cta-sorted > * { order: 50; margin-top: 0 !important; margin-bottom: 0 !important; }

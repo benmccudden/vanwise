@@ -1202,6 +1202,8 @@ def _repairer_tasks():
             t = (1, "Answer a counter-offer", f"The owner offered {q.get('counter_amount_label') or 'a different price'} for {who}.", link, "Respond", True)
         elif st == "sent":
             t = (2, "Reply to a new brief", who + (" in " + _with_state(r["suburb"]) if r.get("suburb") else "") + ". Quote for it, or pass.", link, "Reply", True)
+        elif st == "booked" and r["cta"][1] == "Reply":
+            t = (1, "Answer a booking change", f"{first or 'The owner'} asked to move {r.get('van') or 'their booking'} to {_move_waiting(r, 'repairer')}.", link + "#booking-change", "Reply", True)
         elif st == "booked":
             t = (6, "Mark the job done", who + (f", booked for {q['date_label']}" if q.get("date_label") else "") + ".", link + "#finish-job", "Open", False)
         elif st == "done":
@@ -1248,6 +1250,8 @@ def _owner_tasks():
         if b and not _booking_cancelled(b):
             q = _quote_view(b)
             w = _where_view(j, b, "owner")
+            if _move_waiting(b, "owner"):
+                add(1, "Answer a booking change", f"{q['business']} asked to move {van} to {_move_waiting(b, 'owner')}.", link + "#booking-change", "Reply")
             if w and w["mode"] == "mobile" and not w["set"] and w["editable"]:
                 add(2, f"Tell {q['business']} where your van is",
                     f"They are coming to {van}" + (f" on {q['date_label']}" if q.get("date_label") else "")
@@ -1935,7 +1939,7 @@ def status(token):
     return render_template("status.html", job=job, files=files, pretty=pretty,
                            messages=messages, appointments=appointments,
                            quotes=quotes, booked_ref=booked_ref, stage=_job_stage(job, all_refs),
-                           where=_where_view(job, raw_booked, "owner"),
+                           where=_where_view(job, raw_booked, "owner"), move=_move_for(job, raw_booked, "owner"),
                            prog=job_progress(job, all_refs, "owner"),
                            today_iso=datetime.date.today().isoformat(),
                            price=price_of(job["amount_cents"]),
@@ -2287,12 +2291,185 @@ def repairer_job(token):
         owner_first=_first_name(job["name"] or ""),
         prog=job_progress(job, refs, "repairer", prog_ref) if mine else None,
         where=_where_view(job, prog_ref, "repairer") if mine else None,
+        move=_move_for(job, prog_ref, "repairer") if prog_ref and prog_ref["repairer_id"] == session.get("repairer_id") else None,
         actions_html=Markup(actions_html), pretty=pretty, csrf=csrf_token(),
         brief_js=Markup(open(os.path.join(TOOLS, "report-assemble.js"), encoding="utf-8").read()),
         brief_state=Markup(json.dumps(dict(db.report_state(job), owner=_first_name(job["name"] or ""),
                                            repairerBand=_own_rate_band(job, db.get_repairer(con, session["repairer_id"]))
                                            if session.get("repairer_id") else None),
                                       ensure_ascii=False).replace("</", "<\\/")))
+
+
+# ---------------------------------------------------------------- changing a booking
+# The owner or the repairer suggests a new day and time; the booking only moves
+# once the other one accepts. The suggestion sits in the referral's move_* columns.
+
+def _repairer_now(rid):
+    rep = db.get_repairer(con, rid)
+    return datetime.datetime.now(_tz((rep["timezone"] or _tz_from_place(rep["area"] or "")) if rep else DEFAULT_TZ))
+
+
+def _time_passed(now, day, hhmm):
+    return (day, _hhmm_to_mins(hhmm) or 0) <= (now.date().isoformat(), now.hour * 60 + now.minute)
+
+
+def _move_view(ref):
+    """A booking that can still be changed, with any suggested time; else None."""
+    if not ref or ref["status"] != "booked" or ref["repairer_done_at"] or ref["owner_done_at"] or ref["review_at"]:
+        return None
+    ap = db.get_appointment(con, ref["appointment_id"]) if ref["appointment_id"] else None
+    if not ap or ap["status"] != "scheduled" or not ap["appt_date"]:
+        return None
+    v, now = _appt_view(ap), _repairer_now(ref["repairer_id"])
+    if _time_passed(now, ap["appt_date"], v["start_time"]):
+        return None
+    dur = (_hhmm_to_mins(v["end_time"]) or 0) - (_hhmm_to_mins(v["start_time"]) or 0)
+    dur = dur if dur > 0 else (ap["duration_mins"] or 120)
+    out = {"ref_id": ref["id"], "rid": ref["repairer_id"], "appt": ap, "dur": dur, "dur_label": _duration_label(dur),
+           "date": ap["appt_date"], "date_label": v["date_label"], "time_label": v["slot_label"],
+           "options": _start_options(dur, v["start_time"]), "work": _work_minutes(ref["repairer_id"]),
+           "today": now.date().isoformat(), "by": "", "start": v["start_time"]}
+    if ref["move_date"] and not _time_passed(now, ref["move_date"], ref["move_time"]):
+        win = _valid_window(ref["move_time"], dur)
+        if win:
+            day = datetime.date.fromisoformat(ref["move_date"])
+            out.update(by=ref["move_by"], at=ref["move_at"], note=ref["move_note"] or "", new_date=ref["move_date"],
+                       win=win, new_date_label=f"{day:%a} " + day.strftime(DAY_FMT),
+                       new_time_label=_window_label(_mins_to_hhmm(win[0]), _mins_to_hhmm(win[1])))
+            out["new_label"] = out["new_date_label"] + ", " + out["new_time_label"]
+    return out
+
+
+def _move_waiting(ref, side):
+    """The time suggested to this side ("owner" or "repairer"), or ''."""
+    if ref["status"] != "booked" or not ref.get("move_date") or ref.get("move_by") == side:
+        return ""
+    return (_move_view(ref) or {}).get("new_label", "")
+
+
+def _move_for(job, ref, side):
+    """What the change-booking form and card need on that side's job page."""
+    mv = _move_view(ref)
+    if not mv:
+        return None
+    rep = db.get_repairer(con, mv["rid"])
+    biz = (rep["business"] or rep["name"]) if rep else "The repairer"
+    mv["side"] = side
+    mv["other"] = (_first_name(job["name"] or "") or "The owner") if side == "repairer" else biz
+    if side == "admin":
+        mv["asker"], mv["asked"] = ((_first_name(job["name"] or "") or "The owner"), biz)[::1 if mv["by"] == "owner" else -1]
+        return mv
+    mv["url"] = (url_for("status_change_booking", token=job["token"]) if side == "owner"
+                 else url_for("repairer_change_booking", token=job["brief_token"]))
+    if side == "repairer" and mv["by"] == "owner":
+        s, e = mv["win"][0], mv["win"][1]
+        for a in con.execute("SELECT a.*, j.name AS owner_name FROM appointments a JOIN jobs j ON j.id = a.job_id"
+                             " WHERE a.repairer_id = ? AND a.appt_date = ? AND a.status = 'scheduled' AND a.id != ?",
+                             (mv["rid"], mv["new_date"], mv["appt"]["id"])):
+            v = _appt_view(a)
+            if (_hhmm_to_mins(v["start_time"]) or 0) < e and (_hhmm_to_mins(v["end_time"]) or 0) > s:
+                mv["clash"] = f"{v['owner_first'] or 'Another owner'}'s job that day, {v['slot_label']}"
+                break
+    return mv
+
+
+def _change_booking(job, ref, side):
+    """Suggest, accept, keep or withdraw a new time, from the posted form."""
+    mv = _move_for(job, ref, side)
+    if not mv:
+        flash("This booking can't be changed now.", "error")
+        return
+    other_side = "repairer" if side == "owner" else "owner"
+    biz = ref["repairer_business"] or ref["repairer_name"] or "The repairer"
+    me, me_first = ("Owner", _first_name(job["name"] or "") or "The owner") if side == "owner" else (biz, biz)
+    to = "repairer:" + mv["rid"] if side == "owner" else "owner"
+    href = ("/job/" + job["brief_token"]) if side == "owner" else ("/s/" + job["token"])
+    van, channel = job["van"] or "van", side + " page"
+    clear = dict(move_date="", move_time="", move_by="", move_at="", move_note="")
+    step = clean(request.form.get("step"), 12)
+    now = _repairer_now(mv["rid"])
+    if step == "suggest":
+        day, note = clean(request.form.get("move_date"), 12), clean(request.form.get("move_note"), 300)
+        win = _valid_window(clean(request.form.get("move_time"), 10), mv["dur"])
+        try:
+            day = datetime.date.fromisoformat(day).isoformat()
+        except ValueError:
+            day = ""
+        why = ""
+        if not day or not win:
+            why = "Pick a day and a start time."
+        elif _time_passed(now, day, _mins_to_hhmm(win[0])):
+            why = "That time has passed. Pick a later one."
+        elif (day, _mins_to_hhmm(win[0])) == (mv["date"], mv["start"]):
+            why = "That's the time it's already booked for."
+        elif any(_work_minutes(mv["rid"])):
+            why = _outside_hours(mv["rid"], day, win[0], mv["dur"]) or ""
+            if side == "repairer":
+                why = why.replace("The repairer doesn't", "You don't").replace("The repairer works", "You work")
+        if why:
+            flash(why, "error")
+            return
+        at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        db.update_referral(con, ref["id"], ref["status"], ref["outcome"], move_date=day,
+                           move_time=_mins_to_hhmm(win[0]), move_by=side, move_at=at, move_note=note)
+        new = _move_view(next(r for r in db.referrals(con, job["id"]) if r["id"] == ref["id"]))["new_label"]
+        db.log_comm(con, job["id"], "booking", f"{me} asked to move the booking to {new}"
+                    + (f": {note}" if note else "."), channel=channel)
+        _post_notice(job["id"], to, "move:" + at,
+                     f"{me_first} asked to move the {van} booking to {new}. Accept it, or keep the current time.",
+                     href + "#booking-change")
+        flash(f"Sent to {mv['other']}. The booking stays as it is until they accept.", "ok")
+        return
+    # The rest answer one particular suggestion; it may have changed since the page was opened.
+    if not mv["by"] or request.form.get("at") != mv["at"]:
+        flash("That suggestion has changed. Here is the latest.", "error")
+    elif step == "withdraw" and mv["by"] == side:
+        db.update_referral(con, ref["id"], ref["status"], ref["outcome"], **clear)
+        db.log_comm(con, job["id"], "booking", f"{me} withdrew the request to move the booking.", channel=channel)
+        _post_notice(job["id"], to, "moveoff:" + mv["at"],
+                     f"{me_first} no longer wants to move the {van} booking. It stays at {mv['date_label']}, {mv['time_label']}.", href)
+        flash("Withdrawn. The booking stays as it was.", "ok")
+    elif step == "keep" and mv["by"] == other_side:
+        db.update_referral(con, ref["id"], ref["status"], ref["outcome"], **clear)
+        db.log_comm(con, job["id"], "booking", f"{me} kept the booking at {mv['date_label']}, {mv['time_label']}.", channel=channel)
+        _post_notice(job["id"], to, "movekept:" + mv["at"],
+                     f"{me_first} can't do {mv['new_label']}. The {van} booking stays at {mv['date_label']}, {mv['time_label']}.", href)
+        flash(f"The booking stays at {mv['date_label']}, {mv['time_label']}. We've told {mv['other']}.", "ok")
+    elif step == "accept" and mv["by"] == other_side:
+        start, end = _mins_to_hhmm(mv["win"][0]), _mins_to_hhmm(mv["win"][1])
+        slot = db.slot_for_start(mv["win"][0])
+        db.update_appointment(con, mv["appt"]["id"], appt_date=mv["new_date"], slot=slot, start_time=start,
+                              end_time=end, duration_mins=mv["win"][2])
+        db.update_referral(con, ref["id"], ref["status"], ref["outcome"], quote_date=mv["new_date"], quote_slot=slot,
+                           quote_time=start, quote_end_time=end, quote_duration_mins=mv["win"][2], **clear)
+        db.log_comm(con, job["id"], "booking", f"{me} accepted the new time. Booking moved to {mv['new_label']}.", channel=channel)
+        _post_notice(job["id"], to, "moved:" + mv["at"],
+                     f"{me_first} accepted. The {van} booking is now {mv['new_label']}.", href)
+        flash(f"Booking moved to {mv['new_label']}. We've told {mv['other']}.", "ok")
+
+
+@app.post("/s/<token>/change-booking")
+def status_change_booking(token):
+    if not check_csrf():
+        abort(400, "Bad form token. Go back and try again.")
+    job = db.by_token(con, token)
+    if not job:
+        abort(404)
+    _change_booking(job, next((r for r in db.referrals(con, job["id"]) if r["status"] == "booked"), None), "owner")
+    return redirect(url_for("status", token=token))
+
+
+@app.post("/job/<token>/change-booking")
+@repairer_required
+def repairer_change_booking(token):
+    if not check_csrf():
+        abort(400, "Bad form token. Go back and try again.")
+    job = db.by_brief_token(con, token)
+    if not job:
+        abort(404)
+    _change_booking(job, next((r for r in db.referrals(con, job["id"]) if r["status"] == "booked"
+                               and r["repairer_id"] == session["repairer_id"]), None), "repairer")
+    return redirect(url_for("repairer_job", token=token))
 
 
 def _counter_passed(ref):
@@ -3000,6 +3177,9 @@ def _admin_job_cards():
         elif stage == "booked" and when["date"]:
             where = "booked"
             when["head"] = "Booked" + cost
+            mv = _move_view(hired) if hired["move_date"] else None
+            if mv and mv["by"]:
+                when["note"] = f"{first if mv['by'] == 'owner' else biz(hired)} asked to move it to {mv['new_label']}"
         else:
             where = "others"
             if stage == "unpaid":
@@ -3225,6 +3405,8 @@ def admin_job(job_id):
                            where=_where_view(job, next((r for r in db.referrals(con, job["id"])
                                                          if r["status"] in ("booked", "done")), None), "admin"),
                            activity=activity,
+                           move=_move_for(job, next((r for r in db.referrals(con, job["id"])
+                                                     if r["status"] == "booked"), None), "admin"),
                            bookings=[_appt_view(r) for r in db.appointments_for_job(con, job_id)
                                      if r["status"] != "proposed"],
                            brief_message=brief_message,
@@ -4791,6 +4973,10 @@ def _card_when(ref):
         if ap:  # the appointment itself, in case it was moved after the quote
             v = _appt_view(ap)
             date, time, sort = v["date_label"], v["slot_label"], ap["appt_date"] + (ap["start_time"] or "")
+            mv = _move_view(ref) if ref.get("move_date") else None
+            if mv and mv["by"]:
+                who = "You" if mv["by"] == "repairer" else _first_name(ref.get("owner_name") or "") or "The owner"
+                out["note"] = f"{who} asked to move it to {mv['new_label']}"
     if date:
         out.update(date=date, time=time, sort=sort)
     return out
@@ -5025,6 +5211,8 @@ def _repairer_cta(ref):
         return (2, "Reply")
     if st == "accepted":
         return (3, "Quote")
+    if _move_waiting(ref, "repairer"):
+        return (1, "Reply")
     if st == "booked" and not ref.get("repairer_done_at") and _visit_due(ref):
         return (4, "Mark job done")
     if st == "done" and not ref.get("paid_at"):

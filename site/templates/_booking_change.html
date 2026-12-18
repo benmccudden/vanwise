@@ -1,0 +1,25 @@
+{# A suggested new booking time, on the owner's or repairer's job page. #}
+{% if move and move.by %}
+{% set mine = move.by == move.side %}
+<section class="card" id="booking-change" aria-label="Booking change" style="order:{{ 2 if mine else 1 }}">
+  <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>{% if mine %}You asked to move the booking{% else %}{{ move.other }} asked to move the booking{% endif %}</h2>
+  <div class="quote-box-figs">
+    <div class="quote-fig"><span>New time</span><b>{{ move.new_date_label }}</b><em>{{ move.new_time_label }}</em></div>
+    <div class="quote-fig"><span>Booked now</span><b>{{ move.date_label }}</b><em>{{ move.time_label }}</em></div>
+  </div>
+  {% if move.note %}<p class="quote-box-note">&ldquo;{{ move.note }}&rdquo;</p>{% endif %}
+  {% if move.clash %}<p class="move-clash">You already have {{ move.clash }}.</p>{% endif %}
+  {% macro answer(step, label, cls) %}<form method="post" action="{{ move.url }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="at" value="{{ move.at }}"><input type="hidden" name="step" value="{{ step }}"><button class="btn {{ cls }}" type="submit">{{ label }}</button></form>{% endmacro %}
+  {% if mine %}
+  <p class="muted" style="margin:10px 0 0">Waiting for {{ move.other }}. The booking stays as it is until they accept.</p>
+  <div class="move-actions">{{ answer('withdraw', 'Withdraw', 'quiet') }}</div>
+  {% else %}
+  <div class="move-actions">
+    {{ answer('accept', 'Accept', '') }}
+    {{ answer('keep', 'Keep current', 'quiet') }}
+    <button class="btn quiet" type="button" data-change-booking="move-form" aria-expanded="false" aria-controls="move-form">Suggest another</button>
+  </div>
+  {% include "_change_booking_form.html" %}
+  {% endif %}
+</section>
+{% endif %}

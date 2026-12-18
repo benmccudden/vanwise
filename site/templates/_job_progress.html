@@ -13,5 +13,10 @@
   {% endif %}
   <h2>{{ prog.title }}</h2>
   {% if prog.text or prog.facts %}<p class="step-text">{% if prog.facts %}{{ prog.facts|join(' ') }} {% endif %}{{ prog.text }}</p>{% endif %}
-  {% if progress_calendar %}<a class="btn quiet" style="margin-top:12px" href="{{ progress_calendar }}">Add to calendar</a>{% endif %}
+  {% set can_move = move and move.side != 'admin' and not move.by %}
+  {% if progress_calendar or can_move %}<div class="progress-btns">
+    {% if progress_calendar %}<a class="btn quiet" href="{{ progress_calendar }}">Add to calendar</a>{% endif %}
+    {% if can_move %}<button class="btn quiet" type="button" data-change-booking="move-form" aria-expanded="false" aria-controls="move-form">Change booking</button>{% endif %}
+  </div>{% endif %}
+  {% if can_move %}{% include "_change_booking_form.html" %}{% endif %}
 </section>

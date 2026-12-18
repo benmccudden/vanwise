@@ -1,0 +1,52 @@
+<script>
+/* Keep a booking's date and time inside the repairer's days and hours. */
+document.querySelectorAll(".change-booking-fields[data-hours]").forEach(function (box) {
+  var work = JSON.parse(box.getAttribute("data-hours") || "[]");
+  if (!work.some(function (w) { return w; })) return;
+  var dur = parseInt(box.getAttribute("data-duration"), 10) || 120;
+  var dateEl = box.querySelector('input[type="date"]');
+  var timeEl = box.querySelector("select");
+  var note = box.querySelector(".hours-note");
+  var all = Array.prototype.map.call(timeEl.options, function (o) { return { v: o.value, l: o.textContent }; });
+  var names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  function mins(v) { var p = v.split(":"); return parseInt(p[0], 10) * 60 + parseInt(p[1] || 0, 10); }
+  function apply() {
+    var keep = timeEl.value, w = null;
+    note.hidden = true;
+    if (dateEl.value) {
+      var i = (new Date(dateEl.value + "T00:00:00").getDay() + 6) % 7;
+      w = work[i];
+      if (!w) {
+        note.hidden = false;
+        note.textContent = (box.hasAttribute("data-self") ? "You don't work on " : "The repairer doesn't work on ") + names[i] + "s. Pick another day.";
+        dateEl.value = "";
+      }
+    }
+    if (!w) {
+      var lo = 1440, hi = 0;
+      work.forEach(function (x) { if (x) { lo = Math.min(lo, x[0]); hi = Math.max(hi, x[1]); } });
+      w = [lo, hi];
+    }
+    timeEl.innerHTML = "";
+    all.forEach(function (o) {
+      var s = mins(o.v);
+      if (s < w[0] || s + dur > w[1]) return;
+      var el = document.createElement("option");
+      el.value = o.v; el.textContent = o.l; timeEl.appendChild(el);
+    });
+    if (Array.prototype.some.call(timeEl.options, function (o) { return o.value === keep; })) timeEl.value = keep;
+  }
+  dateEl.addEventListener("change", apply);
+  apply();
+});
+document.querySelectorAll("[data-change-booking]").forEach(function (btn) {
+  var label = btn.textContent;
+  btn.addEventListener("click", function () {
+    var target = document.getElementById(btn.getAttribute("data-change-booking"));
+    if (!target) return;
+    target.hidden = !target.hidden;
+    btn.setAttribute("aria-expanded", target.hidden ? "false" : "true");
+    btn.textContent = target.hidden ? label : "Hide changes";
+  });
+});
+</script>
