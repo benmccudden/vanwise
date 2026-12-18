@@ -1,54 +1,26 @@
-{# One repairer job card: jobs list and dashboard. The whole card opens the
-   job; the quote and the next-step button share the bottom row. #}
+{# One repairer job card in the jobs list. The whole card opens the job. The
+   coloured strip says where the job is up to, its price and the visit. #}
         {% set job_href = url_for('repairer_job', token=ref.brief_token) if ref.brief_token else '' %}
         <div class="ref-item brief-item job-card" id="job-{{ ref.job_id }}">
           <a class="brief-card-link"{% if job_href %} href="{{ job_href }}"{% endif %}>
-            <span class="ref-top">
-              <b>{{ ref.van or ref.job_id }}</b>
-              {% set stage = ref_stage(ref) %}{{ stage_pill(stage, 'repairer') }}
-            </span>
-            {% if ref.owner_first %}<span class="brief-owner">{{ ref.owner_first }}</span>{% endif %}
-            <span class="brief-meta">{% if aggregate %}{{ ref.repairer_business or ref.repairer_name }} &middot; {% endif %}{{ ref.category }}{% if ref.suburb %} &middot; {{ ref.suburb|with_state }}{% endif %}</span>
-            {% if ref.when %}
-            <span class="job-when{{ ' is-booked p-blue' if ref.status == 'booked' }}">
+            <b class="job-card-title">{{ ref.van or ref.job_id }}</b>
+            <span class="brief-owner">{{ ref.owner_first }}{% if ref.owner_first and ref.suburb %} &middot; {% endif %}{% if ref.suburb %}{{ ref.suburb|with_state }}{% endif %}</span>
+            <span class="job-when {{ ref.when.colour }}">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-              <span><span class="brief-label">{{ ref.when.label }}</span><b><span>{{ ref.when.date }},</span> <span>{{ ref.when.time }}</span></b></span>
+              <span>
+                <b>{{ ref.when.head }}</b>
+                {% if ref.when.date %}<span class="job-when-date"><span>{{ ref.when.date }},</span> <span>{{ ref.when.time }}</span></span>{% endif %}
+                {% if ref.when.note %}<span class="job-when-note">{{ ref.when.note }}</span>{% endif %}
+              </span>
             </span>
-            {% endif %}
-            {% if ref.fix %}<span class="brief-line"><span class="brief-label">Likely fix</span>{{ ref.fix }}</span>{% endif %}
+            <span class="brief-line"><span class="brief-label">{% if ref.fix %}Likely fix &middot; {% endif %}{{ ref.category }}{% if aggregate %} &middot; {{ ref.repairer_business or ref.repairer_name }}{% endif %}</span>{{ ref.fix }}</span>
           </a>
+          {% if ref.quote and ref.quote.amount_label and ref.quote.reason %}<span class="job-price-note">{{ ref.quote.reason }}</span>{% endif %}
           <div class="job-card-row">
-            {% if ref.quote and ref.quote.amount_label %}
-            <span class="job-price">
-              {% if ref.status == 'countered' and ref.quote.counter_amount_label %}
-              <span class="job-price-main job-price-offer p-orange">
-                <span class="job-price-label">Offer</span>
-                <span class="job-price-amt">{{ ref.quote.counter_amount_label }}</span>
-                <span class="job-price-was">vs {{ ref.quote.amount_label }}</span>
-              </span>
-              {% else %}
-              {% set price_label = ('Paid' if ref.paid_at else 'Unpaid') if ref.status == 'done' else 'Booked' if ref.status == 'booked' else 'Cancelled' if ref.status == 'cancelled' else 'Quote' %}
-              <span class="job-price-main {{ stage_colour(stage) }}">
-                <span class="job-price-label">{{ price_label }}</span>
-                <span class="job-price-amt">{{ ref.quote.amount_label }}</span>
-              </span>
-              {% endif %}
-            </span>
-            {% elif ref.status in ('sent', 'accepted') %}
-            <span class="job-price est">
-              <span class="job-price-main">
-                <span class="job-price-label">Estimate</span>
-                <span class="job-price-amt">{{ (ref.estimate or 'Yours to set').split(' · ')[0] }}</span>
-              </span>
-            </span>
-            {% else %}<span></span>{% endif %}
             {% if ref.cta[1] and job_href %}
             <a class="btn small brief-item-cta" href="{{ job_href }}{{ '' if ref.status == 'sent' else '#brief-actions' }}">{{ ref.cta[1] }}</a>
             {% else %}
             <span class="brief-cta">Open job &rarr;</span>
             {% endif %}
           </div>
-          {% if ref.quote and ref.quote.amount_label and ref.quote.reason %}
-          <span class="job-price-note">{{ ref.quote.reason }}</span>
-          {% endif %}
         </div>

@@ -4658,27 +4658,38 @@ def _split_repairer_refs(refs):
 
 
 def _card_when(ref):
-    """The visit line on a job card: {label, date, time, sort}, or None."""
-    q, st = ref["quote"], ref["status"]
-    if st in ("booked", "done", "cancelled"):
-        label = "Was booked for" if st == "cancelled" else "Booked for"
+    """The coloured strip on a job card: where the job is up to with its price
+    (head), then the visit (date, time) if there is one, and a sort key."""
+    q, stage = ref["quote"], ref_stage(ref)
+    price = q["amount_label"] or ""
+    was = f", you quoted {price}" if price else ""
+    out = {"colour": stage_colour(stage), "date": "", "time": "", "sort": "", "note": ""}
+    if stage == "newbrief":
+        est = (ref.get("estimate") or "").split(" \u00b7 ")[0]
+        out["head"] = ("New job" if ref["status"] == "sent" else "Ready to quote") + (f", estimate {est}" if est else "")
+        return out
+    if stage == "passed":
+        return dict(out, head="You passed on this job")
+    if stage == "lost":
+        return dict(out, head="Not chosen" + was)
+    if stage == "countered":
+        out["head"] = f"Owner offered {q['counter_amount_label'] or price}"
+        out["note"] = f"You quoted {price}" if q["counter_amount_label"] and price else ""
+        date, time, sort = q["counter_date_label"], q["counter_slot_label"], (q["counter_date"] or "") + (q["counter_time"] or "")
+    else:
+        booked = f"ooked for {price}" if price else "ooked"
+        out["head"] = {"quoted": f"You quoted {price}", "booked": "B" + booked,
+                       "repaired": "Repair done, b" + booked, "topay": "Unpaid, b" + booked,
+                       "complete": "Paid, b" + booked, "cancelled": "Cancelled, was b" + booked}.get(stage, price)
+        date, time, sort = q["date_label"], q["slot_label"], (q["proposed_date"] or "") + (q["proposed_time"] or "")
         ap = con.execute("SELECT * FROM appointments WHERE id = ?",
-                         (ref["appointment_id"],)).fetchone() if ref.get("appointment_id") else None
+                         (ref["appointment_id"],)).fetchone() if stage != "quoted" and ref.get("appointment_id") else None
         if ap:  # the appointment itself, in case it was moved after the quote
             v = _appt_view(ap)
-            return {"label": label, "date": v["date_label"], "time": v["slot_label"],
-                    "sort": ap["appt_date"] + (ap["start_time"] or "")}
-    elif st == "countered":
-        return {"label": "Owner asked for", "date": q["counter_date_label"], "time": q["counter_slot_label"],
-                "sort": (q["counter_date"] or "") + (q["counter_time"] or "")} if q["counter_date_label"] else None
-    elif st == "quoted":
-        label = "You offered"
-    else:
-        return None
-    if not q["date_label"]:
-        return None
-    return {"label": label, "date": q["date_label"], "time": q["slot_label"],
-            "sort": (q["proposed_date"] or "") + (q["proposed_time"] or "")}
+            date, time, sort = v["date_label"], v["slot_label"], ap["appt_date"] + (ap["start_time"] or "")
+    if date:
+        out.update(date=date, time=time, sort=sort)
+    return out
 
 
 def _job_mode(ref):
@@ -4938,8 +4949,8 @@ def repairer_briefs():
     for ref in refs + completed_refs:
         ref["when"] = _card_when(ref)
     # Within the same next step, soonest visit first; finished jobs newest first.
-    refs.sort(key=lambda r: (r["cta"][0], (r["when"] or {}).get("sort") or "9999"))
-    completed_refs.sort(key=lambda r: (r["when"] or {}).get("sort") or "", reverse=True)
+    refs.sort(key=lambda r: (r["cta"][0], r["when"]["sort"] or "9999"))
+    completed_refs.sort(key=lambda r: r["when"]["sort"], reverse=True)
     return render_template("repairer_briefs.html", repairer=d, refs=refs,
                            completed_refs=completed_refs, aggregate=aggregate,
                            pretty=pretty, csrf=csrf_token())

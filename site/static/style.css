@@ -1489,33 +1489,20 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
 .job-card:hover { border-color: var(--accent); }
 .job-card .brief-card-link { border: 0; padding: 0; background: none; }
 .job-card .brief-card-link::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
-.job-card-row { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+.job-card-row { display: flex; align-items: center; justify-content: flex-end; gap: 10px;
   flex-wrap: wrap; margin-top: 12px; }
 .job-card-row .brief-cta { margin: 0 0 0 auto; }
 .brief-item-cta { position: relative; z-index: 1; margin-left: auto; height: 44px; min-height: 44px; box-sizing: border-box; }
 
-.job-price { display: flex; flex-wrap: wrap; gap: 8px; }
-.job-price-main { display: inline-flex; align-items: center; gap: 7px; height: 44px; box-sizing: border-box;
-  padding: 0 12px; background: var(--accent-soft); border: 1px solid #bdeef5; border-radius: 10px; }
-.job-price-label { font-size: .68em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-  color: var(--brand-teal); line-height: 1.1; }
-.job-price-amt { font-size: 1.25em; font-weight: 800; color: var(--accent); line-height: 1; white-space: nowrap; }
-.job-price.est .job-price-main { background: #fff; border-style: dashed; border-color: #c9d4df; }
-.job-price.est .job-price-amt { font-size: 1.05em; }
-.job-price-offer { background: #fff7e8; border-color: #f2d49b; }
-.job-price-offer .job-price-label { color: #9a6200; }
-.job-when { display: flex; align-items: center; gap: 11px; margin-top: 11px; padding: 10px 13px; border-radius: 10px;
-  background: #f1f3f5; color: var(--ink-soft); }
-.job-when svg { width: 22px; height: 22px; flex: 0 0 auto; }
-.job-when b { display: block; font-size: 1.15em; line-height: 1.25; color: var(--ink); }
-.job-when b span { white-space: nowrap; }
-.job-when.is-booked { background: var(--p-bg); color: var(--p-ink); }
-.job-when.is-booked b, .job-when.is-booked .brief-label { color: var(--p-ink); }
+.job-card-title { display: block; font-size: 1.1em; line-height: 1.3; color: var(--ink); }
+.job-when { display: flex; align-items: center; gap: 12px; margin-top: 11px; padding: 11px 14px; border-radius: 10px;
+  background: var(--p-bg); color: var(--p-ink); }
+.job-when svg { width: 24px; height: 24px; flex: 0 0 auto; }
+.job-when b { display: block; font-size: 1.15em; line-height: 1.3; }
+.job-when-date { display: block; font-size: 1.05em; font-weight: 650; line-height: 1.35; }
+.job-when-date span { white-space: nowrap; }
+.job-when-note { display: block; font-size: .88em; }
 .job-price-note { display: block; font-size: .88em; color: var(--ink-soft); margin-top: 8px; }
-.job-card-row { flex-wrap: nowrap; }
-.job-price { flex-wrap: nowrap; min-width: 0; }
-.job-price-main { min-width: 0; overflow: hidden; }
-.job-price-was { font-size: .78em; color: #9a6200; white-space: nowrap; }
 
 /* Lists: completed jobs tucked into their own section */
 .completed-section { margin-top: 18px; }
@@ -1759,8 +1746,6 @@ a.owner-job-row { display: block; color: inherit; }
 .p-green { --p-bg: #e4f1e9; --p-ink: #1f6b46; --p-line: #bfe3cf; }
 .p-grey { --p-bg: #f0ede7; --p-ink: #616a72; --p-line: #dcd8d1; }
 .pill[class*=" p-"] { background: var(--p-bg); color: var(--p-ink); }
-.job-price-main[class*=" p-"] { background: var(--p-bg); border-color: var(--p-line); }
-.job-price-main[class*=" p-"] .job-price-label { color: var(--p-ink); }
 /* Concierge calendar: repairer menu */
 .cal-pick { position: relative; max-width: 440px; margin-bottom: 12px; }
 .cal-pick > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 52px; box-sizing: border-box; padding: 8px 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 2px rgba(18, 48, 71, .06); }
