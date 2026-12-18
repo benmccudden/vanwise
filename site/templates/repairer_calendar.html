@@ -7,8 +7,8 @@
   <div class="wrap-wide job-page-wrap">
 
     <div class="dash-head"><h1>Calendar</h1></div>
-    {% set feed_action = url_for('repairer_feed_token') %}{% include "_calendar_sync.html" %}
     {% include "_calendar_week.html" %}
+    {% set feed_action = url_for('repairer_feed_token') %}{% include "_calendar_sync.html" %}
 
   </div>
 </section>

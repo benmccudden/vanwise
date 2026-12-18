@@ -1,10 +1,10 @@
 {# Weekly calendar: 30 minute rows, visits as pills sized to their length. #}
 <section class="card wk-card" aria-label="Week">
   <div class="wk-head">
-    <a class="wk-nav" href="?w={{ prev_w }}" aria-label="Previous week">&lsaquo;</a>
+    <a class="wk-nav" href="?w={{ prev_w }}{{ wk_query }}" aria-label="Previous week">&lsaquo;</a>
     <b class="wk-label">{{ week_label }}</b>
-    <a class="wk-nav" href="?w={{ next_w }}" aria-label="Next week">&rsaquo;</a>
-    {% if not is_this_week %}<a class="btn small quiet wk-today" href="?w={{ this_w }}">This week</a>{% endif %}
+    <a class="wk-nav" href="?w={{ next_w }}{{ wk_query }}" aria-label="Next week">&rsaquo;</a>
+    {% if not is_this_week %}<a class="btn small quiet wk-today" href="?w={{ this_w }}{{ wk_query }}">This week</a>{% endif %}
   </div>
   <div class="wk-scroll">
     <div class="wk-grid" style="--slot: {{ slot_px }}px; --rows: {{ week_slots|length }}">

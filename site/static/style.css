@@ -1737,3 +1737,26 @@ a.owner-job-row { display: block; color: inherit; }
 .pill[class*=" p-"] { background: var(--p-bg); color: var(--p-ink); }
 .job-price-main[class*=" p-"] { background: var(--p-bg); border-color: var(--p-line); }
 .job-price-main[class*=" p-"] .job-price-label { color: var(--p-ink); }
+/* Concierge calendar: repairer menu */
+.cal-pick { position: relative; max-width: 440px; margin-bottom: 12px; }
+.cal-pick > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 52px; box-sizing: border-box; padding: 8px 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 2px rgba(18, 48, 71, .06); }
+.cal-pick > summary::-webkit-details-marker { display: none; }
+.cal-pick > summary b { flex: 1 1 auto; min-width: 0; }
+.cal-pick > summary::after { content: ""; flex: 0 0 auto; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin-top: -4px; }
+.cal-pick[open] > summary { border-color: var(--accent); }
+.cal-pick[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.cal-pick > summary:focus-visible { outline: 3px solid var(--brand-blue); outline-offset: 2px; }
+.cal-menu { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg); }
+.cal-menu a { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 8px; color: inherit; text-decoration: none; }
+.cal-menu a:hover, .cal-menu a:focus-visible { background: #f1f3f5; }
+.cal-menu a.on { background: var(--accent-soft); }
+.cal-menu b { flex: 1 1 auto; min-width: 0; font-weight: 650; line-height: 1.25; }
+.cal-menu a > span:last-child { flex: 0 0 auto; font-size: .86em; color: var(--muted); white-space: nowrap; }
+.cal-all { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: #fff; }
+.cal-all svg { width: 18px; height: 18px; }
+/* Phone sync: a quiet link under the calendar */
+.cal-sync { margin-top: 14px; font-size: .9em; }
+.cal-sync > summary { display: inline-block; cursor: pointer; color: var(--muted); list-style: none; text-decoration: underline; text-underline-offset: 3px; padding: 6px 0; }
+.cal-sync > summary::-webkit-details-marker { display: none; }
+.cal-sync > summary:hover { color: var(--accent); }
+.cal-sync[open] { padding: 10px 16px 16px; border: 1px solid var(--line-soft); border-radius: 12px; }

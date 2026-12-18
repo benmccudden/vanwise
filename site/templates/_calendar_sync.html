@@ -1,5 +1,7 @@
-<details class="card opt-note" style="margin-bottom:16px"{% if feed_url or feed_last %} open{% endif %}>
-  <summary>Sync with phone calendar{% if feed_last %} · Last Synced {{ feed_last }}{% endif %}</summary>
+{# A quiet link under the calendar. Opens by itself only for a link that's
+   been made but not added to a phone yet. #}
+<details class="cal-sync" id="cal-sync"{% if feed_url and not feed_last %} open{% endif %}>
+  <summary>Sync with phone calendar{% if feed_last %} &middot; last synced {{ feed_last }}{% endif %}</summary>
   {% if feed_url %}
     <p class="muted" style="margin-top:10px">Copy this link, then add it as a subscribed calendar on your phone (below). Bookings update automatically when your phone refreshes.</p>
     <div class="field">

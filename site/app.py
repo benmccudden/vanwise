@@ -5067,12 +5067,20 @@ def _week_data(view, repairer=None, owner_email=None):
 @app.get("/calendar")
 @admin_required
 def concierge_calendar():
-    appts = [_appt_view(r) for r in db.upcoming_appointments(con)]
+    reps = [r for r in db.repairers(con, active_only=True) if _repairer_approved(r)]
+    picked = next((r for r in reps if r["id"] == request.args.get("r", "")), None)
+    week = _week_data("admin", picked)
+    # How busy each repairer is in the week on screen, for the menu.
+    busy = {r["repairer_id"]: r["n"] for r in con.execute(
+        "SELECT repairer_id, COUNT(*) AS n FROM appointments WHERE appt_date BETWEEN ? AND ?"
+        " AND status IN ('scheduled', 'done') GROUP BY repairer_id",
+        (week["week_cols"][0]["date"], week["week_cols"][-1]["date"]))}
     feed_token, feed_url, feed_last = _concierge_feed_state()
-    return render_template("calendar.html", appts=appts, cal_repairer=False,
+    return render_template("calendar.html", reps=reps, picked=picked, busy=busy,
+                           wk_query="&r=" + picked["id"] if picked else "",
                            feed_url=feed_url, feed_last=feed_last,
                            feed_has_token=bool(feed_token),
-                           pretty=pretty, csrf=csrf_token(), **_week_data("admin"))
+                           pretty=pretty, csrf=csrf_token(), **week)
 
 
 def _ics_escape(text):
@@ -5221,7 +5229,7 @@ def repairer_feed_token():
     con.commit()
     session["cal_feed_token"] = token
     flash("New calendar link created. Your phone will need to re-add it.", "ok")
-    return redirect(url_for("repairer_calendar"))
+    return redirect(url_for("repairer_calendar") + "#cal-sync")
 
 
 @app.post("/calendar-feed-token")
@@ -5233,7 +5241,7 @@ def concierge_feed_token():
     db.set_setting(con, "concierge_calendar_token_hash", _hash_token(token))
     session["cal_feed_token_concierge"] = token
     flash("New calendar link created. Your phone will need to re-add it.", "ok")
-    return redirect(url_for("concierge_calendar"))
+    return redirect(url_for("concierge_calendar") + "#cal-sync")
 
 
 @app.get("/calendar-feed/<token>.ics")
