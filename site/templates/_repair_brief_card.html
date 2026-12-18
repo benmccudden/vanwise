@@ -1,7 +1,7 @@
 {% set booked_ref = referrals|selectattr('status', 'in', ['booked', 'done'])|first %}
 {% set quoted_refs = referrals|selectattr('status', 'equalto', 'quoted')|list %}
 {% set chosen = booked_ref or quoted_refs %}
-<div class="card">
+<div class="card" id="repairer">
           <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.7c2.3.2 4 1.6 4.6 4.3"/></svg>{{ 'Chosen repairer' if booked_ref else ('Chosen repairer' if quoted_refs|length == 1 else 'Chosen repairers') if quoted_refs else 'Pick a repairer' }}</h2>
           {% if quoted_refs and not booked_ref %}
           <p class="muted brief-intro">{{ 'Quoted' if quoted_refs|length == 1 else 'These repairers quoted' }} for this job. The owner picks who to book.</p>

@@ -63,6 +63,9 @@ strong { font-weight: 650; }
   color: var(--accent); font-weight: 700; margin: 0 0 .7em;
 }
 
+/* Anything we jump to stops just below the header that stays at the top. */
+html { scroll-padding-top: 88px; }
+
 /* ---------------------------------------------------------------- header */
 /* @shared-chrome-start (also copied into report pages) */
 
@@ -680,7 +683,7 @@ details.opt-note[open] > summary:not(.rep-edit-btn)::after { transform: rotate(1
 .rep-edit-btn::after { content: none; }
 .opt-note textarea { margin-top: 8px; }
 
-.followups { margin-bottom: 18px; scroll-margin-top: 84px; }
+.followups { margin-bottom: 18px; }
 .fu-intro { margin: 0 0 4px; font-size: .88em; }
 .fu-group-title {
   font-size: .8em; letter-spacing: .07em; text-transform: uppercase;
@@ -918,7 +921,6 @@ details.opt-note[open] > summary:not(.rep-edit-btn)::after { transform: rotate(1
 }
 .rep-stats-btn svg { width: 18px; height: 18px; }
 .rep-stats-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
-.rep-card { scroll-margin-top: 84px; }
 .back-line { margin: 0 0 8px; font-weight: 650; }
 @media (max-width: 640px) {
   .rep-head { padding-right: 0; }
@@ -1011,7 +1013,6 @@ details.opt-note[open] > summary:not(.rep-edit-btn)::after { transform: rotate(1
   .main-foot nav a { padding: 8px 0; }
   .foot-end { flex-direction: column; align-items: flex-start; gap: 14px; margin-top: 26px; }
 }
-.home-section, .home-faq { scroll-margin-top: 80px; }
 
 @media (max-width: 620px) {
   .wrap, .wrap-wide { padding: 0 16px; }
@@ -1196,7 +1197,6 @@ body.home main { padding-bottom: 84px; }
                 border-radius: 99px; overflow: hidden; margin: 20px 0 8px; }
 .wiz-count { display: none; font-size: .85em; color: var(--muted);
              font-weight: 600; margin: 0 0 16px; }
-form.wizard { scroll-margin-top: 74px; }
 form.wizard .wiz-progress { display: block; }
 form.wizard .wiz-count { display: block; }
 .wiz-bar {
@@ -1779,7 +1779,6 @@ a.owner-job-row { display: block; color: inherit; }
 .fee-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
 .fee-row > span { flex: 1 1 auto; min-width: 0; }
 .fee-row form { margin: 0; }
-#fees { scroll-margin-top: 90px; }
 /* Reports: VanPulse earnings */
 .earn-total { margin: 0 0 8px; color: var(--muted); }
 .earn-total b { font-size: 2em; line-height: 1.15; color: var(--accent); font-variant-numeric: tabular-nums; margin-right: 4px; }

@@ -1016,10 +1016,10 @@ def _sync_notices(job_id):
     if job["status"] in ("new", "building") and not job["report_ready"]:
         _post_notice(job_id, "admin", "build",
                      f"New Pulse Check paid: {job['name'] or 'an owner'}'s {van}. Answer due within 24 hours.",
-                     admin_url)
+                     admin_url + "#pulse-check")
     if job["status"] == "ready":
         _post_notice(job_id, "admin", "send",
-                     f"{job['name'] or 'The owner'}'s Pulse Check is built. Send it to them.", admin_url)
+                     f"{job['name'] or 'The owner'}'s Pulse Check is built. Send it to them.", admin_url + "#pulse-check")
     refs_all = db.referrals(con, job_id)
     if job["report_ready"] and job["status"] == "sent" \
             and not any(x["status"] in ("booked", "done") for x in refs_all):
@@ -1038,7 +1038,7 @@ def _sync_notices(job_id):
         elif st == "quoted":
             _post_notice(job_id, "owner", f"quote:{rid}:{amount}",
                          f"{biz} quoted {amount or 'for the job'} for your {van}. Review it and book.",
-                         owner_url + "#quote")
+                         owner_url + "#quote-" + r["id"])
         elif st == "booked" and _booking_cancelled(r):
             _post_notice(job_id, rkey, f"cancelled:{r['appointment_id']}",
                          f"The booking for {owner}'s {van} was cancelled. " + _cancel_fee_note(r), rep_url)
@@ -1060,11 +1060,11 @@ def _sync_notices(job_id):
             if r.get("owner_done_at") and not r.get("repairer_done_at"):
                 _post_notice(job_id, rkey, "markdone",
                              f"{owner} has confirmed the repair is done. Mark the job completed to finish it.",
-                             rep_url)
+                             rep_url + "#finish-job")
             if r.get("review_at"):
                 who = owner if r.get("review_by") == "owner" else biz
                 _post_notice(job_id, "admin", f"review:{r['review_at']}",
-                             f"{who} asked you to review the {van} job.", admin_url)
+                             f"{who} asked you to review the {van} job.", admin_url + "#repairer")
         elif st == "done" and not r.get("paid_at"):
             _post_notice(job_id, "owner", f"pay:{rid}",
                          f"The repair is complete. Please pay {biz}{' ' + amount if amount else ''} directly.",
@@ -1255,14 +1255,14 @@ def _admin_tasks():
         rank = _concierge_rank(j, refs_by.get(j["id"], []))[0]
         link, who, van = url_for("admin_job", job_id=j["id"]), _first_name(j["name"] or "") or "the owner", _van_words(j, "admin")
         if rank == 1:
-            out.append(_task(1, "Check a finished job", f"A repairer has asked you to review the work on {van}.", link, "Review", True, j["id"], group="finished jobs to check"))
+            out.append(_task(1, "Check a finished job", f"A repairer has asked you to review the work on {van}.", link + "#repairer", "Review", True, j["id"], group="finished jobs to check"))
         elif rank == 2:
-            out.append(_task(2, f"Send {who} their Pulse Check", f"The one for {van} is built and ready.", link, "Send", True, j["id"], group="Pulse Checks to send"))
+            out.append(_task(2, f"Send {who} their Pulse Check", f"The one for {van} is built and ready.", link + "#pulse-check", "Send", True, j["id"], group="Pulse Checks to send"))
         elif rank == 3:
             started = j["status"] == "building"
             out.append(_task(3, f"{'Finish' if started else 'Build'} {who}'s Pulse Check",
                              f"{j['van'] or 'Van not given'}, paid and waiting. Answer due within 24 hours.",
-                             link, "Finish" if started else "Build", True, j["id"], group="Pulse Checks to build"))
+                             link + "#pulse-check", "Finish" if started else "Build", True, j["id"], group="Pulse Checks to build"))
         elif rank == 4:
             finding.add(j["id"])
             passed = bool(refs_by.get(j["id"]))
@@ -1270,10 +1270,10 @@ def _admin_tasks():
             out.append(_task(4, f"Find {'another' if passed else 'a'} repairer for {who}",
                              ("Every repairer so far has passed on the " + (j["van"] or "job") + "." if passed
                               else f"{j['van'] or 'The van'} has no repairer yet." + (f" Pulse Check sent {sent}." if sent else "")),
-                             link, "Find", True, j["id"], group="jobs that need a repairer"))
+                             link + "#repairer", "Find", True, j["id"], group="jobs that need a repairer"))
     for r in con.execute("SELECT id, name, business FROM repairers WHERE approval_status = 'pending' ORDER BY created_at"):
         out.append(_task(5, f"Approve {r['business'] or r['name'] or 'a new repairer'}",
-                         "New repairer. Check their licences, then approve or decline.", url_for("repairer_admin"), "Review", group="repairers to approve"))
+                         "New repairer. Check their licences, then approve or decline.", url_for("repairer_admin") + "#rep-" + r["id"], "Review", group="repairers to approve"))
     fu = db.followups(con)
     for r in fu["briefs"]:
         job = db.get(con, r["job_id"])
@@ -1290,7 +1290,7 @@ def _admin_tasks():
         out.append(_task(6, f"Ask {biz} if they can take the job",
                          f"Brief for {_van_words(job, 'admin')} sent {_days_since(r['sent_at'])}"
                          + (f", reminded {_days_since(last)}" if last else "") + ". No reply yet.",
-                         url_for("admin_job", job_id=r["job_id"]), "Open", True, r["job_id"],
+                         url_for("admin_job", job_id=r["job_id"]) + "#repairer", "Open", True, r["job_id"],
                          {"sms": sms_href(r["repairer_phone"], reminder) if r["repairer_phone"] else "",
                           "phone": r["repairer_phone"], "job_id": r["job_id"],
                           "audience": f"repairer:{r['repairer_id']}"}, group="repairers to chase for a reply"))
@@ -1314,7 +1314,7 @@ def _admin_tasks():
             rep = db.get_repairer(con, rid)
             out.append(_task(8, "Overdue fees: " + ((rep["business"] or rep["name"]) if rep else "a repairer"),
                              f"{_money_cents(len(f['billed_unpaid']) * FEE_PER_JOB_CENTS)} not paid on time. VanPulse has reminded them.",
-                             url_for("repairer_admin"), "View", False, group="repairers with overdue fees"))
+                             url_for("repairer_admin") + "#rep-" + rid, "View", False, group="repairers with overdue fees"))
     return out
 
 
@@ -1337,15 +1337,15 @@ def _repairer_tasks():
         q, st = _quote_view(r), r["status"]
         first = _first_name(r.get("owner_name") or "")
         who = (f"{first}'s " if first else "") + (r.get("van") or r["job_id"])
-        link = url_for("repairer_job", token=r["brief_token"]) if r.get("brief_token") else url_for("repairer_briefs")
+        link = url_for("repairer_job", token=r["brief_token"]) + _cta_spot(r) if r.get("brief_token") else url_for("repairer_briefs")
         if st == "sent":
             t = (2, "Reply to a new brief", who + (" in " + _with_state(r["suburb"]) if r.get("suburb") else "") + ". Quote for it, or pass.", link, "Reply", True)
         elif st == "booked" and r["cta"][1] == "Reply":
-            t = (1, "Answer a booking change", f"{first or 'The owner'} asked to move {r.get('van') or 'their booking'} to {_move_waiting(r, 'repairer')}.", link + "#booking-change", "Reply", True)
+            t = (1, "Answer a booking change", f"{first or 'The owner'} asked to move {r.get('van') or 'their booking'} to {_move_waiting(r, 'repairer')}.", link, "Reply", True)
         elif st == "booked":
-            t = (6, "Mark the job done", who + (f", booked for {q['date_label']}" if q.get("date_label") else "") + ".", link + "#finish-job", "Open", False)
+            t = (6, "Mark the job done", who + (f", booked for {q['date_label']}" if q.get("date_label") else "") + ".", link, "Open", False)
         elif st == "done":
-            t = (7, "Mark the job paid", f"{who} is done. Mark it paid once {q.get('amount_label') or 'the money'} arrives.", link + "#finish-job", "Open", False)
+            t = (7, "Mark the job paid", f"{who} is done. Mark it paid once {q.get('amount_label') or 'the money'} arrives.", link, "Open", False)
         else:
             t = (3, r["cta"][1], who + ".", link, r["cta"][1], True)
         out.append(_task(*t, job_id=r["job_id"], group=REPAIRER_GROUPS.get(t[1], "")))
@@ -1359,7 +1359,7 @@ def _repairer_tasks():
                    if fees["overdue"] else
                    _task(5, "Pay your VanPulse fees", f"{amount} is due by {by}.", home, "Pay", False))
     if not d.get("hourly_rate"):
-        out.append(_task(4, "Add your hourly rate", "Your quotes are worked out from it.", url_for("repairer_profile"), "Add"))
+        out.append(_task(4, "Add your hourly rate", "Your quotes are worked out from it.", url_for("repairer_profile") + "#p-hourly", "Add"))
     if d.get("service_type") not in SERVICE_TYPES:
         out.append(_task(4, "Choose mobile or workshop", "So owners know where the repair happens.", url_for("repairer_profile") + "#p-service", "Choose"))
     if not d.get("payments"):
@@ -1398,12 +1398,12 @@ def _owner_tasks():
                 add(2, "Confirm the repair is done", f"{q['business']} has marked {van} as repaired. Check it and confirm.", link + "#quote", "Confirm")
             if b["status"] == "done" and not b["paid_at"]:
                 add(4, f"Pay {q['business']}", f"{van} is repaired. Pay them {q.get('amount_label') or 'for the job'} directly. "
-                    "This clears once they mark it paid.", link, "Open")
+                    "This clears once they mark it paid.", link + "#quote", "Open")
         if not b:
             for r in refs:
                 if r["status"] == "quoted":
                     q = _quote_view(r)
-                    add(3, "Answer a quote", f"{q['business']} quoted {q.get('amount_label') or 'for the job'} for {van}.", link + "#quote", "Review", group="quotes to look at")
+                    add(3, "Answer a quote", f"{q['business']} quoted {q.get('amount_label') or 'for the job'} for {van}.", link + "#quote-" + r["id"], "Review", group="quotes to look at")
         if j["report_ready"] and not refs and j["status"] != "closed" and j["paid"]:
             add(5, "Read your Pulse Check", f"Your answer for {van} is ready.", url_for("status_report", token=j["token"]), "Read", False, group="Pulse Checks to read")
     return out
@@ -2774,7 +2774,7 @@ def brief_respond(token):
             flash("You can mark this job done from the booked day.", "error")
             return redirect(url_for("repairer_job", token=token) + "#brief-actions")
         _apply_completion(job, ref, "repairer")
-        return redirect(url_for("repairer_job", token=token) + "?r=completed#brief-actions")
+        return redirect(url_for("repairer_job", token=token) + "?r=completed#finish-job")
     elif action == "paid":
         if not ref or ref["status"] != "done" \
                 or session.get("repairer_id", ref["repairer_id"]) != ref["repairer_id"]:
@@ -2838,9 +2838,9 @@ def brief_request_review(token):
     if (not ref or ref["status"] != "booked" or not ref["repairer_done_at"]
             or ref["owner_done_at"] or not note):
         return redirect(url_for("repairer_job", token=token)
-                        + "?r=review-error#brief-actions")
+                        + "?r=review-error#finish-job")
     _request_review(job, ref, "repairer", note)
-    return redirect(url_for("repairer_job", token=token) + "?r=review#brief-actions")
+    return redirect(url_for("repairer_job", token=token) + "?r=review#finish-job")
 
 
 @app.post("/repairer/jobs/<token>/messages")
@@ -3398,7 +3398,7 @@ def _admin_job_cards():
         out.append({"id": j["id"], "van": j["van"], "owner": j["name"], "suburb": j["suburb"],
                     "problem": problem or j["category"], "where": where, "when": when,
                     "wait": (bool(tasks) and tasks[0]["p"] >= 6, since or ""),
-                    "cta": tasks[0]["btn"] if tasks else "",
+                    "cta": tasks[0]["btn"] if tasks else "", "cta_href": tasks[0]["href"] if tasks else "",
                     "reps": [{"id": r["repairer_id"], "name": biz(r)} for r in show],
                     "rep_ids": {r["repairer_id"] for r in refs if r["status"] != "declined"},
                     "find": " ".join(str(x) for x in [j["id"], j["van"], j["name"], j["suburb"], j["category"],
@@ -3781,7 +3781,10 @@ def admin_job_post(job_id):
             flash(_fee_word(credit), "ok")
         elif ref:
             flash("That credit has already come off a bill, so it can't be changed.", "error")
-    return redirect(url_for("admin_job", job_id=job_id))
+    spot = {"paid": "#payment", "ready": "#pulse-check", "note": "#activity", "referral-send": "#repairer",
+            "ref-manual-complete": "#repairer", "booking-cancel": "#booking", "cancel-fee": "#booking",
+            "texted": "#pulse-check" if request.form.get("audience") == "owner" else "#repairer"}.get(action, "")
+    return redirect(url_for("admin_job", job_id=job_id) + spot)  # back to the card they were using
 
 
 def _days_since(stamp):
@@ -4342,7 +4345,9 @@ def repairer_admin_post():
                 flash("Application rejected.", "ok")
         else:
             flash("That application is no longer pending.", "error")
-    return redirect(url_for("repairer_admin"))
+    rid = clean(request.form.get("repairer_id"), 40)
+    # Back to the card they were using, while it's still there.
+    return redirect(url_for("repairer_admin") + (f"#rep-{rid}" if rid and db.get_repairer(con, rid) else ""))
 
 
 def _alert_signup(data):
@@ -5101,6 +5106,7 @@ def _repairer_job_cards(d, aggregate=False):
         ref["quote"] = _quote_view(ref)
         ref["owner_first"] = _first_name(ref.get("owner_name") or "")
         ref["cta"] = _repairer_cta(ref)
+        ref["cta_spot"] = _cta_spot(ref)
     refs, completed_refs = _split_repairer_refs(refs)
     today = datetime.datetime.now(_tz(d.get("timezone") or _tz_from_place(d.get("area") or ""))).date()
     soon = {today.isoformat(): "Today", (today + datetime.timedelta(days=1)).isoformat(): "Tomorrow"}
@@ -5442,6 +5448,15 @@ def _repairer_cta(ref):
     if st == "done" and not ref.get("paid_at"):
         return (4, "Mark paid")
     return ({"quoted": 5, "booked": 6, "done": 7}.get(st, 8), "")
+
+
+def _cta_spot(ref):
+    """Where on the job page a job's button lives: the part of the link after the page."""
+    if not ref["cta"][1]:
+        return ""
+    if ref["status"] in ("sent", "accepted"):
+        return "#brief-actions"
+    return "#booking-change" if ref["cta"][1] == "Reply" else "#finish-job"
 
 
 @app.get("/repairer/jobs")

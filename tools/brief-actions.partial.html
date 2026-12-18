@@ -190,6 +190,7 @@
         var acts = document.querySelector(".job-actions");
         if (comp && acts && comp.textContent.trim()) {
           comp.classList.add("job-completion");
+          acts.appendChild(document.getElementById("brief-thanks"));
           acts.appendChild(comp);
           acts.hidden = false;
         }

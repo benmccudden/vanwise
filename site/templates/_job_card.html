@@ -17,6 +17,6 @@
             <span class="job-card-problem">{{ ref.problem or ref.category }}{% if aggregate %} &middot; {{ ref.repairer_business or ref.repairer_name }}{% endif %}</span>
           </a>
           {% if ref.cta[1] and job_href %}
-          <div class="job-card-row"><a class="btn small brief-item-cta" href="{{ job_href }}{{ '' if ref.status == 'sent' else '#booking-change' if ref.status == 'booked' and ref.cta[1] == 'Reply' else '#brief-actions' }}">{{ ref.cta[1] }}</a></div>
+          <div class="job-card-row"><a class="btn small brief-item-cta" href="{{ job_href }}{{ ref.cta_spot }}">{{ ref.cta[1] }}</a></div>
           {% endif %}
         </div>

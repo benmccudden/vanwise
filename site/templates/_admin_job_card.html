@@ -13,5 +13,5 @@
     <span class="job-card-problem">{{ ref.problem }}</span>
     {% if ref.reps %}<span class="job-card-reps">{% for r in ref.reps %}<span class="rep-title">{{ rep_logo(r.id, true) }}{{ r.name }}</span>{% endfor %}</span>{% endif %}
   </a>
-  {% if ref.cta %}<div class="job-card-row"><a class="btn small brief-item-cta" href="{{ url_for('admin_job', job_id=ref.id) }}">{{ ref.cta }}</a></div>{% endif %}
+  {% if ref.cta %}<div class="job-card-row"><a class="btn small brief-item-cta" href="{{ ref.cta_href }}">{{ ref.cta }}</a></div>{% endif %}
 </div>
