@@ -887,6 +887,14 @@ details.opt-note[open] > summary:not(.rep-edit-btn)::after { transform: rotate(1
 @media (max-width: 700px) { .cal-cell { min-height: 56px; padding: 4px; } }
 .appt-row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
 .appt-row-actions form { margin: 0; }
+.ref-item form.cancel-form { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.cancel-form fieldset { border: 0; padding: 0; margin: 0 0 12px; }
+.cancel-form legend, .cancel-form .cancel-fee { font-weight: 700; padding: 0; }
+.cancel-form fieldset label { display: flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 500; margin: 0; cursor: pointer; }
+.cancel-form input[type="radio"] { width: 18px; height: 18px; flex: 0 0 auto; margin: 0; }
+.cancel-form select { display: block; margin: 6px 0 12px; max-width: 320px; }
+.cancel-note { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cancel-note form, .cancel-note p { margin: 0; }
 .appt-line { margin: 6px 0 0; color: #9a5a13; font-weight: 650; }
 .time-row.four { grid-template-columns: repeat(4, 1fr); }
 @media (max-width: 700px) { .time-row.four { grid-template-columns: repeat(2, 1fr); } }

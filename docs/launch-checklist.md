@@ -37,7 +37,8 @@ Sunshine Coast, Brisbane North, Wide Bay.
 - [ ] Call script: "I send owners a paid remote diagnosis first. You get the
       repair brief with the likely part and price band already worked out.
       $30 per job you book from it, invoiced monthly, no fee for quotes
-      that don't convert. Fair?"
+      that don't convert. If the owner cancels before you go out, you
+      don't pay. If you pull out, the $30 still stands. Fair?"
 - [ ] Agree terms in writing (text/email is fine): fee trigger = booked job,
       payment terms (e.g. 14 days), response-time expectation (same day)
 - [ ] Enter real details on `/concierge/repairers` (start from an empty list),

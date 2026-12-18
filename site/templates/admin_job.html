@@ -161,11 +161,42 @@
               <p class="muted ref-meta">{{ a.business or 'No repairer yet' }}{% if a.notes %} &middot; {{ a.notes }}{% endif %}</p>
               {% if move and move.by and a.id == move.appt.id %}<p class="move-note">{{ move.asker }} asked to move it to {{ move.new_label }}. Waiting on {{ move.asked }}.</p>{% endif %}
               <div class="appt-row-actions">
-                <a class="btn quiet small" href="{{ url_for('appointment_ics', appointment_id=a.id) }}">Add to calendar</a>
+                {% if a.status != 'cancelled' %}<a class="btn quiet small" href="{{ url_for('appointment_ics', appointment_id=a.id) }}">Add to calendar</a>{% endif %}
                 {% if a.status == 'scheduled' %}
-                <form method="post" onsubmit="return confirm('Cancel this booking? This cannot be undone.');"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="booking-cancel"><input type="hidden" name="booking_id" value="{{ a.id }}"><button class="btn quiet small" type="submit">Cancel booking</button></form>
+                <button class="btn quiet small" type="button" aria-expanded="false" onclick="var f=document.getElementById('cancel-{{ a.id }}');f.hidden=!f.hidden;this.setAttribute('aria-expanded',!f.hidden)">Cancel booking</button>
                 {% endif %}
               </div>
+              {% if a.status == 'scheduled' %}
+              <form method="post" class="cancel-form" id="cancel-{{ a.id }}" hidden onsubmit="return confirm('Cancel this booking? This cannot be undone.');">
+                <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="booking-cancel"><input type="hidden" name="booking_id" value="{{ a.id }}">
+                <fieldset>
+                  <legend>What happened?</legend>
+                  {% for key, reason in cancel_reasons.items() %}
+                  <label><input type="radio" name="cancelled_by" value="{{ key }}" data-fee="{{ reason[1] }}" required onchange="this.form.fee.value=this.dataset.fee"> {{ reason[0] }}</label>
+                  {% endfor %}
+                </fieldset>
+                <label class="cancel-fee">Repairer's $30 fee
+                  <select name="fee" required>
+                    <option value="">Choose what happened first</option>
+                    <option value="credit">Credit it</option>
+                    <option value="charge">Charge it</option>
+                  </select>
+                </label>
+                <button class="btn small" type="submit">Cancel this booking</button>
+              </form>
+              {% endif %}
+              {% set c = cancels.get(a.id) %}
+              {% if c %}
+              <div class="cancel-note">
+                <p class="muted ref-meta">{% if c.why %}{{ c.why }}. {% endif %}{{ 'The $30 fee still applies.' if c.fee_on_cancel == 'charge' else 'The $30 fee was credited.' }}</p>
+                {% if c.fee_credit != 'used' %}
+                <form method="post">
+                  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="cancel-fee"><input type="hidden" name="referral_id" value="{{ c.id }}">
+                  <button class="btn quiet small" type="submit" name="fee" value="{{ 'credit' if c.fee_on_cancel == 'charge' else 'charge' }}">{{ 'Credit the $30' if c.fee_on_cancel == 'charge' else 'Charge the $30' }}</button>
+                </form>
+                {% endif %}
+              </div>
+              {% endif %}
             </div>
             {% endfor %}
           {% else %}

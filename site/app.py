@@ -980,7 +980,7 @@ def _sync_notices(job_id):
                          owner_url + "#quote")
         elif st == "booked" and _booking_cancelled(r):
             _post_notice(job_id, rkey, f"cancelled:{r['appointment_id']}",
-                         f"The booking for {owner}'s {van} was cancelled. Nothing more to do.", rep_url)
+                         f"The booking for {owner}'s {van} was cancelled. " + _cancel_fee_note(r), rep_url)
             _post_notice(job_id, "owner", f"cancelled:{r['appointment_id']}",
                          f"Your booking with {biz} was cancelled. Message Ben if you need help.", owner_url)
         elif st == "booked":
@@ -1876,7 +1876,13 @@ def _progress_facts(job, refs, audience, ref, biz):
         if not you_owner:
             fee = "Your VanPulse fee" if you_rep else "The VanPulse fee"
             if ref.get("fee_waived_at"):
-                out.append(f"{fee} was waived.")
+                out.append(f"{fee} was credited.")
+            elif ref.get("fee_credit"):
+                out.append(f"{fee} was paid on {_short_day(ref['fee_paid_at'])}, and "
+                           + ("has come off another fee as a credit." if ref["fee_credit"] == "used"
+                              else "will come off the next bill as a credit."))
+            elif ref.get("fee_covered_by"):
+                out.append(f"{fee} was covered by a credit.")
             elif ref.get("fee_paid_at"):
                 out.append(f"{fee} was paid on {_short_day(ref['fee_paid_at'])}.")
             elif ref.get("fee_billed_at"):
@@ -3090,7 +3096,7 @@ def _earnings(tzname):
     checks = [(_ts(paid_at.get(j["id"]) or j["created_at"]), j["amount_cents"]) for j in con.execute(
         "SELECT id, created_at, amount_cents FROM jobs WHERE paid = 1 AND amount_cents > 0")]
     fees = [(_ts(r["fee_paid_at"]), FEE_PER_JOB_CENTS) for r in con.execute(
-        "SELECT fee_paid_at FROM referrals WHERE fee_paid_at != ''")]
+        "SELECT fee_paid_at FROM referrals WHERE fee_paid_at != '' AND fee_covered_by = ''")]
     periods = []
     for key, label in STAT_PERIODS:
         start = _period_start(key, tzname)
@@ -3106,7 +3112,7 @@ def _earnings(tzname):
     for f in _fee_summaries().values():
         owed += len(f["billed_unpaid"])
         overdue += len(f["billed_unpaid"]) if f["overdue"] else 0
-        coming += len(f["unbilled"])
+        coming += max(0, len(f["unbilled"]) - f["credits"])
     today = datetime.datetime.now(_tz(tzname)).date()
     money = lambda n: _money_cents(n * FEE_PER_JOB_CENTS)
     return {"periods": periods, "owed": money(owed), "overdue": money(overdue) if overdue else "",
@@ -3453,6 +3459,9 @@ def admin_job(job_id):
                                                      if r["status"] == "booked"), None), "admin"),
                            bookings=[_appt_view(r) for r in db.appointments_for_job(con, job_id)
                                      if r["status"] != "proposed"],
+                           cancels={r["appointment_id"]: dict(r, why=CANCEL_REASONS.get(r["cancelled_by"], ("",))[0])
+                                    for r in db.referrals(con, job_id) if _booking_cancelled(r)},
+                           cancel_reasons=CANCEL_REASONS,
                            brief_message=brief_message,
                            location_label=location_label,
                            owner_sms_href=sms_href(job["phone"], owner_text),
@@ -3606,16 +3615,42 @@ def admin_job_post(job_id):
         # Days and times are between the owner and the repairer; Concierge can only cancel.
         aid = clean(request.form.get("booking_id"), 40)
         a = db.get_appointment(con, aid) if aid else None
-        if a and a["job_id"] == job_id and a["status"] == "scheduled":
+        who = request.form.get("cancelled_by") or ""
+        if a and a["job_id"] == job_id and a["status"] == "scheduled" and who not in CANCEL_REASONS:
+            flash("Choose what happened, so the fee is right.", "error")
+        elif a and a["job_id"] == job_id and a["status"] == "scheduled":
             rep = db.get_repairer(con, a["repairer_id"]) if a["repairer_id"] else None
             v = _appt_view(a)
+            fee = request.form.get("fee")
+            credit = fee == "credit" if fee in ("credit", "charge") else CANCEL_REASONS[who][1] == "credit"
             db.update_appointment(con, aid, status="cancelled")
+            ref = next((r for r in db.referrals(con, job_id) if r["appointment_id"] == aid), None)
+            if ref:
+                db.update_referral(con, ref["id"], ref["status"], ref["outcome"],
+                                   cancelled_by=who, cancelled_at=db.now())
+                _set_cancel_fee(ref["id"], credit)
             _run_fees()
             db.log_comm(con, job_id, "appointment",
                         f"Booking cancelled: {v['date_label']} ({v['slot_label']})"
-                        + (f" with {rep['business'] or rep['name']}" if rep else "") + ".",
+                        + (f" with {rep['business'] or rep['name']}" if rep else "")
+                        + f". {CANCEL_REASONS[who][0]}. {_fee_word(credit)}",
                         channel="admin")
-            flash("Booking cancelled.", "ok")
+            flash("Booking cancelled. " + _fee_word(credit), "ok")
+    elif action == "cancel-fee":
+        # Change of mind about the fee on a cancelled booking.
+        ref = next((r for r in db.referrals(con, job_id)
+                    if r["id"] == request.form.get("referral_id") and _booking_cancelled(r)), None)
+        credit = request.form.get("fee") == "credit"
+        if ref and _set_cancel_fee(ref["id"], credit):
+            _run_fees()
+            db.log_comm(con, job_id, "appointment", "Fee on the cancelled booking changed. " + _fee_word(credit),
+                        channel="admin")
+            _post_notice(job_id, "repairer:" + ref["repairer_id"], "cancel-fee:" + db.now(),
+                         f"Fee update for the cancelled {job['van'] or 'van'} booking. "
+                         + _cancel_fee_note(_referral(ref["id"])), "/repairer#fees")
+            flash(_fee_word(credit), "ok")
+        elif ref:
+            flash("That credit has already come off a bill, so it can't be changed.", "error")
     return redirect(url_for("admin_job", job_id=job_id))
 
 
@@ -3692,13 +3727,12 @@ def _fee_date(value):
 def _fee_summaries(now=None):
     """Per-repairer VanPulse referral-fee position from booked/done referrals.
 
-    The $30 fee is charged at owner-confirmed booking, invoiced monthly in
-    arrears and credited if the job is cancelled before attendance, both
-    by _run_fees()."""
+    The $30 fee is charged at owner-confirmed booking and invoiced monthly in
+    arrears by _run_fees(). See CANCEL_REASONS for cancelled bookings."""
     by = {}
     rows = con.execute(
         "SELECT r.id, r.repairer_id, r.status, r.booked_at, r.fee_billed_at,"
-        " r.fee_paid_at, r.fee_waived_at, j.van AS van, j.suburb AS suburb,"
+        " r.fee_paid_at, r.fee_waived_at, r.fee_credit, j.van AS van, j.suburb AS suburb,"
         " j.id AS job_id"
         " FROM referrals r JOIN jobs j ON j.id = r.job_id"
         " WHERE r.status IN ('booked', 'done')"
@@ -3708,8 +3742,10 @@ def _fee_summaries(now=None):
         d = dict(row)
         s = by.setdefault(d["repairer_id"], {
             "unbilled": [], "billed_unpaid": [], "paid_n": 0, "waived_n": 0,
-            "overdue": False})
-        if d.get("fee_waived_at"):
+            "credits": 0, "overdue": False})
+        if d.get("fee_credit") == "owed":
+            s["credits"] += 1
+        if d.get("fee_waived_at") or d.get("fee_credit"):
             s["waived_n"] += 1
         elif d.get("fee_paid_at"):
             s["paid_n"] += 1
@@ -3748,11 +3784,73 @@ def _next_invoice_day(today):
     return (today.replace(day=1) + datetime.timedelta(days=32)).replace(day=1)
 
 
+# Why a booking was cancelled, and what that means for the repairer's $30.
+# Concierge can choose differently for an exception.
+CANCEL_REASONS = {
+    "owner": ("The owner cancelled", "credit"),
+    "owner-absent": ("The owner wasn't there", "credit"),
+    "repairer": ("The repairer cancelled", "charge"),
+    "repairer-went": ("The repairer went, but the job didn't go ahead", "charge"),
+}
+
+
+def _fee_word(credit):
+    return "The $30 fee is credited." if credit else "The $30 fee still applies."
+
+
+def _referral(ref_id):
+    return con.execute("SELECT * FROM referrals WHERE id = ?", (ref_id,)).fetchone()
+
+
+def _cancel_fee_note(ref):
+    """What the repairer is told about the fee on a cancelled booking."""
+    if ref["fee_on_cancel"] == "charge":
+        return "The $30 VanPulse fee still applies."
+    if ref["fee_credit"]:
+        return "Your $30 VanPulse fee is credited and comes off what you owe next."
+    return "You won't be charged the $30 VanPulse fee."
+
+
+def _set_cancel_fee(ref_id, credit):
+    """Credit or charge the fee on a cancelled booking. A fee already paid
+    becomes a credit against the next one. False if that credit is spent."""
+    ref = _referral(ref_id)
+    if credit:
+        if ref["fee_paid_at"]:
+            con.execute("UPDATE referrals SET fee_on_cancel = 'credit',"
+                        " fee_credit = CASE fee_credit WHEN '' THEN 'owed' ELSE fee_credit END WHERE id = ?", (ref_id,))
+        else:
+            con.execute("UPDATE referrals SET fee_on_cancel = 'credit', fee_waived_at = ? WHERE id = ?",
+                        (db.now(), ref_id))
+    else:
+        if ref["fee_credit"] == "used":
+            return False
+        con.execute("UPDATE referrals SET fee_on_cancel = 'charge', fee_credit = '' WHERE id = ?", (ref_id,))
+        if ref["fee_waived_at"]:  # charge it after all, on the next bill
+            con.execute("UPDATE referrals SET fee_waived_at = '', fee_billed_at = '' WHERE id = ?", (ref_id,))
+    con.commit()
+    return True
+
+
+def _use_fee_credits(stamp):
+    """Put each credit towards that repairer's oldest unpaid bill."""
+    for c in con.execute("SELECT id, repairer_id FROM referrals WHERE fee_credit = 'owed'"
+                         " ORDER BY cancelled_at, id").fetchall():
+        owed = con.execute("SELECT id FROM referrals WHERE repairer_id = ? AND status IN ('booked', 'done')"
+                           " AND fee_billed_at != '' AND fee_paid_at = '' AND fee_waived_at = ''"
+                           " ORDER BY fee_billed_at, booked_at, id LIMIT 1", (c["repairer_id"],)).fetchone()
+        if owed:
+            con.execute("UPDATE referrals SET fee_paid_at = ?, fee_covered_by = ? WHERE id = ?",
+                        (stamp, c["id"], owed["id"]))
+            con.execute("UPDATE referrals SET fee_credit = 'used' WHERE id = ?", (c["id"],))
+    con.commit()
+
+
 def _run_fees(now=None):
     """VanPulse fees look after themselves. Safe to run any number of times.
 
-    Credits cancelled bookings, bills every booking made before this month,
-    and tells the repairer when an invoice is ready or overdue. Billing waits
+    Credits cancelled bookings (unless Concierge chose to charge), bills every
+    booking made before this month, takes off any credits, and tells the repairer when an invoice is ready or overdue. Billing waits
     until repairers have a way to pay."""
     tzname = os.environ.get("CONCIERGE_TZ", DEFAULT_TZ)
     now = now or datetime.datetime.now(datetime.timezone.utc)
@@ -3760,7 +3858,7 @@ def _run_fees(now=None):
     con.execute(
         "UPDATE referrals SET fee_waived_at = ? WHERE status = 'booked'"
         " AND fee_waived_at = '' AND fee_paid_at = '' AND repairer_done_at = ''"
-        " AND appointment_id IN (SELECT id FROM appointments WHERE status = 'cancelled')", (stamp,))
+        " AND fee_on_cancel = '' AND appointment_id IN (SELECT id FROM appointments WHERE status = 'cancelled')", (stamp,))
     con.commit()
     if not _fees_mode():
         return
@@ -3779,11 +3877,17 @@ def _run_fees(now=None):
             con.execute("UPDATE referrals SET fee_billed_at = ? WHERE id = ? AND fee_billed_at = ''",
                         (stamp, r["id"]))
         con.commit()
+    _use_fee_credits(stamp)
+    for rid, refs in bills.items():
         n = len(refs)
+        off = sum(1 for r in refs if _referral(r["id"])["fee_covered_by"])
+        credit = _money_cents(off * FEE_PER_JOB_CENTS)
+        bookings = f"{n} booking{'' if n == 1 else 's'}"
         pay_by = now.astimezone(_tz(tzname)).date() + datetime.timedelta(days=FEE_DUE_DAYS)
         _post_notice(refs[-1]["job_id"], "repairer:" + rid, f"fees:{month:%Y-%m}",
-                     f"Your VanPulse fees are ready: ${n * FEE_PER_JOB_CENTS // 100} for {n} "
-                     f"booking{'' if n == 1 else 's'}. Please pay by {_short_date(pay_by)}.",
+                     f"Your {credit} credit covered your VanPulse fees for {bookings}. Nothing to pay." if off == n else
+                     f"Your VanPulse fees are ready: {_money_cents((n - off) * FEE_PER_JOB_CENTS)} for {bookings}"
+                     + (f", after a {credit} credit" if off else "") + f". Please pay by {_short_date(pay_by)}.",
                      "/repairer#fees")
     for rid, f in _fee_summaries(now).items():
         if f["overdue"]:
@@ -4000,11 +4104,12 @@ def repairer_admin():
         d["license_list"] = _current_licenses(d["license_docs"])
         d["doc_status"] = _worst_doc_status(d["license_docs"])
         fee = fee_by.get(d["id"], {"unbilled": [], "billed_unpaid": [],
-                                   "paid_n": 0, "waived_n": 0, "overdue": False})
+                                   "paid_n": 0, "waived_n": 0, "credits": 0, "overdue": False})
         d["fee_unbilled"] = fee["unbilled"]
         d["fee_billed_unpaid"] = fee["billed_unpaid"]
         d["fee_paid_n"] = fee["paid_n"]
         d["fee_waived_n"] = fee["waived_n"]
+        d["fee_credits"] = fee["credits"]
         d["fee_overdue"] = fee["overdue"]
         status = d.get("approval_status") or "approved"
         if status == "pending":
@@ -4870,7 +4975,7 @@ def repairer_dashboard():
     my_tz = d.get("timezone") or _tz_from_place(d.get("area") or "")
     today = datetime.datetime.now(_tz(my_tz)).date()
     my_stats = _all_periods([e for e in _ref_events() if e["rid"] == d["id"]], my_tz)
-    fees = _fee_summaries().get(d["id"], {"unbilled": [], "billed_unpaid": [], "overdue": False})
+    fees = _fee_summaries().get(d["id"], {"unbilled": [], "billed_unpaid": [], "credits": 0, "overdue": False})
     for f in fees["unbilled"] + fees["billed_unpaid"]:
         f["booked_label"] = _short_date(_fee_day(f["booked_at"], my_tz))
     oldest = _fee_day(fees["billed_unpaid"][0]["fee_billed_at"], my_tz) if fees["billed_unpaid"] else None

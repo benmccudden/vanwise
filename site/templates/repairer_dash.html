@@ -37,10 +37,13 @@
       </div>
       {% for f in fees.billed_unpaid %}<div class="fee-row"><span>{{ f.van or 'Van not given' }}<span class="muted"> &middot; booked {{ f.booked_label }}</span></span><b>$30</b></div>{% endfor %}
       {% else %}
-      <p class="muted" style="margin:0">Nothing owed. VanPulse charges $30 per booked job, invoiced monthly.</p>
+      <p class="muted" style="margin:0">Nothing owed. VanPulse charges $30 per booked job, invoiced monthly. If the owner cancels before the visit, it's credited. If you cancel, it still applies.</p>
+      {% endif %}
+      {% if fees.credits %}
+      <p style="margin:10px 0 0"><b>${{ fees.credits * 30 }} credit</b> from {{ 'a cancelled booking' if fees.credits == 1 else fees.credits ~ ' cancelled bookings' }} will come off your next bill.</p>
       {% endif %}
       {% if fees.unbilled and fees_mode %}
-      <p class="muted" style="margin:10px 0 0">Next invoice: ${{ fees.unbilled|length * 30 }} for {{ fees.unbilled|length }} booking{{ '' if fees.unbilled|length == 1 else 's' }} so far, due out {{ next_invoice }}.</p>
+      <p class="muted" style="margin:10px 0 0">Next invoice: ${{ [fees.unbilled|length - fees.credits, 0]|max * 30 }} for {{ fees.unbilled|length }} booking{{ '' if fees.unbilled|length == 1 else 's' }} so far{% if fees.credits %} after your credit{% endif %}, due out {{ next_invoice }}.</p>
       {% endif %}
     </section>
 

@@ -183,6 +183,7 @@
             {% if r.fee_unbilled %} &middot; ${{ r.fee_unbilled|length * 30 }} on the next invoice{% if fees_mode %} ({{ next_invoice }}){% endif %}{% endif %}
             {% if r.fee_paid_n %} &middot; Paid {{ r.fee_paid_n }}{% endif %}
             {% if r.fee_waived_n %} &middot; Credited {{ r.fee_waived_n }}{% endif %}
+            {% if r.fee_credits %} &middot; ${{ r.fee_credits * 30 }} credit to come off the next bill{% endif %}
           </dd></div>
           {% endif %}
         </dl>

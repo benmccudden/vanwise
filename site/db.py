@@ -221,7 +221,8 @@ def init(path):
                 "review_at", "review_by", "review_note",
                 "fee_billed_at", "fee_paid_at", "fee_waived_at",
                 "quote_time", "quote_end_time", "counter_time", "counter_end_time",
-                "quote_where", "move_date", "move_time", "move_by", "move_at", "move_note"):
+                "quote_where", "move_date", "move_time", "move_by", "move_at", "move_note",
+                "cancelled_by", "cancelled_at", "fee_on_cancel", "fee_credit", "fee_covered_by"):
         if fcols and col not in fcols:
             con.execute(f"ALTER TABLE referrals ADD COLUMN {col} TEXT DEFAULT ''")
     for col in ("quote_duration_mins", "counter_duration_mins"):
@@ -639,7 +640,8 @@ def update_referral(con, referral_id, status, outcome, **extra):
                "repairer_done_at", "owner_done_at", "paid_at",
                "review_at", "review_by", "review_note",
                "fee_billed_at", "fee_paid_at", "fee_waived_at",
-               "move_date", "move_time", "move_by", "move_at", "move_note"}
+               "move_date", "move_time", "move_by", "move_at", "move_note",
+               "cancelled_by", "cancelled_at", "fee_on_cancel", "fee_credit", "fee_covered_by"}
     sets = ["status = ?", "outcome = ?"]
     vals = [status, (outcome or "")[:500]]
     for k, v in extra.items():
