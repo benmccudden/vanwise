@@ -21,7 +21,7 @@
       {% if booked_ref or job.suburb %}
       <div class="job-contact">
         <div class="jc-row">
-          {% if booked_ref %}<span class="jc-name">{{ booked_ref.business }}</span>{% endif %}
+          {% if booked_ref %}<span class="jc-name rep-title">{{ rep_logo(booked_ref.repairer_id, true) }}{{ booked_ref.business }}</span>{% endif %}
           {% if job.suburb %}<span class="jc-where">{{ job.suburb|with_state }}</span>{% endif %}
         </div>
       </div>
@@ -200,7 +200,7 @@
       {% for q in quotes %}
       <div class="quote-box">
         <div class="quote-box-head">
-          <b>{{ q.business }}</b>
+          <b class="rep-title">{{ rep_logo(q.repairer_id, true) }}{{ q.business }}</b>
           <span class="pill building">{{ q.status }}</span>
         </div>
         <div class="quote-box-figs">

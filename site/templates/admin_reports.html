@@ -15,7 +15,7 @@
 
     {% for r in per_repairer %}
     <section class="card" id="rep-{{ r.id }}" aria-label="{{ r.name }}">
-      <h2>{{ r.name }}</h2>
+      <h2 class="rep-title">{{ rep_logo(r.id) }}{{ r.name }}</h2>
       {% set periods = r.stats %}{% set stats_id = 'stats-' ~ r.id %}{% set full = true %}
       {% include "_stats_block.html" %}
     </section>

@@ -26,7 +26,7 @@
       {% for r in applications %}
       <div class="ref-item">
         <div class="ref-top">
-          <b>{{ r.business or r.name }}</b>
+          <b class="rep-title">{{ rep_logo(r.id, true) }}{{ r.business or r.name }}</b>
           <span class="pill building">Pending</span>
         </div>
         <dl class="job-rows" style="margin-top:8px">

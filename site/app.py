@@ -274,6 +274,29 @@ STATE_TZ = {"QLD": "Australia/Brisbane", "NSW": "Australia/Sydney", "ACT": "Aust
             "NT": "Australia/Darwin", "WA": "Australia/Perth"}
 
 
+def rep_logo(repairer_id, small=False):
+    """A repairer's logo (or coloured initials) for beside their name."""
+    try:
+        r = db.get_repairer(con, repairer_id) if repairer_id else None
+    except Exception:
+        r = None
+    if not r:
+        return Markup("")
+    cls = "rep-logo rep-logo-sm" if small else "rep-logo"
+    if r["logo_path"]:
+        src = url_for("static", filename="img/repairer-logos/" + r["logo_path"])
+        return Markup(f'<img class="{cls}" src="{escape(src)}" alt="">')
+    words = (r["business"] or r["name"] or "?").split()
+    initials = "".join(w[0] for w in words[:2]).upper()
+    palette = ["#0d4472", "#1498dd", "#1f6b46", "#b45f12", "#6d4c9f", "#8c3a22"]
+    colour = palette[sum(r["id"].encode()) % len(palette)]
+    fcls = "rep-logo-fallback rep-logo-sm" if small else "rep-logo-fallback"
+    return Markup(f'<span class="{fcls}" style="background:{colour}" aria-hidden="true">{escape(initials)}</span>')
+
+
+app.jinja_env.globals["rep_logo"] = rep_logo
+
+
 def nice_date(iso):
     """'2027-09-04' -> '4 Sep 2027'."""
     try:

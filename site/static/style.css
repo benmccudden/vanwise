@@ -1717,3 +1717,6 @@ a.owner-job-row { display: block; color: inherit; }
   .stats-tab { padding: 7px 4px; font-size: .8em; white-space: nowrap; }
 }
 @media (max-width: 760px) { .stat-times > div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* Repairer name with logo */
+.rep-title { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.rep-logo.rep-logo-sm, .rep-logo-fallback.rep-logo-sm { width: 28px; height: 28px; border-radius: 7px; font-size: .72em; }
