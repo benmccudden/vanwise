@@ -148,10 +148,8 @@
       </div>
 
       <div class="job-side">
-                {% if not (job.report_ready or referrals) and not closed %}
-          {% include "_repair_brief_card.html" %}
-          {% endif %}
-          <div class="card">
+          {% if job.report_ready or bookings %}
+          <div class="card" aria-label="Booking">
           <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Booking</h2>
           {% if bookings %}
             {% for a in bookings %}
@@ -174,6 +172,7 @@
             <p class="muted" style="margin:0">No booking yet. The owner and repairer arrange the day and time.</p>
           {% endif %}
           </div>
+          {% endif %}
           <div class="card">
           <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Activity</h2>
           {% if activity %}

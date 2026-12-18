@@ -6,19 +6,16 @@
           {% if quoted_refs and not booked_ref %}
           <p class="muted brief-intro">{{ 'Quoted' if quoted_refs|length == 1 else 'These repairers quoted' }} for this job. The owner picks who to book.</p>
           {% endif %}
-          {% if not booked_ref %}
+          {% if not booked_ref and job.report_ready %}
           {% if quoted_refs %}<details class="opt-note brief-more"><summary>Send the brief to another repairer</summary>{% endif %}
           <p class="muted brief-intro">Send them the repair brief so they can quote for the work.</p>
-          {% if not job.report_ready %}
-          <p class="muted" style="margin:0 0 8px">Publish the Pulse Check first, then the brief can be sent.</p>
-          {% endif %}
           <ol class="brief-steps">
               <li>
                 {% if repairers %}
                 {% set recs = repairers|selectattr('recommended')|list %}
-                <div class="rec-list" id="rec-list" role="radiogroup" aria-label="Repairers" data-ready="{{ '1' if job.report_ready else '0' }}">
+                <div class="rec-list" id="rec-list" role="radiogroup" aria-label="Repairers" data-ready="1">
                   {% set others = repairers|rejectattr('recommended')|list %}
-                  {% set show_others = job.report_ready and recs|length < 3 %}
+                  {% set show_others = recs|length < 3 %}
                   {% set candidates = recs + (others if show_others else []) %}
                   {% for r in candidates %}
                   {% if loop.index0 == recs|length and show_others %}<p class="rec-others-title{% if loop.index > 4 %} rec-extra" hidden{% else %}">Others</p>{% endif %}{% endif %}
@@ -34,9 +31,6 @@
                   {% endfor %}
                   {% if candidates|length > 4 %}
                   <button type="button" class="btn quiet small rec-showmore" id="rec-showmore" onclick="document.querySelectorAll('.rec-row.rec-extra, .rec-others-title.rec-extra').forEach(function(e){e.hidden=false;});this.hidden=true;">Show more</button>
-                  {% endif %}
-                  {% if not recs and not job.report_ready %}
-                  <p class="muted" style="margin:0">No recommended repairers match this job yet.</p>
                   {% endif %}
                 </div>
                 <p class="hint" id="brief-rec-hint">{{ rec_hint }}</p>
