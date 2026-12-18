@@ -17,18 +17,6 @@
     {% set owed = fees.billed_unpaid|length %}
     {% include "_todo_card.html" %}
 
-    <section class="card" aria-label="This week">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>This week</h2>
-      {% if week_refs %}
-        {% for ref in week_refs %}
-        {% include "_job_card.html" %}
-        {% endfor %}
-      {% else %}
-        <p class="muted" style="margin:0">No bookings in the next 7 days.</p>
-      {% endif %}
-      <p style="margin:12px 0 0"><a href="{{ url_for('repairer_briefs') }}">All your jobs &rarr;</a></p>
-    </section>
-
     <section class="card" aria-label="Your numbers">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Your numbers</h2>
       {% set periods = my_stats %}{% set stats_id = 'my-stats' %}{% set full = false %}

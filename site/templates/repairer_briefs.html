@@ -12,7 +12,19 @@
       {% endfor %}
     {% endwith %}
 
-    <div class="dash-head"><h1>Jobs</h1></div>
+    <div class="dash-head jobs-head"><h1>Jobs</h1>
+      {% if calendar %}<a class="view-btn" href="{{ url_for('repairer_briefs') }}" aria-label="Show as a list" title="Show as a list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></a>
+      {% else %}<a class="view-btn" href="{{ url_for('repairer_briefs', view='calendar') }}" aria-label="Show on a calendar" title="Show on a calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></a>{% endif %}
+    </div>
+
+    {% if calendar %}
+    {% include "_calendar_week.html" %}
+    {% set ns = namespace(stages=[]) %}
+    {% for c in week_cols %}{% for p in c.pills %}{% if p.stage not in ns.stages %}{% set ns.stages = ns.stages + [p.stage] %}{% endif %}{% endfor %}{% endfor %}
+    {% if ns.stages %}<p class="wk-key" aria-label="What the colours mean">{% for s in ns.stages %}{{ stage_pill(s, 'repairer') }} {% endfor %}</p>{% endif %}
+    {% if undated %}<p class="wk-undated"><a href="{{ url_for('repairer_briefs') }}">{{ undated }} job{{ '' if undated == 1 else 's' }} with no date yet &rarr;</a></p>{% endif %}
+    {% set feed_action = url_for('repairer_feed_token') %}{% include "_calendar_sync.html" %}
+    {% else %}
 
     <div class="card" id="briefs">
       {% if not refs and not completed_refs %}
@@ -29,7 +41,7 @@
         {% endif %}
       {% endif %}
     </div>
-
+    {% endif %}
 
   </div>
 </section>

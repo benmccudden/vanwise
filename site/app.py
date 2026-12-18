@@ -713,7 +713,7 @@ def _switch_target(path, account, job):
     groups = {
         "dash": {"admin": "/dashboard", "repairer": "/repairer", "owner": "/owner"},
         "jobs": {"admin": "/admin", "repairer": "/repairer/jobs", "owner": "/owner"},
-        "cal": {"admin": "/calendar", "repairer": "/repairer/calendar", "owner": "/owner/calendar"},
+        "cal": {"admin": "/calendar", "repairer": "/repairer/jobs?view=calendar", "owner": "/owner/calendar"},
     }
     for g in groups.values():
         if bare in g.values() or (bare == "/repairer/briefs" and g is groups["jobs"]):
@@ -4626,14 +4626,8 @@ def repairer_dashboard():
         session.pop("repairer_id", None)
         return redirect(url_for("repairer_login"))
     d, docs = view
-    aggregate = bool(session.get("test_switch"))
     my_tz = d.get("timezone") or _tz_from_place(d.get("area") or "")
-    refs, completed_refs = _repairer_job_cards(d, aggregate)
     today = datetime.datetime.now(_tz(my_tz)).date()
-    week_end = (today + datetime.timedelta(days=7)).isoformat()
-    week_refs = sorted((r for r in refs if r["status"] == "booked"
-                        and today.isoformat() <= r["when"]["sort"][:10] <= week_end),
-                       key=lambda r: r["when"]["sort"])
     my_stats = _all_periods([e for e in _ref_events() if e["rid"] == d["id"]], my_tz)
     fees = _fee_summaries().get(d["id"], {"unbilled": [], "billed_unpaid": [], "overdue": False})
     for f in fees["unbilled"] + fees["billed_unpaid"]:
@@ -4642,16 +4636,15 @@ def repairer_dashboard():
     fee_by = _short_date(oldest + datetime.timedelta(days=FEE_DUE_DAYS)) if oldest else ""
     if request.args.get("fees") == "paid" and fees["billed_unpaid"]:
         flash("Thanks. Your payment can take a minute to show here.", "ok")
-    return render_template("repairer_dash.html", repairer=d, refs=refs, week_refs=week_refs, my_stats=my_stats,
+    return render_template("repairer_dash.html", repairer=d, my_stats=my_stats,
                            fees=fees, fee_by=fee_by, fees_mode=_fees_mode(),
                            next_invoice=_short_date(_next_invoice_day(today)),
-                           completed_refs=completed_refs, aggregate=aggregate,
                            tasks=_attention(),
                            pretty=pretty, csrf=csrf_token())
 
 
 def _repairer_job_cards(d, aggregate=False):
-    """(active, completed) jobs ready for _job_card.html, on the dashboard and the Jobs page."""
+    """(active, completed) jobs ready for _job_card.html."""
     refs = [dict(x) for x in (db.referrals_all(con) if aggregate
                              else db.referrals_for_repairer(con, d["id"]))]
     for ref in refs:
@@ -4974,9 +4967,16 @@ def repairer_briefs():
     d, docs = view
     aggregate = bool(session.get("test_switch"))
     refs, completed_refs = _repairer_job_cards(d, aggregate)
+    calendar = request.args.get("view") == "calendar"
+    extra = {}
+    if calendar:
+        feed_token, feed_url, feed_last = _repairer_feed_state(d)
+        extra = dict(_week_data("repairer", d, offers=[r for r in refs if r["status"] in ("quoted", "countered")]),
+                     feed_url=feed_url, feed_last=feed_last, wk_query="&view=calendar",
+                     undated=sum(1 for r in refs if not r["when"]["date"]))
     return render_template("repairer_briefs.html", repairer=d, refs=refs,
-                           completed_refs=completed_refs, aggregate=aggregate,
-                           pretty=pretty, csrf=csrf_token())
+                           completed_refs=completed_refs, aggregate=aggregate, calendar=calendar,
+                           pretty=pretty, csrf=csrf_token(), **extra)
 
 
 SLOT_LABELS = {"am": "Morning", "pm": "Afternoon", "allday": "All day"}
@@ -5131,20 +5131,8 @@ def _calendar_data(repairer_id=None, owner_email=None):
 @app.get("/repairer/calendar")
 @repairer_required
 def repairer_calendar():
-    view = _repairer_view()
-    if view is None:
-        session.pop("repairer_id", None)
-        return redirect(url_for("repairer_login"))
-    d, docs = view
-    aggregate = bool(session.get("test_switch"))
-    appts = [_appt_view(r) for r in db.upcoming_appointments(
-        con, None if aggregate else d["id"])]
-    feed_token, feed_url, feed_last = _repairer_feed_state(d)
-    return render_template("repairer_calendar.html", repairer=d, appts=appts,
-                           aggregate=aggregate, feed_url=feed_url,
-                           feed_last=feed_last, feed_has_token=bool(feed_token),
-                           cal_repairer=True, pretty=pretty, csrf=csrf_token(),
-                           **_week_data("repairer", d))
+    """The calendar is a view of the Jobs page; old links still land on it."""
+    return redirect(url_for("repairer_briefs", view="calendar", w=request.args.get("w") or None))
 
 
 @app.get("/owner/calendar")
@@ -5183,9 +5171,10 @@ def owner_calendar():
 SLOT_PX = 26  # height of one 30 minute row in the weekly calendar
 
 
-def _week_data(view, repairer=None, owner_email=None):
+def _week_data(view, repairer=None, owner_email=None, offers=()):
     """One week of visits for the weekly calendar.
     view: admin, repairer or owner (decides where a pill links).
+    offers: the repairer's own quotes still waiting on an answer, shown at the time offered.
     Rows are 30 minutes across the hours the repairer works (repairer view)
     or across every repairer's hours (other views); times outside a
     repairer's hours are shaded on their own calendar."""
@@ -5253,6 +5242,19 @@ def _week_data(view, repairer=None, owner_email=None):
                       else _first_name(r["owner_name"] or "")), "van": r["van"] or r["job_id"],
             "quote": _money_cents(cents) if cents else "",
             "business": r["business"] or "", "time": _fmt_time(st) + "\u2013" + _fmt_time(en)})
+
+    for r in offers:
+        q, kind = r["quote"], "counter" if r["status"] == "countered" else "proposed"
+        st, en = _hhmm_to_mins(q[kind + "_time"]), _hhmm_to_mins(q[kind + "_end_time"])
+        if q[kind + "_date"] not in by_day or st is None or en is None or en <= st:
+            continue
+        lo, hi = min(lo, st - st % 30), max(hi, en + (-en) % 30)
+        by_day[q[kind + "_date"]].append({
+            "st": st, "en": en, "stage": r["status"],
+            "href": url_for("repairer_job", token=r["brief_token"]) if r["brief_token"] else "",
+            "owner": r["owner_first"], "van": r["van"] or r["job_id"], "business": "",
+            "quote": q["counter_amount_label"] if kind == "counter" else q["amount_label"],
+            "time": _fmt_time(st) + "\u2013" + _fmt_time(en)})
 
     slots = list(range(lo, hi, 30))
     cols = []
@@ -5454,7 +5456,7 @@ def repairer_feed_token():
     con.commit()
     session["cal_feed_token"] = token
     flash("New calendar link created. Your phone will need to re-add it.", "ok")
-    return redirect(url_for("repairer_calendar") + "#cal-sync")
+    return redirect(url_for("repairer_briefs", view="calendar") + "#cal-sync")
 
 
 @app.post("/calendar-feed-token")
