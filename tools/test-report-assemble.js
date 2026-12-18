@@ -347,6 +347,21 @@ check(
   check("typed price far from labour x rate warns",
     /doesn't match labour/.test(R.bandMismatch(Object.assign({}, gas,
       { bandManual: true, bandExact: "$500–$700" }))));
+  const partWords = (extra) => {
+    const out = R.assemble(Object.assign({}, TOW, { rankedParts: undefined, partOther: "" }, extra));
+    return { owner: JSON.stringify(out.pages[0]) + out.disclaimer, repairer: JSON.stringify(out.pages[1]),
+             brief: JSON.stringify(out.sections) };
+  };
+  const noPart = partWords({ part: "none" });
+  check("repair-only job never promises a part",
+    /for labour\. This is a repair/.test(noPart.owner) && !/fitting|including the part|supply only|parts required/i.test(noPart.owner));
+  check("repair-only brief asks for labour, not supply and fit",
+    / labour only/.test(noPart.repairer) && !/fitted|supply only|part to bring/i.test(noPart.repairer)
+    && /quote your labour/.test(noPart.brief) && !/supply and fit/.test(noPart.brief));
+  const onePart = partWords({ part: "plug12" });
+  check("job with a part still includes it",
+    /including the part and fitting it/.test(onePart.owner) && /supply only/.test(onePart.owner)
+    && / fitted/.test(onePart.repairer) && /supply and fit/.test(onePart.brief));
   const legacy = render(Object.assign({}, TOW, { scores: undefined, rankedCauses: undefined }));
   check("legacy single cause still prints as primary",
     legacy.out.sections[1].blocks[0].text.includes(TOW.cause.replace(/\.$/, "")));

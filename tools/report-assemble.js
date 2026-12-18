@@ -31,6 +31,10 @@
       "an inspection or a certificate. Gas and electrical work must be carried out by a " +
       "licensed tradesperson. Part prices are indicative retail at the time of writing, " +
       "supply only, freight extra. Valid for 30 days.",
+    disclaimerNoPart:
+      "This is a remote opinion based on your description, photos and video. It is not " +
+      "an inspection or a certificate. Gas and electrical work must be carried out by a " +
+      "licensed tradesperson. Valid for 30 days.",
     signature: "",
     priceNote:
       "Part prices are indicative retail at the time of writing, supply only, freight extra.",
@@ -620,6 +624,11 @@
       return out + ".";
     }
 
+  // True when the report expects any new part; "repair only" jobs expect none.
+  function needsPart(state) {
+    return rankedPartObjects(state || {}).some(function (p) { return p.id !== "none"; });
+  }
+
   function briefLines(state) {
     var part = find(PARTS, state.part) || find(PARTS, "none");
     var partLabel = text(state.partOther) || part.label;
@@ -639,7 +648,8 @@
       (withState(state.located) || "to confirm") + ", " +
       (text(state.moving) || "stationary") + "."
     );
-    lines.push("Please quote supply and fit as one fitted price.");
+    lines.push(needsPart(state) ? "Please quote supply and fit as one fitted price."
+      : "Repair only, no new part expected. Please quote your labour as one price.");
     return lines;
   }
 
@@ -752,12 +762,12 @@
     s6.push({
       kind: "band",
       text: band ? band : "not set",
-      note: " fitted"
+      note: needsPart(state) ? " fitted" : " labour only"
     });
     if (text(state.higherIf)) {
       s6.push({ kind: "p", text: "Could go higher if: " + sentence(state.higherIf) });
     }
-    s6.push({ kind: "small", text: COPY.priceNote });
+    if (needsPart(state)) s6.push({ kind: "small", text: COPY.priceNote });
     sections.push({ n: 6, title: COPY.titles[5], blocks: s6 });
 
     var s7 = [];
@@ -857,8 +867,10 @@
     }
     if (band) {
       ownerNext.push({ kind: "p", cls: "letter-price",
-        text: "Estimated cost to fix it: " + band +
-              ", including fitting the part." });
+        text: "Estimated cost to fix it: " + band + (!partLabels.length
+          ? " for labour. This is a repair, so I don't expect you'll need a new part."
+          : partLabels.length === 1 ? ", including the part and fitting it."
+          : ", including parts and fitting.") });
     }
     if (diy && diy.id === "licensed" && !text(state.diyOther)) {
       ownerNext.push({ kind: "p",
@@ -870,8 +882,10 @@
       { kind: "p", cls: "repairer-intro",
         text: "Hi, thanks for picking this up. This repair brief is the technical " +
               "copy for you: what the owner reported, what I found from their photos " +
-              "and video, what's worth checking first, and the likely part to " +
-              "bring. The owner has the Pulse Check, the plain-English version. " +
+              (needsPart(state)
+                ? "and video, what's worth checking first, and the likely part to bring. "
+                : "and video, and what's worth checking first. It looks like a repair, with no new part needed. ") +
+              "The owner has the Pulse Check, the plain-English version. " +
               "Shout if you need the photos or video resent. Thanks, Ben" },
       { kind: "kv", label: "Van:", value: text(state.van) || "to confirm" },
       { kind: "kv", label: "Fault:",
@@ -988,7 +1002,7 @@
       badges: badges,
       sections: sections,
       pages: pages,
-      disclaimer: COPY.disclaimer,
+      disclaimer: needsPart(state) ? COPY.disclaimer : COPY.disclaimerNoPart,
       signature: COPY.signature,
       warnings: validate(state)
     };

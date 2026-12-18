@@ -2685,13 +2685,20 @@ def admin_job(job_id):
         "Thanks for trusting me with it.\nBen"
     )
     brief_link = brief_url(job)
+    _st = db.report_state(job)
+    _ranked = [x for x in (_st.get("rankedParts") or []) if x]
+    if not _ranked:  # same rule as rankedPartIds() in report-assemble.js
+        _ranked = ["__custom__" if (_st.get("partOther") or "").strip() else (_st.get("part") or "none")]
+    _part = any(x != "none" for x in _ranked)
     brief_message = (
         "Hi, Ben at VanPulse here. A Pulse Check for a "
         + (job["van"] or "caravan") + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "")
         + " (" + job["id"] + ").\n\n"
         "Repair brief: " + brief_link + "\n\n"
-        "The owner is expecting a quote for this work. Likely part and fitted price band are in the brief. "
-        "Please quote supply and fit. Photos and video are on the job if you need them resent.\n\n"
+        "The owner is expecting a quote for this work. "
+        + ("Likely part and fitted price band are in the brief. Please quote supply and fit. " if _part else
+           "It looks like a repair with no new part. The price band is in the brief; please quote your labour. ")
+        + "Photos and video are on the job if you need them resent.\n\n"
         "Thanks, Ben"
     )
     first = (job["name"] or "there").split()[0]
@@ -5465,6 +5472,8 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
                  "photos": len(db.uploads(con, job["id"])),
                  "readonly": bool(readonly), "only": only or "",
                  "briefToken": brief_token or "",
+                 "jobUrl": (url_for("status", token=job["token"])
+                            if only == "owner" and not session.get("admin") else ""),
                  "published": bool(job["report_ready"])},
         "defaults": defaults,
         "saved": dict(db.report_state(job),
