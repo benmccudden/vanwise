@@ -3841,9 +3841,8 @@ def followup_mark():
 
 
 # What a repairer pays VanPulse when an owner books them: a share of the quote.
-# The rate drops as they get more bookings in a calendar month.
-FEE_TIERS = ((10, 12), (20, 10), (None, 8))  # (up to this many bookings, percent)
-FEE_MIN_CENTS = 3000
+# The rate and the minimum drop as they get more bookings in a calendar month.
+FEE_TIERS = ((10, 12, 3000), (20, 10, 2500), (None, 8, 2000))  # (up to this many bookings, percent, minimum)
 FEE_MAX_CENTS = 15000
 OLD_FLAT_FEE_CENTS = 3000  # bookings from before the fee was a percentage
 FEE_DUE_DAYS = 7
@@ -3852,12 +3851,16 @@ FEE_OVERDUE_DAYS = 14
 
 def _fee_rate_after(n):
     """The percent for the next booking after n this month."""
-    return next(rate for top, rate in FEE_TIERS if top is None or n < top)
+    return next(rate for top, rate, _ in FEE_TIERS if top is None or n < top)
+
+
+def _fee_min(rate):
+    return next(low for _, r, low in FEE_TIERS if r == rate)
 
 
 def _fee_for(quote_cents, rate):
     """The fee on a quote, to the nearest dollar, between the minimum and the cap."""
-    return min(max(((quote_cents or 0) * rate + 5000) // 10000 * 100, FEE_MIN_CENTS), FEE_MAX_CENTS)
+    return min(max(((quote_cents or 0) * rate + 5000) // 10000 * 100, _fee_min(rate)), FEE_MAX_CENTS)
 
 
 def _month_start(now=None):
@@ -3897,19 +3900,20 @@ def _fee_basis(ref):
     """How a fee was worked out, in a few words."""
     if ref["fee_rate"] is None:
         return "flat fee"
-    if ref["fee_cents"] == FEE_MIN_CENTS:
+    exact = (ref["quote_amount_cents"] or 0) * ref["fee_rate"] / 100
+    if ref["fee_cents"] > exact + 50:
         return "minimum fee"
-    if ref["fee_cents"] == FEE_MAX_CENTS:
+    if ref["fee_cents"] < exact - 50:
         return "most we charge"
     return f"{ref['fee_rate']}% of {_money_cents(ref['quote_amount_cents'])}"
 
 
 def _fee_deal():
     """The fee in plain words, from the numbers above."""
-    (a, r1), (b, r2), (_, r3) = FEE_TIERS
+    (a, r1, m1), (b, r2, m2), (_, r3, m3) = FEE_TIERS
     return (f"{r1}% of the quote on your first {a} bookings each month, {r2}% on bookings {a + 1} to {b},"
-            f" then {r3}%. It's never less than {_money_cents(FEE_MIN_CENTS)}"
-            f" or more than {_money_cents(FEE_MAX_CENTS)} a booking")
+            f" then {r3}%. The minimum drops too: {_money_cents(m1)}, then {_money_cents(m2)},"
+            f" then {_money_cents(m3)}. You never pay more than {_money_cents(FEE_MAX_CENTS)} a booking")
 
 
 app.jinja_env.globals["fee_deal"] = _fee_deal
@@ -5268,6 +5272,7 @@ def repairer_dashboard():
         flash("Thanks. Your payment can take a minute to show here.", "ok")
     return render_template("repairer_dash.html", repairer=d, my_stats=my_stats,
                            booked_this_month=month_n, fee_rate=_fee_rate_after(month_n),
+                           fee_min=_fee_min(_fee_rate_after(month_n)),
                            fees=fees, fee_by=fee_by, fees_mode=_fees_mode(),
                            next_invoice=_short_date(_next_invoice_day(today)),
                            tasks=_attention(),
@@ -6578,7 +6583,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
     page = page.replace("__HOURS_JSON__", json.dumps(work))
     rate = _fee_rate_after(_bookings_this_month(rid)) if only == "repairer" and brief_token and rid else FEE_TIERS[0][1]
     page = page.replace("__FEE_JSON__", json.dumps(
-        {"rate": rate, "min": FEE_MIN_CENTS // 100, "max": FEE_MAX_CENTS // 100}))
+        {"rate": rate, "min": _fee_min(rate) // 100, "max": FEE_MAX_CENTS // 100}))
     where_html = ""
     if only == "repairer" and brief_token and rid:
         rep_w = db.get_repairer(con, rid)

@@ -36,9 +36,9 @@ Sunshine Coast, Brisbane North, Wide Bay.
 - [ ] List 3–5 candidates per area (Google, caravan parks, parts suppliers)
 - [ ] Call script: "I send owners a paid remote diagnosis first. You get the
       repair brief with the likely part and price band already worked out.
-      If they book you, I take 12% of your quote: never under $30, never
-      over $150. After 10 bookings in a month it drops to 10%, and after 20
-      to 8%. Invoiced monthly, no fee for quotes that don't convert. If the owner cancels before you go out, you
+      If they book you, I take 12% of your quote: at least $30, never
+      over $150. After 10 bookings in a month it drops to 10%, at least $25,
+      and after 20 to 8%, at least $20. Invoiced monthly, no fee for quotes that don't convert. If the owner cancels before you go out, you
       don't pay. If you pull out, the fee still stands. Fair?"
 - [ ] Agree terms in writing (text/email is fine): fee trigger = booked job,
       payment terms (e.g. 14 days), response-time expectation (same day)
