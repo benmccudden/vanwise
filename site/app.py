@@ -3841,7 +3841,7 @@ def followup_mark():
 
 
 # What a repairer pays VanPulse when an owner books them: a share of the quote.
-# The rate and the minimum drop as they get more bookings in a calendar month.
+# Last month's bookings set the rate and the minimum for the whole of this month.
 FEE_TIERS = ((10, 12, 3000), (20, 10, 2500), (None, 8, 2000))  # (up to this many bookings, percent, minimum)
 FEE_MAX_CENTS = 15000
 OLD_FLAT_FEE_CENTS = 3000  # bookings from before the fee was a percentage
@@ -3849,9 +3849,9 @@ FEE_DUE_DAYS = 7
 FEE_OVERDUE_DAYS = 14
 
 
-def _fee_rate_after(n):
-    """The percent for the next booking after n this month."""
-    return next(rate for top, rate, _ in FEE_TIERS if top is None or n < top)
+def _rate_for(n):
+    """The percent earned by n bookings in a month."""
+    return next(rate for top, rate, _ in FEE_TIERS if top is None or n <= top)
 
 
 def _fee_min(rate):
@@ -3869,13 +3869,29 @@ def _month_start(now=None):
         day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
-def _bookings_this_month(rid, skip=""):
-    """Bookings that count towards a lower rate: confirmed this month, not credited."""
-    start = _month_start()
-    return sum(1 for r in con.execute(
-        "SELECT booked_at FROM referrals WHERE repairer_id = ? AND id != ? AND status IN ('booked', 'done')"
-        " AND booked_at != '' AND fee_waived_at = '' AND fee_credit = ''", (rid, skip))
-        if _ts(r["booked_at"]) and _ts(r["booked_at"]) >= start)
+def _month_bookings(rid, back=0):
+    """A repairer's bookings confirmed this month (back=0) or last month (back=1).
+
+    Ones credited after a cancellation don't count. Last month's total is settled
+    when the month ends, so a later cancellation can't change this month's rate."""
+    end = _month_start()
+    start = _month_start(end - datetime.timedelta(days=1))
+    n = 0
+    for r in con.execute(
+            "SELECT booked_at, cancelled_at, fee_waived_at, fee_credit FROM referrals"
+            " WHERE repairer_id = ? AND status IN ('booked', 'done') AND booked_at != ''", (rid,)):
+        booked = _ts(r["booked_at"])
+        if not booked or not (start <= booked < end if back else booked >= end):
+            continue
+        credited = r["fee_waived_at"] or (r["fee_credit"] and (r["cancelled_at"] or r["booked_at"]))
+        if not credited or (back and _ts(credited) and _ts(credited) >= end):
+            n += 1
+    return n
+
+
+def _fee_rate(rid):
+    """The percent this repairer pays on bookings this month, set by last month's."""
+    return _rate_for(_month_bookings(rid, back=1))
 
 
 def _ref_fee(ref):
@@ -3911,9 +3927,9 @@ def _fee_basis(ref):
 def _fee_deal():
     """The fee in plain words, from the numbers above."""
     (a, r1, m1), (b, r2, m2), (_, r3, m3) = FEE_TIERS
-    return (f"{r1}% of the quote on your first {a} bookings each month, {r2}% on bookings {a + 1} to {b},"
-            f" then {r3}%. The minimum drops too: {_money_cents(m1)}, then {_money_cents(m2)},"
-            f" then {_money_cents(m3)}. You never pay more than {_money_cents(FEE_MAX_CENTS)} a booking")
+    return (f"{r1}% of the quote, at least {_money_cents(m1)}. If you had {a + 1} to {b} bookings last month"
+            f" it's {r2}%, at least {_money_cents(m2)}. If you had more than {b} it's {r3}%,"
+            f" at least {_money_cents(m3)}. You never pay more than {_money_cents(FEE_MAX_CENTS)} a booking")
 
 
 app.jinja_env.globals["fee_deal"] = _fee_deal
@@ -5043,7 +5059,7 @@ def _apply_booking(job, ref, actor, appt_date="", appt_time="",
     quote = _quote_amount(ref)
     fee = {}
     if not (ref["fee_billed_at"] or ref["fee_paid_at"] or ref["fee_waived_at"]):
-        rate = _fee_rate_after(_bookings_this_month(rid, skip=ref["id"]))
+        rate = _fee_rate(rid)
         fee = {"fee_rate": rate, "fee_cents": _fee_for(quote, rate)}
     db.update_referral(
         con, ref["id"], "booked", ref["outcome"] or "", **fee,
@@ -5267,12 +5283,12 @@ def repairer_dashboard():
         f["booked_label"] = _short_date(_fee_day(f["booked_at"], my_tz))
     oldest = _fee_day(fees["billed_unpaid"][0]["fee_billed_at"], my_tz) if fees["billed_unpaid"] else None
     fee_by = _short_date(oldest + datetime.timedelta(days=FEE_DUE_DAYS)) if oldest else ""
-    month_n = _bookings_this_month(d["id"])
+    month_n, rate = _month_bookings(d["id"]), _fee_rate(d["id"])
     if request.args.get("fees") == "paid" and fees["billed_unpaid"]:
         flash("Thanks. Your payment can take a minute to show here.", "ok")
     return render_template("repairer_dash.html", repairer=d, my_stats=my_stats,
-                           booked_this_month=month_n, fee_rate=_fee_rate_after(month_n),
-                           fee_min=_fee_min(_fee_rate_after(month_n)),
+                           booked_this_month=month_n, booked_last_month=_month_bookings(d["id"], back=1),
+                           fee_rate=rate, fee_min=_fee_min(rate), next_rate=_rate_for(month_n),
                            fees=fees, fee_by=fee_by, fees_mode=_fees_mode(),
                            next_invoice=_short_date(_next_invoice_day(today)),
                            tasks=_attention(),
@@ -6581,7 +6597,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
     if only == "repairer" and brief_token and rid:
         work = _work_minutes(rid)
     page = page.replace("__HOURS_JSON__", json.dumps(work))
-    rate = _fee_rate_after(_bookings_this_month(rid)) if only == "repairer" and brief_token and rid else FEE_TIERS[0][1]
+    rate = _fee_rate(rid) if only == "repairer" and brief_token and rid else FEE_TIERS[0][1]
     page = page.replace("__FEE_JSON__", json.dumps(
         {"rate": rate, "min": _fee_min(rate) // 100, "max": FEE_MAX_CENTS // 100}))
     where_html = ""

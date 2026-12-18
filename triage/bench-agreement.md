@@ -46,9 +46,9 @@ Clause 12 (suspension) can end it immediately.
 
 ## 4. The booking fee
 
-- **12% of the quote on the first 10 bookings each calendar month, 10% on bookings 11 to 20,
-  then 8%.** The minimum drops with it: $30, then $25, then $20. Never more than
-  $150 a booking. Published, and the same scale
+- **12% of the quote, at least $30.** If the repairer had 11 to 20 bookings in the previous
+  calendar month it is 10%, at least $25. If they had more than 20 it is 8%, at least $20.
+  The rate holds for the whole month. Never more than $150 a booking. Published, and the same scale
   for every repairer.
 - Worked out and locked in when the owner confirms the booking, on the quoted price. Extra
   work found on the day doesn't change it.
