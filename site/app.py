@@ -4024,12 +4024,48 @@ def _part_price(state):
     return (min(nums), max(nums))
 
 
+def _general_rates(state):
+    """The (low, high) hourly rate behind the report's estimate: RATES in report-assemble.js."""
+    try:
+        lo, hi = float(state.get("rateLow") or 0), float(state.get("rateHigh") or 0)
+        if 0 < lo <= hi:
+            return lo, hi
+    except (TypeError, ValueError):
+        pass
+    rates = _report_rates()
+    return (rates.get((state.get("fixerType") or "").strip())
+            or rates.get((state.get("rateType") or "").strip()) or rates["mobile"])
+
+
+_REPORT_RATES = None
+
+
+def _report_rates():
+    global _REPORT_RATES
+    if _REPORT_RATES is None:
+        with open(os.path.join(TOOLS, "report-assemble.js"), encoding="utf-8") as f:
+            js = f.read()
+        block = js[js.index("var RATES = {"):]
+        _REPORT_RATES = {m.group(1): (float(m.group(2)), float(m.group(3))) for m in re.finditer(
+            r'id:\s*"([^"]+)".*?range:\s*\[(\d+),\s*(\d+)\]', block[:block.index("};")], re.S)}
+    return _REPORT_RATES
+
+
 def _own_rate_range(job, repairer):
     """(low, high, hourly rate) from labour hours x the repairer's own rate +
-    part price, or None when the rate, hours or part price is unknown."""
+    part price, or None when the rate or hours are unknown. For a part with no
+    set price, the part allowance is whatever is left of the report's estimate
+    once its labour, at the general rate, is taken off."""
     st = db.report_state(job)
     hrs = LABOUR_HOURS.get((st.get("labour") or "").strip())
     part = _part_price(st)
+    if part is None and hrs:
+        est = [int(x.replace(",", "")) for x in re.findall(
+            r"\d[\d,]*", (st.get("bandExact") or st.get("band") or ""))]
+        if len(est) >= 2:
+            lo_rate, hi_rate = _general_rates(st)
+            part = (max(0, min(est) - hrs[0] * lo_rate), max(0, max(est) - hrs[1] * hi_rate))
+            part = (min(part), max(part))
     try:
         rate = float(re.sub(r"[^\d.]", "", (repairer["hourly_rate"] if repairer else "") or "") or 0)
     except (ValueError, TypeError, KeyError, IndexError):
@@ -4047,7 +4083,7 @@ def _own_rate_band(job, repairer):
     own = _own_rate_range(job, repairer)
     if not own:
         return None
-    part = "including the part" if _part_price(db.report_state(job))[1] else "labour only"
+    part = "including the part" if _part_price(db.report_state(job)) != (0, 0) else "labour only"
     return {"text": f"${own[0]:,}\u2013${own[1]:,}", "note": f" at your ${own[2]:,.10g}/hr rate, {part}"}
 
 
