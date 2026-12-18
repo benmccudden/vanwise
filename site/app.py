@@ -3194,7 +3194,7 @@ def _time_stats(all_jobs):
 
 
 def _earnings(tzname):
-    """What VanPulse has earned, by period, plus the fees not paid yet.
+    """What VanPulse has earned, by period.
 
     A Pulse Check counts when it's paid. A booking fee counts when the booking is
     confirmed and the fee goes on the repairer's account, unless it was credited."""
@@ -3218,15 +3218,7 @@ def _earnings(tzname):
         for r in rows:
             r["share"] = round(100 * r["cents"] / total) if total else 0
         periods.append({"key": key, "label": label, "rows": rows, "total": _money_cents(total)})
-    owed = overdue = coming = 0
-    for f in _fee_summaries().values():
-        owed += len(f["billed_unpaid"])
-        overdue += len(f["billed_unpaid"]) if f["overdue"] else 0
-        coming += max(0, len(f["unbilled"]) - f["credits"])
-    today = datetime.datetime.now(_tz(tzname)).date()
-    money = lambda n: _money_cents(n * FEE_PER_JOB_CENTS)
-    return {"periods": periods, "owed": money(owed), "overdue": money(overdue) if overdue else "",
-            "coming": money(coming), "next_invoice": _short_date(_next_invoice_day(today))}
+    return {"periods": periods}
 
 
 def _draft_stats():

@@ -1783,7 +1783,6 @@ a.owner-job-row { display: block; color: inherit; }
 .earn-total { margin: 0 0 8px; color: var(--muted); }
 .earn-total b { font-size: 2em; line-height: 1.15; color: var(--accent); font-variant-numeric: tabular-nums; margin-right: 4px; }
 .st-jobs.earn tbody th { width: 7.4em; }
-.earn-late { color: var(--warn); }
 /* One colour per job stage, for pills, price boxes and the calendar.
    Which stage gets which colour is set in JOB_STAGES in app.py. */
 .p-red { --p-bg: #fbeee9; --p-ink: #8c3a22; --p-line: #eecdc2; }
