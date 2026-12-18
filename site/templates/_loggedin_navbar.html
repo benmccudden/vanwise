@@ -5,7 +5,6 @@
     <a href="{{ url_for('dashboard') }}">Dashboard</a>
     <a href="{{ url_for('admin') }}">Jobs</a>
     <a href="{{ url_for('repairer_admin') }}">Repairers</a>
-    <a href="{{ url_for('admin_reports') }}">Stats</a>
     {% elif local_account.type == 'Repairer' %}
     <a href="{{ url_for('repairer_dashboard') }}">My Dashboard</a>
     <a href="{{ url_for('repairer_briefs') }}">Jobs</a>

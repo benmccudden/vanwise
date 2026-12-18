@@ -1,14 +1,6 @@
-{% extends "base.html" %}
-{% block title %}Stats &middot; {{ brand }}{% endblock %}
-{% block bodyclass %}admin-page{% endblock %}
-
-{% block content %}
-<section class="section-tight">
-  <div class="wrap-wide job-page-wrap">
-    <div class="dash-head"><h1>Stats</h1></div>
-
-    <section class="card" aria-label="All repairers">
-      <h2>All repairers</h2>
+{# Concierge's stats, on the dashboard: all repairers, each repairer, time per job and earnings. #}
+    <section class="card" id="stats" aria-label="Stats">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Stats for all repairers</h2>
       {% set periods = totals %}{% set stats_id = 'stats-all' %}{% set full = true %}{% set skip_fees = true %}
       {% include "_stats_block.html" %}
     </section>
@@ -75,13 +67,13 @@
       </div>
       {% include "_stats_tabs_js.html" %}
     </section>
-
-  </div>
-</section>
 <script>
 (function () {
-  var id = location.hash.slice(1), el = id && document.getElementById(id);
-  if (el && el.tagName === "DETAILS") { el.open = true; el.scrollIntoView(); }
+  function openLinked() {
+    var id = location.hash.slice(1), el = id && document.getElementById(id);
+    if (el && el.tagName === "DETAILS") { el.open = true; el.scrollIntoView(); }
+  }
+  window.addEventListener("hashchange", openLinked);
+  openLinked();
 })();
 </script>
-{% endblock %}

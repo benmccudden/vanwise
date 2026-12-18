@@ -511,24 +511,6 @@ def appointments_for_job(con, job_id):
         " WHERE a.job_id = ? ORDER BY a.appt_date, a.start_time, a.slot", (job_id,)).fetchall()
 
 
-def upcoming_appointments(con, repairer_id=None, limit=100):
-    today = now()[:10]
-    where = "WHERE a.appt_date >= ? AND a.status = 'scheduled'"
-    params = [today]
-    if repairer_id:
-        where += " AND a.repairer_id = ?"
-        params.append(repairer_id)
-    rows = con.execute(
-        "SELECT a.*, p.business AS repairer_business, p.name AS repairer_name,"
-        " j.van AS van, j.category AS category, j.suburb AS suburb, j.name AS owner_name,"
-        " j.brief_token AS brief_token"
-        " FROM appointments a"
-        " LEFT JOIN repairers p ON p.id = a.repairer_id"
-        " JOIN jobs j ON j.id = a.job_id " + where +
-        " ORDER BY a.appt_date, a.start_time, a.slot LIMIT ?", params + [limit]).fetchall()
-    return sorted(rows, key=lambda r: (r["appt_date"], r["start_time"] or "", SLOT_ORDER.get(r["slot"], 1)))
-
-
 def update_appointment(con, appointment_id, **fields):
     allowed = {"repairer_id", "appt_date", "slot", "status", "notes",
                "start_time", "end_time", "duration_mins"}

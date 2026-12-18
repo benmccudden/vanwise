@@ -167,7 +167,7 @@
           <div class="job-rowline"><dt>Hourly rate</dt><dd>${{ r.hourly_rate }}/hr</dd></div>
           {% endif %}
           {% if r.month_summary %}
-          <div class="job-rowline"><dt>This month</dt><dd><a href="{{ url_for('admin_reports') }}#rep-{{ r.id }}">{{ r.month_summary }}</a></dd></div>
+          <div class="job-rowline"><dt>This month</dt><dd><a href="{{ url_for('dashboard') }}#rep-{{ r.id }}">{{ r.month_summary }}</a></dd></div>
           {% endif %}
           {% if r.license_docs %}
           <div class="job-rowline"><dt>Licence docs</dt><dd>{% for doc in r.license_docs %}<a class="lic-doc{{ ' expiring' if doc.status == 'expiring' else ' expired' if doc.status == 'expired' else '' }}" href="{{ url_for('admin_license_file', repairer_id=r.id, license_id=doc.id) }}">{{ doc.license_type or 'Licence' }}{% if doc.expires_at %} (exp {{ doc.expires_at|nice_date }}){% endif %}</a>{% if not loop.last %} &middot; {% endif %}{% endfor %}</dd></div>

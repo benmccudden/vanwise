@@ -3075,6 +3075,12 @@ def _earnings(tzname):
 @app.get("/admin/stats")
 @admin_required
 def admin_reports():
+    """Stats live on the dashboard; old links still land on them."""
+    return redirect(url_for("dashboard"))
+
+
+def _admin_stats():
+    """Everything the dashboard's stats cards show."""
     tzname = os.environ.get("CONCIERGE_TZ", DEFAULT_TZ)
     events = _ref_events()
     per = []
@@ -3083,9 +3089,9 @@ def admin_reports():
         if not mine:
             continue
         per.append({"id": r["id"], "name": r["business"] or r["name"], "stats": _all_periods(mine, tzname)})
-    return render_template("admin_reports.html", totals=_all_periods(events, tzname), per_repairer=per,
-                           earnings=_earnings(tzname),
-                           time_stats=_time_stats([dict(j) for j in db.listing(con, "all")]))
+    return dict(totals=_all_periods(events, tzname), per_repairer=per,
+                earnings=_earnings(tzname),
+                time_stats=_time_stats([dict(j) for j in db.listing(con, "all")]))
 
 
 @app.get("/admin")
@@ -3605,9 +3611,7 @@ def _last_text(job_id, prefix, after):
 @admin_required
 def dashboard():
     return render_template("dashboard.html", tasks=_attention(),
-                           upcoming_appts=[_appt_view(r) for r in
-                                           db.upcoming_appointments(con, limit=5)],
-                           pretty=pretty, csrf=csrf_token())
+                           pretty=pretty, csrf=csrf_token(), **_admin_stats())
 
 
 @app.post("/admin/followups/mark")
