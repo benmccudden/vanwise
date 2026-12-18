@@ -6330,8 +6330,9 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
                  "photos": len(db.uploads(con, job["id"])),
                  "readonly": bool(readonly), "only": only or "",
                  "briefToken": brief_token or "",
-                 "jobUrl": (url_for("status", token=job["token"])
-                            if only == "owner" and not session.get("admin") else ""),
+                 "jobUrl": (url_for("admin_job", job_id=job["id"]) if session.get("admin")
+                            else url_for("status", token=job["token"]) if only == "owner" else ""),
+                 "jobWords": "\u2190 Back to job" if session.get("admin") else "",
                  "published": bool(job["report_ready"])},
         "defaults": defaults,
         "saved": dict(db.report_state(job),

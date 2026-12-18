@@ -657,7 +657,7 @@
     }
     .page-card-head { display: none !important; }
     .report-tabs { display: none !important; }
-    .report-bar { display: none !important; }
+    .report-bar, .back-job { display: none !important; }
     .brief-actions-card { display: none !important; }
     .loggedin-bottomnav { display: none !important; }
     .site-head, .loggedin-bottomnav, .job-progress-card { display: none !important; }
@@ -759,7 +759,8 @@
     body.readonly .letter-greet { font-size: 17px; font-weight: 700; }
     body.readonly .sheet .foot { margin-top: 18px; padding: 0 4px; }
     body.readonly .report-bar { width: 100%; max-width: 1000px; margin: 0 auto 12px; align-items: center; }
-    body.readonly .back-job { margin-right: auto; font-size: 15px; color: var(--accent); text-underline-offset: 3px; }
+    body.readonly .stage > .back-job { display: block; width: 100%; max-width: 1000px; margin: 0 auto 10px; }
+    body.readonly .back-job { margin-right: auto; font-size: 15px; font-weight: 650; color: var(--accent); text-underline-offset: 3px; }
     body.readonly .brief-actions-card { max-width: 1000px; border-radius: 12px; padding: 16px; }
     /* Clear the side menu on both sides, like the site's main column. */
     @media (min-width: 821px) and (max-width: 1239px) {
@@ -2436,10 +2437,15 @@ __ASSEMBLE__
       if (tabsEl) tabsEl.style.display = "none";
       var barEl = document.querySelector(".report-bar");
       if (barEl) barEl.style.justifyContent = "flex-end";
-      if (barEl && DATA.meta.jobUrl && !barEl.querySelector(".back-job")) {
-        var back = el("a", "back-job", "\u2190 Back to your job");
+    }
+    if (READONLY && DATA.meta.jobUrl && !document.querySelector(".back-job")) {
+      var bar = document.querySelector(".report-bar");
+      if (bar) {
+        var back = el("a", "back-job", DATA.meta.jobWords || "\u2190 Back to your job");
         back.href = DATA.meta.jobUrl;
-        barEl.insertBefore(back, barEl.firstChild);
+        /* Beside the print button, or on its own line above the two tabs. */
+        if (pagesToShow.length === 1) bar.insertBefore(back, bar.firstChild);
+        else bar.parentNode.insertBefore(back, bar);
       }
     }
     setActivePage(activePage);
