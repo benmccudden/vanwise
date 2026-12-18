@@ -3292,7 +3292,7 @@ def admin_job(job_id):
     message = (
         f"Hi {(job['name'] or 'there').split()[0]}, it's Ben from VanPulse.\n\n"
         "Good news, your VanPulse answer is ready. You can read it here: "
-        f"{base_url()}/s/{job['token']}\n\n"
+        f"{base_url()}/owner/jobs/{job['token']}\n\n"
         "Inside you'll find, in plain words: what I think is wrong, whether it's "
         "safe to use, and the next step I'd suggest. I've also prepared a repair "
         "brief page that I can pass to a suitable repairer for a quote. "
