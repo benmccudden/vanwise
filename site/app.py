@@ -4371,8 +4371,8 @@ def _apply_completion(job, ref, actor):
 
 
 def _finish_past_bookings(now=None):
-    """Once a booked day is over (repairer's time zone) the job counts as
-    completed, whoever did or didn't press the button. Cancelled bookings are
+    """Once a booking's finish time has passed (repairer's time zone) the job
+    counts as completed, whoever did or didn't press the button. Cancelled bookings are
     left alone. Safe to run any number of times; returns how many it finished."""
     now = now or datetime.datetime.now(datetime.timezone.utc)
     utc = lambda t: t.astimezone(datetime.timezone.utc).isoformat(timespec="seconds")
@@ -4384,17 +4384,15 @@ def _finish_past_bookings(now=None):
             " JOIN repairers p ON p.id = r.repairer_id"
             " WHERE r.status = 'booked' AND a.status != 'cancelled' AND a.appt_date != ''").fetchall():
         tzname = r["timezone"] or _tz_from_place(r["area"] or "")
-        if r["appt_date"] >= now.astimezone(_tz(tzname)).date().isoformat():
-            continue
         ended = _local_start(r["appt_date"], r["end_time"] or r["start_time"], tzname)
-        if not ended:
+        if not ended or ended > now:
             continue
         done = r["repairer_done_at"] or utc(ended)
         db.update_referral(con, r["id"], "done", r["outcome"] or "", repairer_done_at=done,
                            owner_done_at=r["owner_done_at"] or max(done, utc(ended)))
         db.update_appointment(con, r["appt"], status="done")
         db.log_comm(con, r["job_id"], "booking",
-                    "The booked day has passed, so the job was marked completed.", channel="system")
+                    "The booked time has passed, so the job was marked completed.", channel="system")
         _sync_notices(r["job_id"])
         n += 1
     return n
