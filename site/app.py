@@ -1322,7 +1322,8 @@ def _activity_items(rows, repairer_names, owner_name="Owner"):
     for r in rows:
         kind, channel = r["kind"], r["channel"] or ""
         msg = (r["message"] or "").strip()
-        if kind == "message-read":
+        # Bell notices and alert emails repeat events that have their own line.
+        if kind in ("message-read", "notice") or r["status"] == "not configured":
             continue
         if channel in ("webhook", "email"):
             continue
@@ -1366,9 +1367,7 @@ def _activity_items(rows, repairer_names, owner_name="Owner"):
             text = text.rstrip(".")
         elif kind == "payment":
             tone = "paid"
-            text = re.sub(r"^Paid via Stripe webhook\s*·\s*", "Payment received · ", text)
-            text = re.sub(r"^Paid via Stripe\s*·\s*", "Payment received · ", text)
-            text = text.rstrip(".")
+            text = re.sub(r"^Paid via Stripe.*", "Payment received", text).rstrip(".")
         elif kind == "texted":
             tone = "texted"
             actor = "repairer" if rid else "owner"
@@ -1383,6 +1382,7 @@ def _activity_items(rows, repairer_names, owner_name="Owner"):
             text = text.rstrip(".")
             if text.startswith("Repair brief sent to "):
                 text = "Brief sent to " + text[len("Repair brief sent to "):]
+            text = text.replace(" sent a quote: Quote $", " quoted $")
         elif kind == "photos":
             tone, actor = "owner", "owner"
             text = text.rstrip(".")
