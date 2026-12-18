@@ -4,10 +4,8 @@
       <img class="brand-mark" src="{{ url_for('static', filename='vanpulse-mark-light.png') }}" alt="" width="64" height="42">
       <span class="name">{% if brand == "VanPulse" %}<span class="name-van">Van</span><span class="name-pulse">Pulse</span>{% else %}{{ brand }}{% endif %}</span>
     </a>
-    {# Account icon + dropdown. Identities: local admin/repairer sessions
-       (server-rendered) and Clerk (populated by JS via @clerk/clerk-js and
-       /account/me when CLERK_PUBLISHABLE_KEY is set). #}
-    {% if not local_account %}<a id="clerk-signin" class="head-login" href="{{ url_for('account_login') }}">Log in</a>{% endif %}
+    {# Account icon + dropdown for whoever is logged in. #}
+    {% if not local_account %}<a class="head-login" href="{{ url_for('account_login') }}">Log in</a>{% endif %}
     {% if local_account %}
     {% set home = url_for('dashboard') if local_account.type == 'Concierge' else (url_for('repairer_dashboard') if local_account.type == 'Repairer' else url_for('owner_dashboard')) %}
     <a class="head-count" href="{{ home }}" title="{{ needs_you }} thing{{ ' needs' if needs_you == 1 else 's need' }} your attention" aria-label="Needs you: {{ needs_you }}">
@@ -41,19 +39,6 @@
             {% endif %}
           </span>
           {% endif %}
-          <span id="acct-clerk" hidden>
-            <span class="acct-head">
-              <img class="acct-avatar" id="acct-clerk-avatar" alt="" hidden>
-              <span class="acct-avatar" id="acct-clerk-initial" aria-hidden="true">?</span>
-              <span class="acct-id"><b id="acct-clerk-name">Account</b><span id="acct-clerk-email"></span></span>
-              <span class="acct-type type-owner" id="acct-clerk-type">Owner</span>
-            </span>
-            <span class="acct-links">
-              <span id="clerk-user-button"></span>
-              <a href="#" id="clerk-signout">Log out</a>
-            </span>
-            <span class="acct-note">Signed in with Clerk. Manage account opens your Clerk profile and security settings.</span>
-          </span>
           {% if account_switch %}
           {% include "_acct_switch.html" %}
           {% endif %}

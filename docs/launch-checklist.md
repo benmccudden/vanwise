@@ -47,6 +47,9 @@ Sunshine Coast, Brisbane North, Wide Bay.
 - [ ] Each bench repairer receives one test brief link and taps through
       Accept / Quote once, so the auto-status flow is proven with them
 
+- [ ] Clerk live keys set up (`docs/clerk-setup.md`, Going live), then sign up
+      once each as Concierge, a repairer and an owner
+
 ## Week 3: Soft launch
 
 - [ ] End-to-end test on your own phone: intake as a fake customer →
@@ -54,7 +57,7 @@ Sunshine Coast, Brisbane North, Wide Bay.
       text owner link + video → pass brief to a bench repairer when published
 - [ ] First real jobs from word of mouth / park managers in launch areas
 - [ ] Handle at the dashboard daily: Needs your attention → Follow up
-      (Call/Text, then Mark texted) → Jobs tiles
+      (tap Text on each one listed) → Jobs tiles
 - [ ] Track the numbers in **Time per job**: build median target ≤ 20 min,
       send ≤ 5 min (it’s mostly the video), brief reply median watched
       per repairer; drop or re-brief serial non-repliers

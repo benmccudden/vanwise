@@ -5,14 +5,16 @@ Generates an RSA keypair, points CLERK_JWT_KEY at the public half, signs
 Clerk-shaped session tokens and verifies /account/me type resolution plus
 the admin/repairer session bridges.
 
-    PYTHONPATH=/tmp/opencode/web:site python3 tools/test-clerk.py
+    python tools/test-clerk.py
+
+Runs on a temporary empty database.
 """
 
 import datetime
 import os
 import sys
+import tempfile
 
-sys.path.insert(0, "/tmp/opencode/web")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site"))
 
 from cryptography.hazmat.primitives import serialization
@@ -30,6 +32,7 @@ pub_pem = key.public_key().public_bytes(
     serialization.PublicFormat.SubjectPublicKeyInfo,
 ).decode("utf-8")
 
+os.environ["DATA_DIR"] = tempfile.mkdtemp()
 os.environ["CLERK_JWT_KEY"] = pub_pem
 os.environ["CLERK_PUBLISHABLE_KEY"] = "pk_test_dummy"
 os.environ.pop("CLERK_SECRET_KEY", None)
@@ -47,11 +50,13 @@ def check(name, ok, detail=""):
         FAILED.append(name)
 
 
-def token(email="", name="", exp_s=120, signing_key=None, sub="user_test123"):
+def token(email="", name="", exp_s=120, signing_key=None, sub="", verified=True):
+    sub = sub or "user_" + email
     now = int(datetime.datetime.now(datetime.timezone.utc).timestamp())
     claims = {"sub": sub, "iat": now, "exp": now + exp_s}
     if email:
         claims["email"] = email
+        claims["email_verified"] = verified
     if name:
         claims["name"] = name
     return pyjwt.encode(claims, signing_key or priv_pem,

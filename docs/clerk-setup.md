@@ -1,66 +1,58 @@
-# Clerk setup (account icon dropdown)
+# Accounts and log in (Clerk)
 
-The man icon in the navbar opens an account dropdown showing the signed-in
-name, email and account type (Concierge / Repairer / Owner). It works with two
-identity sources, in this order of precedence in the panel:
+Everyone signs up and logs in with their email and a password they choose
+(8 characters or more). Clerk emails a code at sign-up to prove the address is
+theirs. Google and other sign-in buttons are off.
 
-1. **Clerk** (`@clerk/clerk-js`, template API: `Clerk.load()`,
-   `Clerk.openSignIn()`, `Clerk.mountUserButton()`, `Clerk.signOut()`),
-   resolved server-side by `GET /account/me`.
-2. **Local logins** (existing admin password and repairer email/password),
-   shown immediately from the Flask session.
+## Who gets which account
 
-Until Clerk keys are set, the dropdown shows the local logins only and the
-Clerk script is not loaded.
+The account type comes from the proved email, decided in `site/app.py`:
 
-## Turn it on
+- `ADMIN_EMAIL` is **Concierge**.
+- An approved repairer's email is **Repairer**. The first login ties that Clerk
+  account to the repairer (`repairers.clerk_id`), so nobody else can take it and
+  it keeps working if either email changes later.
+- A repairer still waiting for approval sees "Application received".
+- Anyone else is an **Owner**, and sees the jobs made with that email. Owners
+  don't have to sign up: their private job link still works.
 
-1. Create an application at clerk.com and copy its keys:
-   - `CLERK_PUBLISHABLE_KEY=pk_test_...` (or `pk_live_...`)
-   - `CLERK_SECRET_KEY=sk_test_...` (server-only; used to look up the
-     Clerk user behind a session token)
-2. Set `ADMIN_EMAIL=...` to Ben's Clerk email. A Clerk session with that
-   email resolves to type **Concierge** and also opens `/concierge` (the local
-   admin password keeps working as a fallback).
-3. Bench repairers: sign in with Clerk using the same email as their
-   repairer record and they resolve to type **Repairer** (business name
-   shown); they also land on their repairer dashboard. Their local
-   password login keeps working too.
-4. Everyone else signed in with Clerk resolves to **Owner**. Owners are
-   not forced to sign in: the emailed/texted token link flow is unchanged,
-   and owner accounts are for the future marketplace.
+## Pages
 
-Optional roles: Clerk `publicMetadata` may carry `{"role": "admin"}` or
-`{"role": "repairer"}`; an explicit repairer email match wins over the
-metadata for the Repairer type.
+- `/login`, `/signup` (`?job=<private job link code>` fills in the email),
+  `/repairer/signup` (step 1 login, step 2 business details), `/logout`.
+- `/account/continue` is where Clerk sends people, and it picks their dashboard.
+- `/login?backup=1` is the Concierge password login (`ADMIN_PASSWORD`), in case
+  Clerk is down. It doesn't work for anyone else.
 
-## How verification works
+## Settings
 
-- The browser sends Clerk's short-lived session JWT (the `__session`
-  cookie, or the `Authorization: Bearer` token the dropdown fetches via
-  `Clerk.session.getToken()`).
-- `site/app.py` verifies RS256 signatures against the instance JWKS at
-  `https://<frontend-domain>/.well-known/jwks.json` (domain decoded from
-  the publishable key, keys cached 5 minutes), or against `CLERK_JWT_KEY`
-  (PEM public key from the Clerk dashboard) when that is set. The `azp`
-  claim is checked against `PUBLIC_BASE` when present.
-- `GET /account/me` returns `{name, email, type, repairerId}` and a 401
-  when the token is missing/invalid. Type is resolved server-side, never
-  trusted from the client.
+- `CLERK_PUBLISHABLE_KEY` turns it all on. It's public. Without it the site
+  falls back to its own passwords.
+- `ADMIN_EMAIL` is the email Concierge signs up with.
+- `CLERK_SECRET_KEY` isn't needed, because the session token carries the email:
+  in Clerk the session claims must be
+  `{"email": "{{user.primary_email_address}}", "email_verified": "{{user.email_verified}}"}`.
+- `PUBLIC_BASE` must be the live address, so tokens from other sites are refused.
 
-## Verify locally
+The page loads `@clerk/clerk-js@6` and `@clerk/ui@1` from Clerk. Clerk refuses
+sign-ins from old major versions, so test a login if these numbers change.
 
-    python3 tools/test-clerk.py
+## Going live
 
-This generates a throwaway RSA key, signs Clerk-shaped session tokens and
-exercises `/account/me` plus the admin/repairer Clerk bridges against the
-test client. It needs PyJWT + cryptography (in `requirements.txt`).
+The test keys (`pk_test_`) show "Development mode" and are limited. For launch:
 
-## Test-only account switcher
+1. Create the production instance of the VanPulse app in Clerk and add the DNS
+   records it gives you to the domain.
+2. Copy the same settings across: email and password only, email code at sign-up,
+   8 character minimum, and the session claims above.
+3. Set the `pk_live_` key, `ADMIN_EMAIL` and `PUBLIC_BASE` on the server.
+4. Accounts made on the test keys don't carry over. If the database does, clear
+   `repairers.clerk_id` first, or those repairers can't log in.
 
-With `ACCOUNT_SWITCH=1`, the account dropdown gains a “Switch Account
-(Testing)” section with Concierge / Repairer / Owner type buttons that
-sign you in with one click and no password, for local testing (Repairer
-uses your current repairer account if you have one, otherwise the first
-active repairer). The endpoint 404s and the section is hidden when the
-flag is unset. **Never enable it in production.**
+## Testing
+
+    python tools/test-clerk.py
+
+It signs made-up tokens with a throwaway key, so it needs no Clerk account.
+`ACCOUNT_SWITCH=1` adds Switch Account (Testing) with no passwords.
+**Never turn it on in production.**

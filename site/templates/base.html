@@ -5,10 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ brand }}{% endblock %}</title>
 <meta name="description" content="{% block description %}Remote caravan diagnosis from photos and a short video. One page, a clear next step, $39.{% endblock %}">
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261220z">
-{% if clerk_publishable_key %}
-<script async crossorigin="anonymous" data-clerk-publishable-key="{{ clerk_publishable_key }}" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js" type="text/javascript"></script>
-{% endif %}
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261221a">
 <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='favicon-48.png') }}">
 <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
@@ -81,89 +78,6 @@
 {% endblock %}
 
 {% block scripts %}{% endblock %}
-{% if clerk_publishable_key %}
-<script>
-(function () {
-  function $(id) { return document.getElementById(id); }
-  function setType(el, t) {
-    el.textContent = t;
-    el.className = "acct-type type-" + String(t).toLowerCase();
-  }
-  async function refreshClerkAccount() {
-    if (!window.Clerk) return;
-    try { await Clerk.load(); } catch (e) { return; }
-    var signinBtn = $("clerk-signin");
-    if (signinBtn) signinBtn.hidden = !!Clerk.isSignedIn;
-    if (!Clerk.isSignedIn || !Clerk.user) return;
-    var user = Clerk.user;
-    var email = "";
-    try { email = (user.primaryEmailAddress && user.primaryEmailAddress.emailAddress) || ""; } catch (e) {}
-    var name = user.fullName || ((user.firstName || "") + " " + (user.lastName || "")).trim() || email || "Account";
-    var type = "Owner";
-    var meta = user.publicMetadata || {};
-    var role = String(meta.role || meta.accountType || meta.account_type || "").toLowerCase();
-    if (role === "admin") type = "Concierge"; else if (role === "repairer") type = "Repairer";
-    var block = $("acct-clerk");
-    block.hidden = false;
-    var wrapEl = $("acct-wrap");
-    if (wrapEl) wrapEl.hidden = false;
-    var soEl = $("acct-signedout");
-    if (soEl) soEl.hidden = true;
-    $("acct-clerk-name").textContent = name;
-    $("acct-clerk-email").textContent = email;
-    setType($("acct-clerk-type"), type);
-    var initial = $("acct-clerk-initial");
-    initial.textContent = (name || "?").trim().charAt(0).toUpperCase();
-    if (user.imageUrl) {
-      var av = $("acct-clerk-avatar");
-      av.src = user.imageUrl; av.hidden = false; initial.hidden = true;
-      var nav = $("nav-user-btn");
-      if (nav) {
-        nav.innerHTML = "";
-        var img = document.createElement("img");
-        img.src = user.imageUrl; img.alt = ""; img.className = "nav-user-avatar";
-        nav.appendChild(img);
-      }
-    }
-    if (!user.imageUrl) {
-      var navBtn0 = $("nav-user-btn");
-      if (navBtn0) {
-        navBtn0.innerHTML = "";
-        var sp0 = document.createElement("span");
-        sp0.className = "nav-user-initial";
-        sp0.textContent = initial.textContent;
-        navBtn0.appendChild(sp0);
-      }
-    }
-    var ub = $("clerk-user-button");
-    if (ub && Clerk.mountUserButton) { try { Clerk.mountUserButton(ub); } catch (e) {} }
-    try {
-      var token = Clerk.session ? await Clerk.session.getToken() : null;
-      if (token) {
-        var r = await fetch("/account/me", { headers: { "Authorization": "Bearer " + token } });
-        if (r.ok) {
-          var me = await r.json();
-          if (me.name) { $("acct-clerk-name").textContent = me.name; initial.textContent = me.name.trim().charAt(0).toUpperCase(); }
-          if (me.email) $("acct-clerk-email").textContent = me.email;
-          if (me.type) setType($("acct-clerk-type"), me.type);
-        }
-      }
-    } catch (e) {}
-  }
-  window.addEventListener("load", refreshClerkAccount);
-  document.addEventListener("click", function (ev) {
-    if (ev.target && ev.target.id === "clerk-signin") {
-      ev.preventDefault();
-      if (window.Clerk && Clerk.openSignIn) Clerk.openSignIn({ afterSignInUrl: location.href });
-    }
-    if (ev.target && ev.target.id === "clerk-signout") {
-      ev.preventDefault();
-      if (window.Clerk && Clerk.signOut) Clerk.signOut().then(function () { location.reload(); });
-    }
-  });
-})();
-</script>
-{% endif %}
 <script>
 document.querySelectorAll("body.admin-page .flash, body.login .flash, body.owner-page .flash").forEach(function (el) {
   el.setAttribute("role", "status");

@@ -128,11 +128,15 @@
             {% for s in service_types %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}" required>{{ s }}</label>{% endfor %}
           </div>
         </div>
+        {% if not clerk_publishable_key %}
         <div class="field">
           <label for="r-password">Login password</label>
           <input id="r-password" type="password" name="password" autocomplete="new-password">
           <p class="help">Optional. Set a password and give it to the repairer so they can log in, upload licence documents and respond to briefs.</p>
         </div>
+        {% else %}
+        <p class="help">They create their own password: ask them to sign up with this email on the Log in page.</p>
+        {% endif %}
         <div class="field">
           <label for="r-notes">Notes</label>
           <textarea id="r-notes" name="notes" rows="2"></textarea>
@@ -267,11 +271,13 @@
                 {% for s in service_types %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}" required{% if r.service_type == s %} checked{% endif %}>{{ s }}</label>{% endfor %}
               </div>
             </div>
+            {% if not clerk_publishable_key %}
             <div class="field">
               <label for="e-password-{{ r.id }}">Login password</label>
               <input id="e-password-{{ r.id }}" type="password" name="password" autocomplete="new-password">
               <p class="help">Leave blank to keep the current password.</p>
             </div>
+            {% endif %}
             <div class="field">
               <label for="e-notes-{{ r.id }}">Notes</label>
               <textarea id="e-notes-{{ r.id }}" name="notes" rows="2">{{ r.notes or '' }}</textarea>

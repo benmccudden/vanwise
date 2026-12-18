@@ -51,6 +51,10 @@
       <p style="margin-bottom:0;word-break:break-all">
         <a href="{{ url_for('status', token=job.token) }}">{{ base_url() }}{{ url_for('status', token=job.token) }}</a>
       </p>
+      {% if clerk_publishable_key %}
+      <p style="margin:14px 0 0"><a class="btn quiet" href="{{ url_for('account_signup', job=job.token) }}">Create your account</a></p>
+      <p class="muted" style="font-size:.92em;margin:8px 0 0">Choose a password, and you can log in any time without the link.</p>
+      {% endif %}
     </div>
 
     <div class="card">

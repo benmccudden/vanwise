@@ -170,8 +170,6 @@ img.acct-avatar[hidden], .acct-avatar[hidden] { display: none; }
 .acct-pick-sub { font-size: .78em; color: var(--muted); }
 .acct-switch-card .acct-switch { border-top: 0; margin-top: 0; padding: 4px 0 0; }
 .acct-note { display: block; font-size: .78em; color: var(--muted); margin: 6px 10px 8px; }
-#acct-clerk:not([hidden]), #acct-signedout:not([hidden]), #acct-clerk .acct-head { display: block; }
-#acct-clerk .acct-head { display: flex; }
 #clerk-user-button { display: flex; align-items: center; padding: 2px 10px; }
 .nav-user-avatar { width: 38px; height: 38px; border-radius: 999px; object-fit: cover; display: block; }
 .nav-user-wrap.open .nav-tip {
@@ -733,6 +731,8 @@ details.opt-note[open] > summary:not(.rep-edit-btn)::after { transform: rotate(1
 
 .brief-intro { margin: 0 0 4px; font-size: .95em; }
 .brief-steps { list-style: none; margin: 6px 0 22px; padding: 0; }
+.auth-mount { display: flex; justify-content: center; min-height: 320px; }
+.auth-wait { margin: auto; color: var(--muted); }
 .brief-send { margin-top: 14px; }
 .ref-text { margin: 10px 0 0; }
 .text-sent { white-space: nowrap; display: inline-flex; align-items: center; gap: 10px; color: var(--ok); font-weight: 650; }

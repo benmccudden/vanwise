@@ -303,6 +303,7 @@ def site_identity():
         "year": datetime.datetime.now().year,
         "base_url": base_url,
         "clerk_publishable_key": CLERK_PUBLISHABLE_KEY,
+        "clerk_domain": _clerk_frontend_domain(),
         "local_account": _local_account(),
         "switch_accounts": _switch_accounts() if ACCOUNT_SWITCH else None,
         "account_switch": ACCOUNT_SWITCH,
@@ -547,12 +548,12 @@ def repairer_required(view):
 
 
 # ---------------------------------------------------------------- Clerk auth
-# Frontend: @clerk/clerk-js (CDN) with CLERK_PUBLISHABLE_KEY; the browser
-# sends the short-lived session JWT (__session cookie / Bearer token).
-# Backend: verify it here (JWKS or CLERK_JWT_KEY), then resolve the account
-# type server-side: ADMIN_EMAIL -> Admin, a bench repairer matched by email
-# -> Repairer, otherwise Owner. Owners only get an account if they choose
-# to sign in with Clerk; the token-link flow for owners is unchanged.
+# Everyone signs up and logs in with Clerk, using their email and a password they
+# choose. Clerk emails a code to prove the address is theirs, then the browser holds
+# a short-lived signed token (the __session cookie). We check it here, work out the
+# account type from the email (ADMIN_EMAIL is Concierge, a repairer's record is
+# Repairer, anyone else is Owner) and carry on with our own session.
+# Without CLERK_PUBLISHABLE_KEY the site falls back to its own passwords.
 
 _CLERK_JWKS = {"keys": {}, "expires": 0.0}
 _CLERK_USER_CACHE = {}
@@ -567,15 +568,16 @@ def _clerk_frontend_domain():
     if len(parts) < 3:
         return ""
     try:
-        return _b64url_decode(parts[2]).decode("utf-8")
+        return _b64url_decode(parts[2]).decode("utf-8").rstrip("$")
     except Exception:
         return ""
 
 
 def _clerk_jwk(kid):
     now = time.time()
-    if kid in _CLERK_JWKS["keys"] and _CLERK_JWKS["expires"] > now:
-        return _CLERK_JWKS["keys"][kid]
+    # An unknown key asks again at most every 30 seconds, not on every page.
+    if _CLERK_JWKS["expires"] > now and (kid in _CLERK_JWKS["keys"] or _CLERK_JWKS.get("asked", 0) > now - 30):
+        return _CLERK_JWKS["keys"].get(kid)
     domain = _clerk_frontend_domain()
     if not domain:
         return None
@@ -585,7 +587,7 @@ def _clerk_jwk(kid):
     with urllib.request.urlopen(req, timeout=5) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     _CLERK_JWKS["keys"] = {k.get("kid"): k for k in data.get("keys", [])}
-    _CLERK_JWKS["expires"] = now + 300
+    _CLERK_JWKS.update(expires=now + 300, asked=now)
     return _CLERK_JWKS["keys"].get(kid)
 
 
@@ -612,8 +614,8 @@ def _clerk_verify(token):
                 int.from_bytes(_b64url_decode(jwk["e"]), "big"),
                 int.from_bytes(_b64url_decode(jwk["n"]), "big"),
             ).public_key()
-        claims = pyjwt.decode(token, key, algorithms=["RS256"],
-                               options={"verify_aud": False})
+        claims = pyjwt.decode(token, key, algorithms=["RS256"], leeway=10,
+                              options={"verify_aud": False, "require": ["exp", "sub"]})
     except Exception:
         return None
     azp = claims.get("azp", "")
@@ -643,7 +645,10 @@ def _clerk_user(sub):
                       for e in raw.get("email_addresses", [])}
             name = " ".join(x for x in [raw.get("first_name"),
                                         raw.get("last_name")] if x).strip()
-            user = {"email": emails.get(raw.get("primary_email_address_id"), ""),
+            checked = any(e.get("id") == raw.get("primary_email_address_id")
+                          and (e.get("verification") or {}).get("status") == "verified"
+                          for e in raw.get("email_addresses", []))
+            user = {"email": emails.get(raw.get("primary_email_address_id"), "") if checked else "",
                     "name": name,
                     "metadata": raw.get("public_metadata") or {}}
             _CLERK_USER_CACHE[sub] = (time.time() + 60, user)
@@ -664,42 +669,49 @@ def _repairer_approved(row):
 
 def _clerk_account(claims):
     user = _clerk_user(claims.get("sub", "")) or {}
-    email = (user.get("email") or claims.get("email") or "").strip().lower()
-    name = user.get("name") or claims.get("name") or ""
-    meta = {**(claims.get("metadata") or {}), **(user.get("metadata") or {})}
-    role = str(meta.get("role") or meta.get("accountType")
-               or meta.get("account_type") or "").lower()
-    atype, repairer = "Owner", None
+    # Only an address they've proved is theirs decides which account they get.
+    verified = claims.get("email_verified") in (True, "true")
+    email = (user.get("email") or (claims.get("email") if verified else "") or "").strip().lower()
+    sub, name = claims.get("sub", ""), user.get("name") or claims.get("name") or ""
+    atype, repairer, applied = "Owner", None, ""
     if ADMIN_EMAIL and email == ADMIN_EMAIL:
         atype = "Concierge"
     else:
-        if email:
+        r = con.execute("SELECT * FROM repairers WHERE clerk_id = ?", (sub,)).fetchone() if sub else None
+        if not r and email:  # first login: tie this login to their repairer record
             r = db.repairer_by_email(con, email)
-            if r and r["active"] and _repairer_approved(r):
+            if r and r["clerk_id"]:
+                r = None  # already someone else's login
+            elif r and sub:
+                db.update_repairer(con, r["id"], clerk_id=sub)
+        if r:
+            applied = "paused" if _repairer_approved(r) and not r["active"] else r["approval_status"] or "approved"
+            if applied == "approved":
                 repairer, atype = r, "Repairer"
-        if not repairer and role in ("admin", "repairer", "owner"):
-            atype = {"admin": "Concierge", "repairer": "Repairer",
-                     "owner": "Owner"}[role]
     if repairer:
         name = repairer["business"] or repairer["name"] or name
     return {"signedIn": True, "configured": True,
             "userId": claims.get("sub", ""), "name": name, "email": email,
-            "type": atype,
+            "type": atype, "applied": applied,
             "repairerId": repairer["id"] if repairer else ""}
 
 
-def _clerk_token_from_request():
+def _clerk_claims():
+    """The signed-in person's checked claims, or None. Another Clerk site on the same
+    address (two sites on localhost) leaves its own cookie, so try each one."""
     auth = request.headers.get("Authorization", "")
-    if auth.lower().startswith("bearer "):
-        return auth[7:].strip()
-    return request.cookies.get("__session", "")
+    tokens = [auth[7:].strip()] if auth.lower().startswith("bearer ") else [
+        v for k, v in request.cookies.items() if k == "__session" or k.startswith("__session_")]
+    return next((c for c in map(_clerk_verify, tokens[:5]) if c), None)
 
 
 def _clerk_account_from_request():
     if not (CLERK_PUBLISHABLE_KEY or CLERK_JWT_KEY):
         return None
-    claims = _clerk_verify(_clerk_token_from_request())
-    return _clerk_account(claims) if claims else None
+    if "clerk_account" not in g:
+        claims = _clerk_claims()
+        g.clerk_account = _clerk_account(claims) if claims else None
+    return g.clerk_account
 
 
 # ------------------------------------------------------------- addresses
@@ -871,25 +883,48 @@ def _switch_target(path, account, job):
     return path
 
 
+def _forget_login():
+    for k in ("admin", "repairer_id", "owner", "owner_email", "test_switch"):
+        session.pop(k, None)
+
+
 @app.get("/logout")
 def account_logout():
-    session.pop("admin", None)
-    session.pop("repairer_id", None)
-    session.pop("owner", None)
-    session.pop("owner_email", None)
-    session.pop("test_switch", None)
+    _forget_login()
+    if CLERK_PUBLISHABLE_KEY:  # Clerk has its own session in the browser: end that too
+        return render_template("clerk_auth.html", mode="logout", next_url=url_for("index"))
     return redirect(url_for("index"))
+
+
+@app.get("/account/continue")
+def account_continue():
+    """Where Clerk sends people after signing up or logging in."""
+    acct = _clerk_account_from_request()
+    if not acct or not acct["email"]:
+        return redirect(url_for("account_login", stuck=1))
+    _forget_login()
+    session.permanent = True
+    nxt = safe_next(request.args.get("next"))
+    if acct["type"] == "Concierge":
+        session["admin"] = True
+        return redirect(nxt or url_for("dashboard"))
+    if acct["type"] == "Repairer":
+        session["repairer_id"] = acct["repairerId"]
+        return redirect(nxt or url_for("repairer_dashboard"))
+    if nxt == url_for("repairer_signup"):
+        return redirect(nxt)
+    if acct["applied"] and not _owner_jobs(acct["email"]):
+        return redirect(url_for("repairer_signup_thanks"))
+    _sign_in_owner(acct["email"])
+    return redirect(nxt or url_for("owner_dashboard"))
 
 
 @app.get("/account/me")
 def account_me():
-    """Identity summary for the account dropdown (Clerk session -> type)."""
+    """Who Clerk says is signed in."""
     if not (CLERK_PUBLISHABLE_KEY or CLERK_JWT_KEY):
         return {"configured": False, "signedIn": False}
-    claims = _clerk_verify(_clerk_token_from_request())
-    if not claims:
-        return {"configured": True, "signedIn": False}, 401
-    return _clerk_account(claims)
+    return _clerk_account_from_request() or ({"configured": True, "signedIn": False}, 401)
 
 
 def clean(value, limit=400):
@@ -3149,6 +3184,9 @@ def _unified_login():
                 return redirect(safe_next(request.args.get("next")) or url_for("dashboard"))
             flash("Email or password not recognised.", "error")
             return render_template("login.html", step="signin", email=email)
+        if CLERK_PUBLISHABLE_KEY:  # the backup login is Concierge's only
+            flash("Email or password not recognised.", "error")
+            return render_template("login.html", step="signin", email=email)
         r = db.repairer_by_email(con, email)
         if r:
             if (r["active"] and _repairer_approved(r) and r["password_hash"]
@@ -3187,6 +3225,14 @@ def _email_welcome(r):
         return False
 
 
+def _clerk_page(mode, email=""):
+    nxt = url_for("repairer_signup") if mode == "repairer" else safe_next(request.args.get("next"))
+    go = url_for("account_continue", next=nxt)
+    return render_template("clerk_auth.html", mode=mode, next_url=go, email=email,
+                           stuck=request.args.get("stuck") == "1",
+                           other=url_for("account_signup" if mode == "login" else "account_login", next=nxt))
+
+
 @app.route("/login", methods=["GET", "POST"])
 def account_login():
     if request.method == "GET":
@@ -3196,7 +3242,18 @@ def account_login():
             return redirect(url_for("repairer_dashboard"))
         if session.get("owner"):
             return redirect(url_for("owner_dashboard"))
+    if CLERK_PUBLISHABLE_KEY and not (request.args.get("backup") and os.environ.get("ADMIN_PASSWORD")):
+        return _clerk_page("login")
     return _unified_login()
+
+
+@app.get("/signup")
+def account_signup():
+    """An owner's account. ?job=<their private job link> fills in the email they gave us."""
+    if not CLERK_PUBLISHABLE_KEY:
+        return redirect(url_for("account_login"))
+    job = db.by_token(con, clean(request.args.get("job"), 80))
+    return _clerk_page("signup", (job["email"] or "") if job else "")
 
 
 def _owner_rank(job, refs):
@@ -4717,7 +4774,16 @@ def _alert_signup(data):
 def repairer_signup():
     if session.get("repairer_id"):
         return redirect(url_for("repairer_dashboard"))
-    form = {}
+    form, login = {}, None
+    if CLERK_PUBLISHABLE_KEY:  # first their login, so the email is proved, then the details
+        login = _clerk_account_from_request()
+        if not login or not login["email"]:
+            return _clerk_page("repairer") if request.method == "GET" else redirect(url_for("repairer_signup"))
+        if login["type"] != "Owner":
+            return redirect(url_for("account_continue"))
+        if login["applied"] in ("pending", "paused"):
+            return redirect(url_for("repairer_signup_thanks"))
+        form = {"email": login["email"]}
     if request.method == "POST":
         if not check_csrf():
             abort(400, "Bad form token. Go back and try again.")
@@ -4733,7 +4799,7 @@ def repairer_signup():
             "business": clean(request.form.get("business"), 120),
             "name": clean(request.form.get("name"), 120),
             "phone": clean(request.form.get("phone"), 40),
-            "email": clean(request.form.get("email"), 120).lower(),
+            "email": login["email"] if login else clean(request.form.get("email"), 120).lower(),
             "area": clean(request.form.get("area"), 160),
             "categories": ", ".join(categories),
             "payments": ", ".join(payments),
@@ -4772,13 +4838,13 @@ def repairer_signup():
             return render_template(
                 "repairer_signup.html", form=form, payment_methods=PAYMENT_METHODS,
                 service_types=SERVICE_TYPES,
-                signup_categories=SIGNUP_CATEGORIES, csrf=csrf_token())
+                signup_categories=SIGNUP_CATEGORIES, login=login, csrf=csrf_token())
         existing = db.repairer_by_email(con, form["email"])
         if existing:
             status = existing["approval_status"] or "approved"
             if status == "pending":
                 flash("Application already received. Concierge will review it "
-                      "and contact you about login details.", "ok")
+                      "and text you when it's approved.", "ok")
                 return redirect(url_for("account_login"))
             if status != "rejected":
                 flash("That email already has a repairer account. "
@@ -4800,19 +4866,20 @@ def repairer_signup():
                 hourly_rate=form["hourly_rate"], service_type=form["service_type"],
                 notes=form["notes"], licenses="", approval_status="pending",
                 abn=form["abn"],
-                agreed_at=db.now(), active=0)
+                agreed_at=db.now(), active=0, clerk_id=login["userId"] if login else "")
         _alert_signup(form)
         return redirect(url_for("repairer_signup_thanks"))
     return render_template("repairer_signup.html", form=form,
                            payment_methods=PAYMENT_METHODS,
                            service_types=SERVICE_TYPES,
-                           signup_categories=SIGNUP_CATEGORIES,
+                           signup_categories=SIGNUP_CATEGORIES, login=login,
                            csrf=csrf_token())
 
 
 @app.get("/repairer/signup/thanks")
 def repairer_signup_thanks():
-    return render_template("repairer_signup_thanks.html")
+    acct = _clerk_account_from_request()
+    return render_template("repairer_signup_thanks.html", applied=acct["applied"] if acct else "")
 
 
 # ------------------------------------------------------- repairer account

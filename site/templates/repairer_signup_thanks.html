@@ -7,9 +7,9 @@
   <div class="wrap form-wrap">
     <div class="card" style="text-align:center">
       <p class="eyebrow">{{ brand }}</p>
-      <h1>Application received</h1>
-      <p class="muted">Thanks for applying to join the VanPulse bench. Concierge will review your application and text you login details if it is approved. That usually happens within a day or two.</p>
-      <p style="margin-bottom:0"><a class="btn" href="{{ url_for('account_login') }}">Go to repairer login</a></p>
+      <h1>{{ {'paused': 'Your account is paused', 'rejected': 'Not this time'}.get(applied, 'Application received') }}</h1>
+      <p class="muted">{% if applied == 'paused' %}Contact Concierge to turn it back on.{% elif applied == 'rejected' %}Concierge didn&rsquo;t approve your application. If something has changed, you can apply again.{% else %}Thanks for applying to join the VanPulse bench. Concierge will review your application and text you when it&rsquo;s approved, usually within a day or two. Then log in with the email and password you chose.{% endif %}</p>
+      <p style="margin-bottom:0">{% if applied == 'rejected' %}<a class="btn" href="{{ url_for('repairer_signup') }}">Apply again</a>{% elif applied %}<a class="btn quiet" href="{{ url_for('account_logout') }}">Log out</a>{% else %}<a class="btn" href="{{ url_for('index') }}">Back to the site</a>{% endif %}</p>
     </div>
   </div>
 </section>

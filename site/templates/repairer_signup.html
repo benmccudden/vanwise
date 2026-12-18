@@ -8,7 +8,7 @@
     <div class="card">
       <p class="eyebrow">{{ brand }}</p>
       <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>Join as a repairer</h1>
-      <p class="muted" style="font-size:.94em">Apply to join the VanPulse bench. Concierge reviews every application and will text you login details if approved. Quoting is free. You only pay VanPulse a fee when an owner books you.</p>
+      <p class="muted" style="font-size:.94em">{% if login %}Step 2 of 2. {% endif %}Apply to join the VanPulse bench. Concierge reviews every application and will text you when you're approved. Quoting is free. You only pay VanPulse a fee when an owner books you.</p>
 
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}
@@ -41,7 +41,8 @@
         </div>
         <div class="field">
           <label for="su-email">Email</label>
-          <input id="su-email" type="email" name="email" value="{{ form.email or '' }}" autocomplete="email" required>
+          <input id="su-email" type="email" name="email" value="{{ form.email or '' }}" autocomplete="email" required{% if login %} readonly{% endif %}>
+          {% if login %}<p class="help">This is the email you log in with.</p>{% endif %}
         </div>
         <div class="field">
           <label for="su-area">Area you cover</label>
@@ -80,7 +81,7 @@
         <button class="btn wide" type="submit">Send application</button>
       </form>
       <p class="muted" style="text-align:center;font-size:.88em;margin-top:14px">
-        Already approved? <a href="{{ url_for('account_login') }}">Log in</a>
+        {% if login %}Not you? <a href="{{ url_for('account_logout') }}">Log out</a>{% else %}Already approved? <a href="{{ url_for('account_login') }}">Log in</a>{% endif %}
       </p>
     </div>
   </div>

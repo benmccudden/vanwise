@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% set words = {"login": ("Log in", "Owners, repairers and Concierge all log in here."),
+                "signup": ("Create your account", "Use the email you gave us for your Pulse Check, so your job is waiting for you."),
+                "repairer": ("Join as a repairer", "Step 1 of 2. Choose the email and password you'll log in with. Your business details come next."),
+                "logout": ("Logging you out", "")}[mode] %}
+{% block title %}{{ words[0] }} &middot; {{ brand }}{% endblock %}
+{% block bodyclass %}login{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="wrap form-wrap">
+    <div class="card">
+      <p class="eyebrow">{{ brand }}</p>
+      <h1>{{ words[0] }}</h1>
+      {% if words[1] %}<p class="muted" style="font-size:.94em">{{ words[1] }}</p>{% endif %}
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
+      {% endwith %}
+      {% if stuck %}
+      <div class="flash error">We couldn&rsquo;t finish logging you in. <a href="{{ url_for('account_logout') }}">Start again</a>.</div>
+      {% else %}
+      <div class="auth-mount" id="auth"><p class="auth-wait" role="status">One moment&hellip;</p></div>
+      {% endif %}
+      <noscript><p>Turn on JavaScript in your browser to log in.</p></noscript>
+    </div>
+    {% if mode == "login" and account_switch and switch_accounts %}
+    {% set acct_switch_page = true %}
+    <div class="card acct-switch-card">
+      {% include "_acct_switch.html" %}
+      <p class="muted" style="font-size:.85em;margin:6px 10px 0">Testing only: no password needed.</p>
+    </div>
+    {% endif %}
+    {% if mode == "login" %}
+    <p class="muted" style="text-align:center;font-size:.88em">New repairer? <a href="{{ url_for('repairer_signup') }}">Apply to join</a></p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if not stuck %}
+<script>
+(function () {
+  var mode = {{ mode|tojson }}, go = {{ next_url|tojson }}, box = document.getElementById("auth");
+  function trouble() {
+    box.innerHTML = '<p class="auth-wait">This didn\u2019t load. Check your internet, then <a href="">try again</a>.</p>';
+  }
+  window.vpAuth = async function () {
+    try {
+      await Clerk.load({
+        ui: { ClerkUI: window.__internal_ClerkUICtor },
+        localization: {
+          formFieldLabel__emailAddress: "Email", formButtonPrimary: "Continue",
+          signIn: { start: { actionText: "No account yet?", actionLink: "Create one" },
+                    password: { actionLink: "Use another way" } },
+          signUp: { start: { actionText: "Already have an account?", actionLink: "Log in" } }
+        },
+        signInUrl: {{ url_for('account_login')|tojson }}, signUpUrl: {{ url_for('account_signup')|tojson }} });
+      if (mode === "logout") { if (Clerk.isSignedIn) await Clerk.signOut(); location.replace(go); return; }
+      if (Clerk.isSignedIn) {  // already in: refresh the cookie, then carry on
+        await Clerk.session.getToken({ skipCache: true });
+        location.replace(go);
+        return;
+      }
+      box.textContent = "";
+      var opts = {
+        routing: "hash", forceRedirectUrl: go, signInForceRedirectUrl: go, signUpForceRedirectUrl: go,
+        appearance: {
+          options: { logoPlacement: "none" },
+          variables: { colorPrimary: "#123047", colorForeground: "#16191c", colorDanger: "#8c3a22", borderRadius: "10px",
+                       fontFamily: "inherit", fontSize: "1rem" },
+          elements: {
+            rootBox: { width: "100%" },
+            cardBox: { width: "100%", maxWidth: "100%", boxShadow: "none", border: "0", borderRadius: "0", overflow: "visible" },
+            card: { boxShadow: "none", border: "0", borderRadius: "0", padding: "2px 2px 18px", background: "transparent", overflow: "visible" },
+            main: { overflow: "visible" }, form: { overflow: "visible" },
+            header: { display: "none" },
+            formFieldInput: { minHeight: "52px", boxShadow: "none", border: "1.5px solid #c9d4df" },
+            formButtonPrimary: { minHeight: "52px", fontSize: "1rem", borderRadius: "999px", background: "#123047", border: "0", boxShadow: "none",
+                                 "&:hover": { background: "#1b4563" }, "&::before": { display: "none" }, "&::after": { display: "none" } },
+            buttonArrowIcon: { display: "none" },
+            footer: { background: "none", borderTop: "1px solid #eae6df" },
+            footerAction: { fontSize: "1rem" }, footerActionText: { fontSize: "1rem" }, footerActionLink: { fontSize: "1rem" }
+          }
+        }
+      };
+      if (mode === "login") { opts.signUpUrl = {{ (other or "")|tojson }}; Clerk.mountSignIn(box, opts); }
+      else {
+        opts.signInUrl = {{ (other or "")|tojson }};
+        if ({{ (email or "")|tojson }}) opts.initialValues = { emailAddress: {{ (email or "")|tojson }} };
+        Clerk.mountSignUp(box, opts);
+      }
+    } catch (e) { if (mode === "logout") location.replace(go); else trouble(); }
+  };
+  window.vpAuthFail = function () { if (mode === "logout") location.replace(go); else trouble(); };
+})();
+</script>
+<script defer crossorigin="anonymous" src="https://{{ clerk_domain }}/npm/@clerk/ui@1/dist/ui.browser.js"></script>
+<script defer crossorigin="anonymous" data-clerk-publishable-key="{{ clerk_publishable_key }}" src="https://{{ clerk_domain }}/npm/@clerk/clerk-js@6/dist/clerk.browser.js" onload="vpAuth()" onerror="vpAuthFail()"></script>
+{% endif %}
+{% endblock %}
