@@ -46,6 +46,7 @@ from markupsafe import Markup, escape
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+import areas  # noqa: E402
 import db  # noqa: E402
 
 DATA_DIR = os.environ.get("DATA_DIR") or os.path.join(ROOT, "data")
@@ -1108,7 +1109,7 @@ def _owner_ready_text(job):
             + "\n\nIt explains in plain words what I found and what to do "
             "next. If anything doesn't make sense, just reply to this text "
             "and I'll happily go through it with you. Thanks for sending "
-            "the photos through. I'll also text you a short video explaining it. "
+            "the photos through.\n\n" + _brief_promise(job) + " I'll also text you a short video explaining it. "
             "There's no rush to reply.\n\nBen")
 
 
@@ -1823,6 +1824,15 @@ def start():
                            triage=_triage_by_category())
 
 
+@app.post("/start/area")
+def start_area():
+    """The order form asks this before payment: are there repairers near the van?"""
+    if not check_csrf():
+        abort(400)
+    return {"near": _repairers_near(clean(request.form.get("suburb"), 120),
+                                    clean(request.form.get("postcode"), 10))}
+
+
 @app.post("/start")
 def submit():
     atype = _account_type()
@@ -1841,6 +1851,8 @@ def submit():
     category = clean(request.form.get("category"), 60)
     story = clean(request.form.get("story"), 1500)
     device = clean(request.form.get("device"), 120)
+    postcode = areas.postcode_of(clean(request.form.get("postcode"), 10), suburb)
+    suburb = re.sub(r"[\s,]*\b\d{4}$", "", suburb) if postcode else suburb
     agree = request.form.get("agree")
     taps = _triage_answers(request.form, category)
     safety = _triage_danger(category, taps) or safety
@@ -1875,6 +1887,8 @@ def submit():
         problems.append("what is happening")
     if category not in CATEGORIES:
         problems.append("what is not working")
+    if not suburb and not postcode:
+        problems.append("where the van is")
     photos = [f for f in request.files.getlist("photos") if f and f.filename]
     if not photos:
         problems.append("at least one photo")
@@ -1891,12 +1905,15 @@ def submit():
         "suburb": suburb, "van": van, "category": category, "device": device,
         "story": story, "triage": taps,
     }
+    if postcode:
+        intake["postcode"] = postcode
     job_id, token = db.new_job(
         con, name=name, phone=phone, email=email, suburb=suburb, van=van,
         van_make=van_make, van_model=van_model, van_year=van_year,
         category=category, story=story, safety=safety,
         intake_json=json.dumps(intake, ensure_ascii=False),
     )
+    near = _repairers_near(suburb, postcode)
     save_uploads(job_id, photos + request.files.getlist("video"))
     db.log_comm(con, job_id, "intake",
                 "Intake received · " + category + ((" · " + suburb) if suburb else ""),
@@ -1905,6 +1922,7 @@ def submit():
                "New VanPulse job " + job_id + " (not paid yet)",
                (name or "?") + " · " + (phone or "?") + "\n"
                + (category or "?") + ((" · " + suburb) if suburb else "") + "\n"
+               + ("No repairers near them yet. They were told before paying.\n" if near is False else "")
                + ((device + "\n") if device else "")
                + (story or "")[:300])
 
@@ -1981,6 +1999,7 @@ def thanks(token):
         abort(404)
     return render_template("thanks.html", job=job, money=money,
                            paid=bool(job["paid"]), price=price_of(3900),
+                           near=_repairers_near(*_job_place(job)),
                            payment_url=os.environ.get("PAYMENT_URL", "").strip())
 
 
@@ -3649,8 +3668,7 @@ def admin_job(job_id):
         "Good news, your VanPulse answer is ready. You can read it here: "
         f"{base_url()}/owner/jobs/{job['token']}\n\n"
         "Inside you'll find, in plain words: what I think is wrong, whether it's "
-        "safe to use, and the next step I'd suggest. I'll also send "
-        "a repair brief to recommended repairers in your area, so they can quote. "
+        "safe to use, and the next step I'd suggest. " + _brief_promise(job) + " "
         "I'll also text you a short video that talks you through it.\n\n"
         "Please have a read through, and if anything doesn't match what you're "
         "seeing, or doesn't make sense, just reply to this message and I'll "
@@ -3702,8 +3720,6 @@ def admin_job(job_id):
     # The branch Ben settled on wins over what the owner picked.
     _branch = state0.get("branch") or BRANCH.get((job["category"] or "").lower(), "other")
     _words, _cat_label = BRANCH_WORK.get(_branch, (["general"], "General repairs"))
-    _regions = AREA_REGIONS
-    _suburb_low = (job["suburb"] or "").lower()
     _fx = state0.get("fixerType") or state0.get("rateType") or ""
     _fee_overdue = _fee_overdue_ids()
     for d in repairer_rows:
@@ -3715,13 +3731,7 @@ def admin_job(job_id):
         if cat_match:
             score += 40
             reasons.append(_cat_label)
-        covered = False
-        for keys, words in _regions:
-            if any(k in _suburb_low for k in keys) and any(w in area for w in words):
-                covered = True
-                break
-        if not covered and _suburb_low and _suburb_low.split()[0] in area:
-            covered = True
+        covered = bool(areas.covers(d["area"] or "", *_job_place(job)))
         if covered:
             score += 30
             reasons.append("Covers " + _with_state(job["suburb"]))
@@ -3830,8 +3840,8 @@ def admin_job_post(job_id):
                    "your VanPulse answer is ready to read here:\n"
                    + base_url() + url_for("status_report", token=job["token"]) + "\n\n"
                    "It explains in plain words what I found, whether the van is safe "
-                   "to use, and what I'd suggest doing next. I'll also send a "
-                   "repair brief to recommended repairers in your area, so they can quote. "
+                   "to use, and what I'd suggest doing next. "
+                   + _brief_promise(job) + " "
                    "I'll also text you a short video that talks you through it.\n\n"
                    "If anything doesn't match what you're seeing, or you'd like me to "
                    "go over it again, just reply to this email. There's no rush at all.\n\n"
@@ -4597,6 +4607,8 @@ def repairer_admin():
     applications = []
     for r in db.repairers(con):
         d = dict(r)
+        found = areas.regions_in(d["area"] or "")
+        d["covers"] = [x for x in areas.REGIONS if x in found]
         d["sms_href"] = (sms_href(d["phone"],
                                   "Hi " + (d["business"] or d["name"])
                                   + ", Ben from VanPulse here.")
@@ -5924,39 +5936,39 @@ def repairer_briefs():
 
 SLOT_LABELS = {"am": "Morning", "pm": "Afternoon", "allday": "All day"}
 
-# Suburb-keyword groups treated as the same area for coverage and trip
-# grouping (a repairer already heading to one place can often do another
-# nearby job on the same trip).
-AREA_REGIONS = [
-    (("caloundra", "noosa", "maroochydore", "sunshine"), ("sunshine coast", "sunshine", "noosa", "caloundra")),
-    (("hervey", "bundaberg", "bargara", "gympie"), ("wide bay", "hervey", "bundaberg", "bargara", "gympie")),
-    (("caboolture", "brisbane", "moreton", "redcliffe", "strathpine"),
-     ("brisbane", "moreton", "north brisbane", "caboolture")),
-    (("gold coast", "southport", "coomera", "burleigh", "varsity"),
-     ("gold coast", "hinterland")),
-    (("toowoomba", "warwick", "stanthorpe"), ("toowoomba", "darling downs")),
-    (("ipswich", "lockyer", "gatton", "rosewood"), ("ipswich", "lockyer")),
-]
+def _job_place(job):
+    """Where the van is, as (suburb, postcode)."""
+    try:
+        code = json.loads(job["intake_json"] or "{}").get("postcode") or ""
+    except (ValueError, KeyError, IndexError):
+        code = ""
+    return job["suburb"] or "", code
 
 
-def _normalise_suburb(value):
-    s = (value or "").lower().strip()
-    s = re.sub(r"\b(qld|nsw|vic|tas|sa|wa|act|nt)\b\.?", "", s)
-    s = re.sub(r"\b\d{4}\b", "", s)
-    s = re.sub(r"[^a-z0-9 ]", " ", s)
-    return " ".join(s.split())
+def _repairers_near(suburb, postcode=""):
+    """Whether any repairer who can take briefs covers this place: True, False,
+    or None when we can't tell where it is."""
+    overdue = _fee_overdue_ids()
+    found = [areas.covers(r["area"] or "", suburb, postcode)
+             for r in db.repairers(con, active_only=True) if r["id"] not in overdue]
+    if True in found:
+        return True
+    return None if areas.locate(suburb, postcode) is None else False
+
+
+def _brief_promise(job):
+    """What happens with the repair brief, in Ben's words. Only promises quotes
+    when there's a repairer near the van."""
+    if _repairers_near(*_job_place(job)) is False:
+        return ("There are no VanPulse repairers near you yet, so I've made a repair brief "
+                "you can give to any repairer.")
+    return "I'll also send a repair brief to recommended repairers in your area, so they can quote."
 
 
 def _same_area(a, b):
-    na, nb = _normalise_suburb(a), _normalise_suburb(b)
-    if not na or not nb:
-        return False
-    if na == nb:
-        return True
-    for keys, _words in AREA_REGIONS:
-        if any(k in na for k in keys) and any(k in nb for k in keys):
-            return True
-    return na.split()[0] == nb.split()[0]
+    """Whether two suburbs are close enough to group in one trip."""
+    na, nb = areas.plain(a), areas.plain(b)
+    return bool(na and nb and (na == nb or (areas.locate(a) or set()) & (areas.locate(b) or set())))
 
 
 def _repairer_area_tip(job, repairer_id):
@@ -7069,7 +7081,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
 
 
 LABELS = {
-    "name": "Name", "phone": "Mobile", "email": "Email", "suburb": "Where the van is",
+    "name": "Name", "phone": "Mobile", "email": "Email", "suburb": "Where the van is", "postcode": "Postcode",
     "van": "Van", "category": "What's not working",
     "device": "Brand and model", "story": "In their words",
 }

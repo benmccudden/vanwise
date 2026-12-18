@@ -39,7 +39,7 @@ def book():
     c = site.app.test_client()
     token = csrf(c.get("/start").text)
     r = c.post("/start", data={
-        "csrf": token, "safety": "No", "name": "Pat", "phone": "0400 000 000",
+        "csrf": token, "safety": "No", "name": "Pat", "phone": "0400 000 000", "suburb": "Buderim",
         "category": "Power and battery", "story": "No lights.", "agree": "yes",
         "photos": (io.BytesIO(b"x"), "a.jpg")})
     job_token = r.headers["Location"].rsplit("/", 1)[1]
@@ -54,14 +54,14 @@ check("job page has the pay button", "client_reference_id=" + job in owner.get("
 
 admin = site.app.test_client()
 for bad in ("https://evil.example/", "//evil.example", "/\\evil.example", "/\t/evil.example", "evil"):
-    r = admin.post("/login", query_string={"next": bad}, data={"password": "test-pass"})
+    r = admin.post("/login", query_string={"next": bad}, data={"email": "concierge", "password": "test-pass"})
     check("login ignores next=" + repr(bad), r.headers["Location"] == "/concierge")
-r = admin.post("/login", query_string={"next": "/concierge/jobs"}, data={"password": "test-pass"})
+r = admin.post("/login", query_string={"next": "/concierge/jobs"}, data={"email": "concierge", "password": "test-pass"})
 check("login follows a local next", r.headers["Location"] == "/concierge/jobs")
 
-check("job list flags unpaid", "pill unpaid" in admin.get("/concierge/jobs").text)
+check("job list flags unpaid", "aiting" in admin.get("/concierge/jobs").text)
 check("unpaid filter finds it", job in admin.get("/concierge/jobs?status=unpaid").text)
-check("unpaid job is not in the build queue", "not yet built" not in admin.get("/concierge").text)
+check("unpaid job is not in the build queue", "Build Pat" not in admin.get("/concierge").text)
 page = admin.get("/concierge/jobs/" + job).text
 check("job page waits for payment", "Waiting for payment" in page)
 
@@ -72,8 +72,8 @@ def toggle(ref=""):
 
 
 out = toggle("by phone")
-check("mark paid by hand", "Mark Unpaid" in out and "by phone" in out)
-check("paid job joins the build queue", "not yet built" in admin.get("/concierge").text)
+check("mark paid by hand", "Mark unpaid" in out and "by phone" in out)
+check("paid job joins the build queue", "Build Pat" in admin.get("/concierge").text)
 check("pay button gone once paid", "client_reference_id" not in owner.get("/owner/jobs/" + tok).text)
 check("mark unpaid again", "Waiting for payment" in toggle())
 
@@ -93,7 +93,7 @@ stripe("unpaid")
 check("unpaid checkout leaves the job unpaid", "Waiting for payment" in admin.get("/concierge/jobs/" + job).text)
 check("webhook accepted", stripe("paid") == 200)
 page = admin.get("/concierge/jobs/" + job).text
-check("webhook marks the job paid", "Mark Unpaid" in page and "pi_1" in page)
+check("webhook marks the job paid", "Mark unpaid" in page and "pi_1" in page)
 check("customer sees payment through", "Payment is through" in owner.get("/thanks/" + tok).text)
 
 print()

@@ -1844,6 +1844,9 @@ a.owner-job-row { display: block; color: inherit; }
 /* Owner form: van model and year side by side */
 .van-two { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 0 12px; }
 .van-two .help { grid-column: 1 / -1; }
+.area-note { margin: 4px 0 14px; padding: 12px 14px; border: 1px solid #bdeef5; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
+.area-note[hidden] { display: none; }
+.area-miss { color: var(--warn); font-weight: 600; }
 
 /* Repairer job page: what they fitted */
 .part-fitted .part-fields { margin-top: 14px; }

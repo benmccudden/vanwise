@@ -180,6 +180,7 @@
           {% endif %}
           {% if r.area %}
           <div class="job-rowline"><dt>Area</dt><dd>{{ r.area|with_state }}</dd></div>
+          <div class="job-rowline"><dt>Matched to</dt><dd>{% if r.covers %}{{ r.covers|join(', ') }}{% else %}<span class="area-miss">Nowhere we know. Add a region or town to their area, or owners won&rsquo;t be matched.</span>{% endif %}</dd></div>
           {% endif %}
           {% if r.categories %}
           <div class="job-rowline"><dt>Categories</dt><dd>{{ r.categories }}</dd></div>

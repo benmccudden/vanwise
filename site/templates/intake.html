@@ -146,7 +146,7 @@
       <!-- The van -->
       <div class="form-block step" data-step="van">
         <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>Your van</h2>
-        <p class="muted">So the Pulse Check has the right van on it. Leave anything you don't know.</p>
+        <p class="muted">So the Pulse Check has the right van on it. If you don't know the model or year, leave it blank.</p>
 
         <div class="field">
           <label for="van_make">Van make</label>
@@ -167,11 +167,20 @@
           </div>
           <p class="help">For example, Jayco Silverline, 2018. Your best guess at the year is fine.</p>
         </div>
-        <div class="field">
-          <label for="suburb">Where is the van? <small>(town or suburb)</small></label>
-          <input id="suburb" type="text" name="suburb" autocomplete="off"
-                 value="{{ form.get('suburb', '') }}">
+        <div class="field van-two">
+          <div>
+            <label for="suburb">Town or suburb</label>
+            <input id="suburb" type="text" name="suburb" autocomplete="off"
+                   value="{{ form.get('suburb', '') }}">
+          </div>
+          <div>
+            <label for="postcode">Postcode</label>
+            <input id="postcode" type="text" name="postcode" maxlength="4" inputmode="numeric" autocomplete="off"
+                   value="{{ form.get('postcode', '') }}">
+          </div>
+          <p class="help">Where the van is now, so I can find repairers near it.</p>
         </div>
+        <div class="area-note" id="area-note" role="status" hidden></div>
         <p class="step-error" role="alert" hidden></p>
         <div class="wiz-nav">
           <button type="button" class="btn quiet wiz-back">Back</button>
@@ -555,7 +564,9 @@
     story: function () { return val("story") ? "" : "Tell me what is happening, even in a sentence or two."; },
     photos: function () { return photoCount() ? "" : "Add at least one photo. That is the part the answer is built on."; },
     van: function () {
-      var y = val("van_year");
+      var y = val("van_year"), p = val("postcode");
+      if (!val("suburb") && !p) return "Add the town or suburb where the van is.";
+      if (p && !/^\d{4}$/.test(p)) return "Check the postcode. It should be four numbers.";
       return !y || (/^(19[5-9]\d|20\d\d)$/.test(y) && +y <= new Date().getFullYear() + 1)
         ? "" : "Check the year. It should be four numbers, like 2018, or leave it blank.";
     },
@@ -623,7 +634,7 @@
   document.getElementById("photo-add").hidden = document.getElementById("video-add").hidden = false;
 
   // ---- answers are kept on this phone for three days, in case they get interrupted ----
-  var KEPT = "vanpulse-form", KEEP_IDS = ["device", "story", "van_make", "van_model", "van_year", "suburb", "name", "phone", "email"];
+  var KEPT = "vanpulse-form", KEEP_IDS = ["device", "story", "van_make", "van_model", "van_year", "suburb", "postcode", "name", "phone", "email"];
   function keep() {
     var o = { at: Date.now(), category: checked("category"), taps: taps, f: {} };
     KEEP_IDS.forEach(function (id) { o.f[id] = val(id); });
@@ -662,7 +673,9 @@
     [["category", "Problem", checked("category")],
      ["story", "What's happening", story],
      ["photos", "Photos", n + (n === 1 ? " photo" : " photos") + (videoInput.files.length ? " and a video" : "")],
-     ["van", "Van", [van, val("suburb")].filter(Boolean).join(", ") || "Not given"],
+     ["van", "Van", [van, [val("suburb"), val("postcode")].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "Not given"],
+     ["van", "Local repair quotes", near === false ? "No repairers near you yet. You still get your Pulse Check and a repair brief."
+        : near ? "Yes, there are repairers near you." : "I'll check who's near you."],
      ["contact", "You", [val("name"), val("phone")].filter(Boolean).join(", ")]
     ].forEach(function (row) {
       var d = document.createElement("div"), t = document.createElement("p"), b = document.createElement("button");
@@ -690,6 +703,43 @@
     if (scroll !== false) form.scrollIntoView({ block: "start" });
   }
 
+  // Before they pay: are there repairers near the van? Says so if not, and lets
+  // them carry on. Never holds anyone up if the answer can't be fetched.
+  var near = null, asked = "", askedCode = false;
+  var vanNext = steps[STEP.van].querySelector(".wiz-next"), areaNote = document.getElementById("area-note");
+  function areaKey() { return val("suburb").toLowerCase() + "|" + val("postcode"); }
+  function clearArea() {
+    asked = ""; near = null; areaNote.hidden = true; vanNext.textContent = "Continue";
+  }
+  ["suburb", "postcode"].forEach(function (id) { document.getElementById(id).addEventListener("input", clearArea); });
+  function checkArea(done) {
+    if (asked === areaKey()) { done(); return; }
+    var key = areaKey(), body = new FormData(), stop = window.AbortController ? new AbortController() : null;
+    body.append("csrf", form.querySelector('[name="csrf"]').value);
+    body.append("suburb", val("suburb")); body.append("postcode", val("postcode"));
+    vanNext.disabled = true;
+    var timer = setTimeout(function () { if (stop) stop.abort(); }, 5000);
+    fetch("{{ url_for('start_area') }}", { method: "POST", body: body, signal: stop ? stop.signal : undefined })
+      .then(function (r) { return r.ok ? r.json() : { near: null, failed: true }; })
+      .catch(function () { return { near: null, failed: true }; })
+      .then(function (r) {
+        clearTimeout(timer); vanNext.disabled = false;
+        if (key !== areaKey()) return;
+        asked = key; near = r.near;
+        if (near === false) {
+          areaNote.innerHTML = "<b>There are no VanPulse repairers near you yet.</b> You can still get your Pulse Check, "
+            + "with a repair brief you can give to any repairer. It\u2019s the same price, but you won\u2019t get quotes through VanPulse.";
+          areaNote.hidden = false; vanNext.textContent = "Continue anyway";
+          areaNote.scrollIntoView({ block: "center" });
+        } else if (near === null && !r.failed && !val("postcode") && !askedCode) {
+          askedCode = true;
+          areaNote.textContent = "I don\u2019t know that place. Add the postcode so I can check for repairers near you, or continue without it.";
+          areaNote.hidden = false;
+          document.getElementById("postcode").focus();
+        } else done();
+      });
+  }
+
   function advance() {
     if (current === 0 && DANGER.indexOf(checked("safety")) >= 0) { openSafety(checked("safety")); return; }
     var msg = validators[current]();
@@ -701,6 +751,7 @@
       if (qAt < list.length - 1) { qAt += 1; show(current); return; }
     }
     if (current === STEP.category) qAt = 0;
+    if (current === STEP.van) { checkArea(function () { if (current === STEP.van) show(current + 1); }); return; }
     show(current + 1);
   }
 
