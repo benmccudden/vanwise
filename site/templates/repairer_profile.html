@@ -45,11 +45,12 @@
           <label class="pay-check"><input type="checkbox" name="categories" value="{{ c }}"{% if c in mine %} checked{% endif %}> {{ c }}</label>
           {% endfor %}
         </div>
-        <div class="field">
+        <div class="field" id="p-payments">
           <label class="label">Payments accepted</label>
-          <div class="pay-checks">
+          <div class="pay-checks" data-need-one>
             {% for m in payment_methods %}<label class="pay-check"><input type="checkbox" name="payments" value="{{ m }}"{% if m in repairer.payment_list %} checked{% endif %}>{{ m }}</label>{% endfor %}
           </div>
+          <p class="help">Tick at least one, so owners know how to pay you.</p>
         </div>
         <div class="field">
           <label for="p-tz">Time zone</label>
@@ -63,13 +64,13 @@
           <input id="p-hourly" type="number" name="hourly_rate" min="1" max="999" step="1" inputmode="numeric" value="{{ repairer.hourly_rate or '' }}" placeholder="e.g. 120" required>
           <p class="help">Required. Your quote range is worked out from it: labour hours × your rate + parts.</p>
         </div>
-        <div class="field">
+        <div class="field" id="p-service">
           <label class="label">Service type</label>
           <div class="pay-checks">
-            {% for s, label in service_labels.items() %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}"{% if repairer.service_type == s %} checked{% endif %}>{{ label }}</label>{% endfor %}
+            {% for s in service_types %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}" required{% if repairer.service_type == s %} checked{% endif %}>{{ s }}</label>{% endfor %}
           </div>
         </div>
-        <div class="field" id="workshop-field"{% if repairer.service_type not in ('Workshop', 'Both') %} hidden{% endif %}>
+        <div class="field" id="workshop-field"{% if repairer.service_type != 'Workshop' %} hidden{% endif %}>
           <label for="p-workshop">Workshop address</label>
           <input id="p-workshop" type="text" name="workshop_address" value="{{ repairer.workshop_address or '' }}"
                  placeholder="e.g. 12 Smith St, Ipswich QLD 4305" autocomplete="street-address">
@@ -78,7 +79,7 @@
         <script>
         document.querySelectorAll('input[name="service_type"]').forEach(function (r) {
           r.addEventListener("change", function () {
-            document.getElementById("workshop-field").hidden = !(r.checked && (r.value === "Workshop" || r.value === "Both"));
+            document.getElementById("workshop-field").hidden = !(r.checked && r.value === "Workshop");
           });
         });
         </script>
@@ -112,6 +113,7 @@
 
   </div>
 </section>
+{% include "_need_one.html" %}
 <script>
 (function () {
   var b = document.getElementById("hours-copy");

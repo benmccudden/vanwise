@@ -1,0 +1,11 @@
+{# Any [data-need-one] group of tick boxes needs at least one ticked before its form can be sent. #}
+<script>
+document.querySelectorAll("[data-need-one]").forEach(function (g) {
+  var boxes = g.querySelectorAll('input[type="checkbox"]');
+  function check() {
+    boxes[0].setCustomValidity(g.querySelector("input:checked") ? "" : "Please tick at least one.");
+  }
+  g.addEventListener("change", check);
+  check();
+});
+</script>

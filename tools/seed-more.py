@@ -179,7 +179,7 @@ def booked_job(R, diary, key, date, outcome):
     j = new_job(key, cat, created)
     row = db.get(con, j)
     dollars, note = price(rep, cat)
-    where = {"where": rnd.choice(["van", "workshop"])} if key == "BN" else {}
+    where = {"where": "workshop"} if key == "BN" else {}
     days = (date - D.TODAY).days
     fid = D.quote(j, rep, ago(briefed), dollars, days, start=hhmm(start), mins=length, note=note,
                   replied_days=ago(quoted), **({"quote_where": where["where"]} if where else {}))

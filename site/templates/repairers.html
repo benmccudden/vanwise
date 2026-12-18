@@ -33,7 +33,7 @@
           <div class="job-rowline"><dt>Contact</dt><dd>{{ r.name }}{% if r.phone %} &middot; {{ r.phone }}{% endif %}{% if r.email %} &middot; <a href="mailto:{{ r.email }}">{{ r.email }}</a>{% endif %}</dd></div>
           {% if r.area %}<div class="job-rowline"><dt>Area</dt><dd>{{ r.area|with_state }}</dd></div>{% endif %}
           {% if r.categories %}<div class="job-rowline"><dt>Categories</dt><dd>{{ r.categories }}</dd></div>{% endif %}
-          {% if r.service_type %}<div class="job-rowline"><dt>Service type</dt><dd>{{ service_labels[r.service_type] }}</dd></div>{% endif %}
+          {% if r.service_type %}<div class="job-rowline"><dt>Service type</dt><dd>{{ r.service_type }}</dd></div>{% endif %}
           {% if r.payments %}<div class="job-rowline"><dt>Payments</dt><dd>{{ r.payments }}</dd></div>{% endif %}
           {% if r.hourly_rate %}<div class="job-rowline"><dt>Hourly rate</dt><dd>${{ r.hourly_rate }}/hr</dd></div>{% endif %}
           {% if r.notes %}<div class="job-rowline"><dt>Notes</dt><dd>{{ r.notes }}</dd></div>{% endif %}
@@ -95,10 +95,10 @@
         </div>
         <div class="field">
           <label class="label">Payments accepted</label>
-          <div class="pay-checks">
+          <div class="pay-checks" data-need-one>
             {% for m in payment_methods %}<label class="pay-check"><input type="checkbox" name="payments" value="{{ m }}">{{ m }}</label>{% endfor %}
           </div>
-          <p class="help">Tick what they take. Workshops usually have EFTPOS; many mobile repairers are cash or bank transfer only.</p>
+          <p class="help">Tick at least one. Workshops usually have EFTPOS; many mobile repairers are cash or bank transfer only.</p>
         </div>
         <div class="field">
           <label for="r-hourly">Hourly rate ($/hr)</label>
@@ -108,7 +108,7 @@
         <div class="field">
           <label class="label">Service type</label>
           <div class="pay-checks">
-            {% for s in service_types %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}">{{ service_labels[s] }}</label>{% endfor %}
+            {% for s in service_types %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}" required>{{ s }}</label>{% endfor %}
           </div>
         </div>
         <div class="field">
@@ -140,7 +140,7 @@
       <div class="card rep-card">
         <div class="rep-head">
           <div>
-            {% if r.service_type %}<p class="rep-service-line">{% if r.service_type == 'Workshop' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="1.5"/><path d="M9.5 20v-4.5h5V20"/><path d="M8.5 8h2M13.5 8h2M8.5 11.5h2M13.5 11.5h2"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5h11v9h-11z"/><path d="M13.5 10h3.6l3 3v2.5h-6.6"/><circle cx="6.8" cy="17.8" r="1.7"/><circle cx="16.8" cy="17.8" r="1.7"/></svg>{% endif %}{{ service_labels[r.service_type] }}</p>{% endif %}
+            {% if r.service_type %}<p class="rep-service-line">{% if r.service_type == 'Workshop' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="1.5"/><path d="M9.5 20v-4.5h5V20"/><path d="M8.5 8h2M13.5 8h2M8.5 11.5h2M13.5 11.5h2"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5h11v9h-11z"/><path d="M13.5 10h3.6l3 3v2.5h-6.6"/><circle cx="6.8" cy="17.8" r="1.7"/><circle cx="16.8" cy="17.8" r="1.7"/></svg>{% endif %}{{ r.service_type }}</p>{% endif %}
             <h2 class="icon-h" style="margin:0">{% if r.logo_path %}<img class="rep-logo" src="{{ url_for('static', filename='img/repairer-logos/' ~ r.logo_path) }}" alt="">{% else %}<span class="rep-logo-fallback" style="background:{{ r.logo_color }}" aria-hidden="true">{{ r.initials }}</span>{% endif %}<span class="rep-name">{{ r.business or r.name }}</span></h2>
             {% if r.business and r.name %}<p class="rep-sub muted">{{ r.name }}</p>{% endif %}
             {% if r.license_list %}<div class="rep-chips">
@@ -225,10 +225,10 @@
             </div>
             <div class="field">
               <label class="label">Payments accepted</label>
-              <div class="pay-checks">
+              <div class="pay-checks" data-need-one>
                 {% for m in payment_methods %}<label class="pay-check"><input type="checkbox" name="payments" value="{{ m }}"{% if m in r.payment_list %} checked{% endif %}>{{ m }}</label>{% endfor %}
               </div>
-              <p class="help">Tick what they take. Workshops usually have EFTPOS; many mobile repairers are cash or bank transfer only.</p>
+              <p class="help">Tick at least one. Workshops usually have EFTPOS; many mobile repairers are cash or bank transfer only.</p>
             </div>
             <div class="field">
               <label for="e-hourly-{{ r.id }}">Hourly rate ($/hr)</label>
@@ -238,7 +238,7 @@
             <div class="field">
               <label class="label">Service type</label>
               <div class="pay-checks">
-                {% for s in service_types %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}"{% if r.service_type == s %} checked{% endif %}>{{ service_labels[s] }}</label>{% endfor %}
+                {% for s in service_types %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}" required{% if r.service_type == s %} checked{% endif %}>{{ s }}</label>{% endfor %}
               </div>
             </div>
             <div class="field">
@@ -284,4 +284,5 @@
 
   </div>
 </section>
+{% include "_need_one.html" %}
 {% endblock %}

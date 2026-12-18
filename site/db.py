@@ -200,6 +200,8 @@ def init(path):
                 "calendar_feed_token_hash", "calendar_last_sync_at", "timezone"):
         if rcols and col not in rcols:
             con.execute(f"ALTER TABLE repairers ADD COLUMN {col} TEXT DEFAULT ''")
+    if rcols:  # "Both" is no longer offered: those repairers choose again
+        con.execute("UPDATE repairers SET service_type = '' WHERE service_type = 'Both'")
     if rcols and "approval_status" not in rcols:
         con.execute("ALTER TABLE repairers ADD COLUMN approval_status TEXT DEFAULT 'approved'")
     if rcols and "agreed_at" not in rcols:

@@ -1220,6 +1220,10 @@ def _repairer_tasks():
                    _task(5, "Pay your VanPulse fees", f"{amount} is due by {by}.", home, "Pay", False))
     if not d.get("hourly_rate"):
         out.append(_task(4, "Add your hourly rate", "Your quotes are worked out from it.", url_for("repairer_profile"), "Add"))
+    if d.get("service_type") not in SERVICE_TYPES:
+        out.append(_task(4, "Choose mobile or workshop", "So owners know where the repair happens.", url_for("repairer_profile") + "#p-service", "Choose"))
+    if not d.get("payments"):
+        out.append(_task(4, "Add how you take payment", "Tick at least one type, so owners know how to pay you.", url_for("repairer_profile") + "#p-payments", "Add"))
     docs = _license_docs(rid)
     if any(x["status"] == "expired" for x in docs):
         out.append(_task(4, "Replace an expired licence", "Upload a current copy so you keep getting briefs.", url_for("repairer_licences"), "Upload"))
@@ -3758,9 +3762,7 @@ SIGNUP_CATEGORIES = ["Fridge", "Water pumps and plumbing", "Hot water", "Gas",
                      "12V power and battery", "Air-conditioning",
                      "Brakes and running gear", "General repairs"]
 LICENSE_TYPES = ["Electrical", "Gas", "Refrigeration", "Plumbing"]
-SERVICE_TYPES = ["Mobile", "Workshop", "Both"]
-SERVICE_LABELS = {"Mobile": "Mobile", "Workshop": "Workshop",
-                  "Both": "Mobile & Workshop"}
+SERVICE_TYPES = ["Mobile", "Workshop"]
 LICENSE_DIR = os.path.join(DATA_DIR, "licenses")
 
 
@@ -3884,7 +3886,6 @@ def repairer_admin():
                            payment_methods=PAYMENT_METHODS,
                            license_types=LICENSE_TYPES,
                            service_types=SERVICE_TYPES,
-                           service_labels=SERVICE_LABELS,
                            counts=db.counts(con), csrf=csrf_token())
 
 
@@ -3915,6 +3916,10 @@ def repairer_admin_post():
         fields["password_hash"] = generate_password_hash(new_pw[:200])
     if action in ("add", "edit") and not fields["hourly_rate"]:
         flash("Please add the repairer's hourly rate. Quotes are worked out from it.", "error")
+    elif action in ("add", "edit") and not fields["service_type"]:
+        flash("Please pick how the repairer works: mobile or workshop.", "error")
+    elif action in ("add", "edit") and not fields["payments"]:
+        flash("Please tick at least one payment type the repairer accepts.", "error")
     elif action == "add":
         if not fields["name"]:
             flash("A repairer needs a name.", "error")
@@ -4037,7 +4042,7 @@ def repairer_signup():
         elif not categories:
             error = "Please tick at least one work category."
         elif not form["service_type"]:
-            error = "Please pick how you work: mobile, workshop, or both."
+            error = "Please pick how you work: mobile or workshop."
         elif not payments:
             error = "Please tick at least one payment method you accept."
         elif not rate:
@@ -4048,7 +4053,7 @@ def repairer_signup():
             flash(error, "error")
             return render_template(
                 "repairer_signup.html", form=form, payment_methods=PAYMENT_METHODS,
-                service_types=SERVICE_TYPES, service_labels=SERVICE_LABELS,
+                service_types=SERVICE_TYPES,
                 signup_categories=SIGNUP_CATEGORIES, csrf=csrf_token())
         existing = db.repairer_by_email(con, form["email"])
         if existing:
@@ -4081,7 +4086,6 @@ def repairer_signup():
     return render_template("repairer_signup.html", form=form,
                            payment_methods=PAYMENT_METHODS,
                            service_types=SERVICE_TYPES,
-                           service_labels=SERVICE_LABELS,
                            signup_categories=SIGNUP_CATEGORIES,
                            csrf=csrf_token())
 
@@ -4878,7 +4882,7 @@ def _card_when(ref):
 
 
 def _job_mode(ref):
-    """mobile, workshop or '' (does both, or not set) for the repairer on a job."""
+    """mobile, workshop or '' (not set) for the repairer on a job."""
     get = ref.get if hasattr(ref, "get") else (lambda k, d=None: ref[k] if k in ref.keys() else d)
     where = (get("quote_where") or "").strip()
     if where == "van":
@@ -5722,7 +5726,7 @@ def repairer_profile():
                            hours=_repairer_hours(d), week_days=WEEK_DAYS,
                            time_options=_half_hour_options(),
                            payment_methods=PAYMENT_METHODS,
-                           service_labels=SERVICE_LABELS,
+                           service_types=SERVICE_TYPES,
                            csrf=csrf_token())
 
 
@@ -5816,6 +5820,12 @@ def repairer_profile_update():
     if not fields["hourly_rate"]:
         flash("Please add your hourly rate. Your quote range is worked out from it.", "error")
         return redirect(url_for("repairer_profile") + "#p-hourly")
+    if not fields["service_type"]:
+        flash("Please pick how you work: mobile or workshop.", "error")
+        return redirect(url_for("repairer_profile") + "#p-service")
+    if not fields["payments"]:
+        flash("Please tick at least one payment type you accept.", "error")
+        return redirect(url_for("repairer_profile") + "#p-payments")
     db.update_repairer(con, rid, **fields)
     _save_repairer_logo(rid, request.files.get("logo"))
     flash("Profile saved.", "ok")
@@ -6060,18 +6070,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
     if only == "repairer" and brief_token and rid:
         rep_w = db.get_repairer(con, rid)
         stype = ((rep_w["service_type"] if rep_w else "") or "").strip().lower()
-        prev = ""
-        mine_ref = next((x for x in db.referrals(con, job["id"]) if x["repairer_id"] == rid), None)
-        if mine_ref:
-            prev = mine_ref["quote_where"] or ""
-        if stype == "both":
-            chk = lambda v: " checked" if (prev or "van") == v else ""  # noqa: E731
-            where_html = ('<fieldset class="brief-where"><legend>Where will you do the job?</legend>'
-                          '<div class="brief-where-opts">'
-                          f'<label><input type="radio" name="quote_where" value="van"{chk("van")}> At the owner&#39;s van</label>'
-                          f'<label><input type="radio" name="quote_where" value="workshop"{chk("workshop")}> At my workshop</label>'
-                          '</div></fieldset>')
-        elif stype in ("mobile", "workshop"):
+        if stype in ("mobile", "workshop"):
             where_html = (f'<input type="hidden" name="quote_where" value="{"van" if stype == "mobile" else "workshop"}">')
     page = page.replace("__QUOTE_WHERE_HTML__", where_html)
     page = page.replace("__BUSY_JSON__", json.dumps(busy))

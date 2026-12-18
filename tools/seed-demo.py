@@ -127,7 +127,7 @@ REPAIRERS = [
          lic=[("Gas", 400), ("Electrical", 260)]),
     dict(key="BN", name="Sarah Doyle", business="Brisbane North Caravan Service",
          phone="0412 555 302", email="sarah@bncaravanservice.example", area="Brisbane north and Moreton Bay",
-         categories="Water pumps and plumbing, Hot water, Brakes and running gear, 12V power and battery", service_type="Both",
+         categories="Water pumps and plumbing, Hot water, Brakes and running gear, 12V power and battery", service_type="Workshop",
          hourly_rate="105", licenses="Plumbing (QLD)",
          hours=hours(WEEKDAYS, "07:00", "17:00"), lic=[("Plumbing", 500)],
          workshop="8 Industry Pl, Brendale QLD 4500"),
@@ -383,7 +383,7 @@ def build(R):
         if when < 0:
             continue
         j = job(name, email, sub, van, cat, story, age=6 + abs(when) % 4)
-        where = {"Steve Collins": "workshop", "Leanne Ford": "van"}.get(name, "")
+        where = {"Steve Collins": "workshop", "Leanne Ford": "workshop"}.get(name, "")
         fid = quote(j, r, 4, dollars, when, start=start, mins=mins,
                     **({"quote_where": where} if where else {}))
         book(j, fid, r, when, start=start, mins=mins, booked_days=2)

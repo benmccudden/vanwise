@@ -51,11 +51,11 @@
         <div class="field">
           <span class="label">How do you work?</span>
           {% for s in service_types %}
-          <label class="pay-check"><input type="radio" name="service_type" value="{{ s }}"{% if form.service_type == s %} checked{% endif %}> {{ service_labels[s] }}</label>
+          <label class="pay-check"><input type="radio" name="service_type" value="{{ s }}" required{% if form.service_type == s %} checked{% endif %}> {{ s }}</label>
           {% endfor %}
         </div>
-        <div class="field">
-          <span class="label">Payments accepted</span>
+        <div class="field" data-need-one>
+          <span class="label">Payments accepted (tick at least one)</span>
           {% for m in payment_methods %}
           <label class="pay-check"><input type="checkbox" name="payments" value="{{ m }}"{% if form.payments and m in form.payments %} checked{% endif %}> {{ m }}</label>
           {% endfor %}
@@ -80,4 +80,5 @@
     </div>
   </div>
 </section>
+{% include "_need_one.html" %}
 {% endblock %}
