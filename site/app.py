@@ -1101,33 +1101,37 @@ def _message_actor(local_only=False):
 
 def _mark_messages_read(job_id, actor_key):
     if actor_key:
+        g.pop("unread_counts", None)
         db.log_comm(con, job_id, "message-read", actor_key, channel="messages")
 
 
-def _unread_messages(job_id, actor):
+def _unread_counts(actor):
+    """{job_id: unread messages and notices} for this account, in one pass and
+    once per request: every page shows the total, so it has to stay quick."""
     role, key, rid = actor
-    row = con.execute(
-        "SELECT MAX(created_at) AS ts FROM comms WHERE job_id = ?"
-        " AND kind = 'message-read' AND message = ?", (job_id, key)).fetchone()
-    last = row["ts"] if row else ""
-    n = 0
-    for c in db.comms(con, job_id):
-        if c["kind"] == "notice":
-            if c["recipient"] == key and not (last and (c["created_at"] or "") <= last):
-                n += 1
+    cache = g.setdefault("unread_counts", {})
+    if actor in cache:
+        return cache[actor]
+    last = {r["job_id"]: r["ts"] for r in con.execute(
+        "SELECT job_id, MAX(created_at) AS ts FROM comms"
+        " WHERE kind = 'message-read' AND message = ? GROUP BY job_id", (key,))}
+    counts = {}
+    for c in con.execute("SELECT job_id, kind, message, created_at FROM comms"
+                         " WHERE kind = 'message' OR (kind = 'notice' AND recipient = ?)", (key,)):
+        seen = last.get(c["job_id"])
+        if seen and (c["created_at"] or "") <= seen:
             continue
-        if c["kind"] != "message":
-            continue
-        parsed = _parse_job_message(c["message"] or "")
-        if not parsed:
-            continue
-        mrole, mrid, _body = parsed
-        if mrole == role and (role != "repairer" or mrid == rid):
-            continue
-        if last and (c["created_at"] or "") <= last:
-            continue
-        n += 1
-    return n
+        if c["kind"] == "message":
+            parsed = _parse_job_message(c["message"] or "")
+            if not parsed or (parsed[0] == role and (role != "repairer" or parsed[1] == rid)):
+                continue
+        counts[c["job_id"]] = counts.get(c["job_id"], 0) + 1
+    cache[actor] = counts
+    return counts
+
+
+def _unread_messages(job_id, actor):
+    return _unread_counts(actor).get(job_id, 0)
 
 
 def _attention():
