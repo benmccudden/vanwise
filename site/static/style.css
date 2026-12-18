@@ -1689,3 +1689,31 @@ a.owner-job-row { display: block; color: inherit; }
 .stats-times > div { display: flex; justify-content: space-between; gap: 12px; font-size: .92em; }
 .stats-times dt { color: var(--muted); }
 .stats-times dd { margin: 0; font-weight: 650; text-align: right; }
+/* Your numbers: cards */
+.stat-cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.stat-card { border-radius: 12px; padding: 10px 12px; background: #f1f3f5; border: 1px solid transparent; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stat-label { font-size: .74em; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.stat-n { font-size: 1.7em; font-weight: 800; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.stat-v { font-size: .88em; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat-card.tone-quoted { background: #fdf1e0; border-color: #f0ddba; } .stat-card.tone-quoted .stat-label { color: #9a5a13; }
+.stat-card.tone-booked { background: #e3edfb; border-color: #c4d8f4; } .stat-card.tone-booked .stat-label { color: #1d4f91; }
+.stat-card.tone-completed { background: #e4f1e9; border-color: #bfe3cf; } .stat-card.tone-completed .stat-label { color: var(--ok); }
+.stat-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 2px; }
+.stat-kpis > div { border: 1px solid var(--line-soft); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; }
+.stat-kpis b { font-size: 1.35em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.stat-kpis span { font-size: .82em; color: var(--muted); }
+.stat-times { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.stat-times > div { background: #f6f8f9; border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.stat-times span { font-size: .78em; color: var(--muted); line-height: 1.25; }
+.stat-times b { font-size: 1.05em; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .stat-cards { grid-template-columns: repeat(2, 1fr); }
+  .stat-cards .stat-card:first-child { grid-column: 1 / -1; }
+  .stat-times { grid-template-columns: repeat(2, 1fr); }
+  .stat-kpis b { font-size: 1.15em; }
+}
+@media (max-width: 760px) {
+  .stats-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .stats-tab { padding: 7px 4px; font-size: .8em; white-space: nowrap; }
+}
+@media (max-width: 760px) { .stat-times > div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
