@@ -660,7 +660,7 @@
   }
 
   /* Read-only pages (owner report, repairer brief, previews) on screen look
-     like the job pages: a header card, then one card per section. Print keeps
+     like the job pages: a header card, then the letter in one card. Print keeps
      the A4 letter. */
   @media screen {
     body.readonly { background: #fff; font-size: 15px; }
@@ -684,9 +684,10 @@
     body.readonly .rpt-van-name { display: block; font-size: 30px; line-height: 1.2; letter-spacing: -.01em;
       margin-bottom: 4px; overflow-wrap: anywhere; }
     body.readonly .rpt-subline br { display: none; }
-    body.readonly .p-body { display: grid; gap: 14px; margin-top: 14px; }
-    body.readonly .sheet .sec, body.readonly .sheet.owner .sec:first-of-type { margin: 0; padding: 16px; background: #fff; border: 1px solid #eae6df; border-radius: 12px;
+    body.readonly .p-body { margin-top: 14px; padding: 18px; background: #fff; border: 1px solid #eae6df; border-radius: 12px;
       box-shadow: 0 1px 2px rgba(22, 25, 28, .06), 0 8px 24px rgba(22, 25, 28, .05); }
+    body.readonly .sheet .sec, body.readonly .sheet.owner .sec:first-of-type { margin: 0; padding: 0; }
+    body.readonly .sheet .sec + .sec { margin-top: 22px; }
     body.readonly .sheet .sec h2 { display: flex; align-items: center; gap: 9px; margin: 0 0 8px; font-size: 17.25px; line-height: 1.2;
       letter-spacing: -.01em; text-transform: none; font-weight: 700; color: #16191c; }
     body.readonly .sheet .sec h2[hidden] { display: none; }
