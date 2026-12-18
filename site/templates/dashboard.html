@@ -48,7 +48,7 @@
         {% if action_counts.fee_overdue %}
         <li class="todo-item">
           <span class="todo-n">{{ action_counts.fee_overdue }}</span>
-          <span class="todo-body"><b>Chase overdue fees</b><span>{{ action_counts.fee_overdue }} repairer{{ ' has' if action_counts.fee_overdue == 1 else 's have' }} not paid VanPulse fees on time.</span></span>
+          <span class="todo-body"><b>Overdue fees</b><span>{{ action_counts.fee_overdue }} repairer{{ ' has' if action_counts.fee_overdue == 1 else 's have' }} not paid on time. VanPulse has reminded them.</span></span>
           <a class="btn small quiet" href="{{ url_for('repairer_admin') }}">View</a>
         </li>
         {% endif %}

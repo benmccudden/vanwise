@@ -16,6 +16,10 @@ Hervey Bay corridor, then widen.
       `https://…/stripe/webhook` (`checkout.session.completed`) with
       `STRIPE_WEBHOOK_SECRET`; one real $39 payment + refund test:
       payment intent should land on the job timeline
+- [ ] Repairer fees: set `STRIPE_SECRET_KEY` (restricted key, Checkout Sessions
+      write only). Fees are then billed on the 1st of each month, paid by card
+      from the repairer's dashboard and marked paid by the same webhook. Make
+      one real $30 payment to test it
 - [ ] Optional alerts: `BEN_NOTIFY_EMAIL` + SMTP, or `NOTIFY_WEBHOOK_URL`
       (ntfy works well). Without them, alerts are logged on the job only.
 - [ ] Public liability insurance bound; ABN on site footer/terms

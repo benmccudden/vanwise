@@ -1734,3 +1734,12 @@ a.owner-job-row { display: block; color: inherit; }
 @media (max-width: 640px) { .card.rep-report > summary { flex-wrap: wrap; } .rep-report-peek { text-align: left; } }
 .card.rep-report > summary::after { display: block !important; content: "" !important; flex: 0 0 auto; width: 9px; height: 9px; border: 0; border-right: 2px solid var(--muted) !important; border-bottom: 2px solid var(--muted) !important; transform: rotate(45deg); margin: -5px 4px 0 6px; background: none !important; }
 .card.rep-report[open] > summary::after { transform: rotate(-135deg); margin-top: 5px; }
+/* VanPulse fees */
+.fee-owed { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
+.fee-owed > div { flex: 1 1 240px; display: flex; flex-direction: column; }
+.fee-owed > div b { font-size: 1.7em; line-height: 1.2; color: var(--accent); }
+.fee-owed form { margin: 0; }
+.fee-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.fee-row > span { flex: 1 1 auto; min-width: 0; }
+.fee-row form { margin: 0; }
+#fees { scroll-margin-top: 90px; }

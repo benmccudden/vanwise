@@ -175,49 +175,16 @@
           {% if r.notes %}
           <div class="job-rowline"><dt>Notes</dt><dd>{{ r.notes }}</dd></div>
           {% endif %}
-          {% if r.fee_due_n or r.fee_paid_n or r.fee_waived_n %}
+          {% if r.fee_unbilled or r.fee_billed_unpaid or r.fee_paid_n or r.fee_waived_n %}
           <div class="job-rowline"><dt>VanPulse fees</dt><dd>
             {% if r.fee_overdue %}<b style="color:#8c3a22">Overdue</b> &middot; {% endif %}
-            Due ${{ r.fee_due_total }} ({{ r.fee_due_n }} job{{ '' if r.fee_due_n == 1 else 's' }})
+            ${{ r.fee_billed_unpaid|length * 30 }} owed
+            {% if r.fee_unbilled %} &middot; ${{ r.fee_unbilled|length * 30 }} on the next invoice{% if fees_mode %} ({{ next_invoice }}){% endif %}{% endif %}
             {% if r.fee_paid_n %} &middot; Paid {{ r.fee_paid_n }}{% endif %}
             {% if r.fee_waived_n %} &middot; Credited {{ r.fee_waived_n }}{% endif %}
           </dd></div>
           {% endif %}
         </dl>
-        {% if r.fee_due_n %}
-        <details class="opt-note" style="margin-top:8px">
-          <summary>Fee statement</summary>
-          <textarea readonly rows="8" style="width:100%;box-sizing:border-box;margin-top:8px" onclick="this.select()">{{ r.fee_statement }}</textarea>
-          {% for f in r.fee_unbilled + r.fee_billed_unpaid %}
-          <div class="muted ref-meta" style="margin:8px 0 0">{{ (f.booked_at or '')[:10] }} &middot; {{ f.van or f.job_id }}{% if f.suburb %} &middot; {{ f.suburb|with_state }}{% endif %} &middot; $30
-            <form method="post" style="display:inline">
-              <input type="hidden" name="csrf" value="{{ csrf }}">
-              <input type="hidden" name="action" value="fee-waive">
-              <input type="hidden" name="referral_id" value="{{ f.id }}">
-              <button class="btn quiet small" type="submit">Credit</button>
-            </form>
-          </div>
-          {% endfor %}
-          <div class="rep-dash-actions">
-            {% if r.fee_unbilled %}
-            <form method="post">
-              <input type="hidden" name="csrf" value="{{ csrf }}">
-              <input type="hidden" name="action" value="fee-bill">
-              <input type="hidden" name="repairer_id" value="{{ r.id }}">
-              <button class="btn small" type="submit">Mark billed (${{ r.fee_unbilled|length * 30 }})</button>
-            </form>
-            {% endif %}
-            {% if r.fee_billed_unpaid %}
-            <form method="post">
-              <input type="hidden" name="csrf" value="{{ csrf }}">
-              <input type="hidden" name="action" value="fee-paid">
-              <input type="hidden" name="repairer_id" value="{{ r.id }}">
-              <button class="btn small" type="submit">Mark paid (${{ r.fee_billed_unpaid|length * 30 }})</button>
-            </form>
-            {% endif %}
-          </div>
-        </details>
-        {% endif %}
         {% if r.phone %}
         <div class="callrow">
           <a class="btn" href="tel:{{ r.phone }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Call {{ r.phone }}</a>

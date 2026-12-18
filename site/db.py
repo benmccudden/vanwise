@@ -94,6 +94,15 @@ CREATE TABLE IF NOT EXISTS owners (
     timezone      TEXT DEFAULT '',
     created_at    TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS fee_payments (
+    session_id  TEXT PRIMARY KEY,
+    repairer_id TEXT NOT NULL,
+    ref_ids     TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    created_at  TEXT NOT NULL,
+    paid_at     TEXT DEFAULT '',
+    payment_ref TEXT DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS app_settings (
     key        TEXT PRIMARY KEY,
     value      TEXT DEFAULT ''

@@ -12,6 +12,8 @@ Environment:
     PUBLIC_BASE   the public origin used in links, e.g. https://example.com.au
     DATA_DIR        where the database and uploads live, default ./data
     STRIPE_WEBHOOK_SECRET  whsec_... for POST /stripe/webhook; empty disables it
+    STRIPE_SECRET_KEY      lets repairers pay VanPulse fees by card; with the
+                    webhook secret it also turns on monthly fee billing
     BEN_NOTIFY_EMAIL  where new-job / paid alerts go (defaults to EMAIL)
     NOTIFY_WEBHOOK_URL  POST JSON alerts here (ntfy, a relay, Slack-style hook)
     SMTP_HOST / SMTP_PORT / SMTP_USERNAME / SMTP_PASSWORD / SMTP_FROM / SMTP_USE_TLS
@@ -2370,9 +2372,14 @@ def stripe_webhook():
     if not any(hmac.compare_digest(expected, s) for s in sigs):
         return {"error": "bad signature"}, 400
     event = request.get_json(silent=True) or {}
-    if event.get("type") == "checkout.session.completed":
-        obj = (event.get("data") or {}).get("object") or {}
-        ref = obj.get("client_reference_id") or ""
+    obj = (event.get("data") or {}).get("object") or {}
+    ref = obj.get("client_reference_id") or ""
+    if ref.startswith("FEES-"):
+        if (event.get("type") in ("checkout.session.completed", "checkout.session.async_payment_succeeded")
+                and obj.get("payment_status") == "paid"):
+            if not _settle_fees(obj.get("id") or "", obj.get("payment_intent") or obj.get("id") or "stripe"):
+                return {"error": "unknown fee payment"}, 404  # Stripe retries
+    elif event.get("type") == "checkout.session.completed":
         job = db.get(con, ref) if ref else None
         if job and obj.get("payment_status") in (None, "paid") and job["payment_ref"] != str(obj.get("payment_intent") or obj.get("id") or "stripe"):
             pay_ref = obj.get("payment_intent") or obj.get("id") or "stripe"
@@ -3054,6 +3061,8 @@ def admin_job_post(job_id):
             if a and a["job_id"] == job_id:
                 new_status = "cancelled" if action == "appt-cancel" else "done"
                 db.update_appointment(con, aid, status=new_status)
+                if new_status == "cancelled":
+                    _run_fees()
                 if new_status == "done" and a["repairer_id"]:
                     _ref = next((r for r in db.referrals(con, job_id)
                                  if r["repairer_id"] == a["repairer_id"]
@@ -3187,6 +3196,7 @@ def followup_mark():
 
 
 FEE_PER_JOB_CENTS = 3000
+FEE_DUE_DAYS = 7
 FEE_OVERDUE_DAYS = 14
 
 
@@ -3198,12 +3208,12 @@ def _fee_date(value):
         return None
 
 
-def _fee_summaries():
+def _fee_summaries(now=None):
     """Per-repairer VanPulse referral-fee position from booked/done referrals.
 
     The $30 fee is charged at owner-confirmed booking, invoiced monthly in
-    arrears, and credited (waived) if concierge waives it, e.g. a job
-    cancelled before attendance."""
+    arrears and credited if the job is cancelled before attendance, both
+    by _run_fees()."""
     by = {}
     rows = con.execute(
         "SELECT r.id, r.repairer_id, r.status, r.booked_at, r.fee_billed_at,"
@@ -3212,7 +3222,7 @@ def _fee_summaries():
         " FROM referrals r JOIN jobs j ON j.id = r.job_id"
         " WHERE r.status IN ('booked', 'done')"
         " ORDER BY r.booked_at, r.id").fetchall()
-    today = datetime.datetime.now(datetime.timezone.utc).date()
+    today = (now or datetime.datetime.now(datetime.timezone.utc)).date()
     for row in rows:
         d = dict(row)
         s = by.setdefault(d["repairer_id"], {
@@ -3236,18 +3246,171 @@ def _fee_overdue_ids():
     return {rid for rid, s in _fee_summaries().items() if s["overdue"]}
 
 
-def _fee_statement(business, summary):
-    due = summary["unbilled"] + summary["billed_unpaid"]
-    lines = [f"VanPulse referral fees for {business or 'your business'}:"]
-    for d in due:
-        when = (d.get("booked_at") or "")[:10]
-        place = (" · " + _with_state(d["suburb"])) if d.get("suburb") else ""
-        lines.append(f"- {when} · {d.get('van') or d.get('job_id')}{place} · $30")
-    lines.append(f"Total due: ${len(due) * 30}")
-    lines.append("Please pay within 7 days. New briefs pause while fees are "
-                 "overdue. Jobs cancelled before attendance are credited. "
-                 "Just let Concierge know.")
-    return "\n".join(lines)
+def _fees_mode():
+    """How repairers pay fees: 'stripe', 'test' (local testing only) or ''."""
+    if (os.environ.get("STRIPE_SECRET_KEY", "").strip()
+            and os.environ.get("STRIPE_WEBHOOK_SECRET", "").strip()):
+        return "stripe"
+    return "test" if ACCOUNT_SWITCH else ""
+
+
+def _fee_day(stamp, tzname):
+    t = _ts(stamp)
+    return t.astimezone(_tz(tzname)).date() if t else None
+
+
+def _short_date(d):
+    return f"{d.day} {d:%b}" if d else ""
+
+
+def _next_invoice_day(today):
+    return (today.replace(day=1) + datetime.timedelta(days=32)).replace(day=1)
+
+
+def _run_fees(now=None):
+    """VanPulse fees look after themselves. Safe to run any number of times.
+
+    Credits cancelled bookings, bills every booking made before this month,
+    and tells the repairer when an invoice is ready or overdue. Billing waits
+    until repairers have a way to pay."""
+    tzname = os.environ.get("CONCIERGE_TZ", DEFAULT_TZ)
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    stamp = now.astimezone(datetime.timezone.utc).isoformat(timespec="seconds")
+    con.execute(
+        "UPDATE referrals SET fee_waived_at = ? WHERE status = 'booked'"
+        " AND fee_waived_at = '' AND fee_paid_at = '' AND repairer_done_at = ''"
+        " AND appointment_id IN (SELECT id FROM appointments WHERE status = 'cancelled')", (stamp,))
+    con.commit()
+    if not _fees_mode():
+        return
+    month = now.astimezone(_tz(tzname)).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    due = con.execute(
+        "SELECT id, repairer_id, job_id, booked_at FROM referrals"
+        " WHERE status IN ('booked', 'done') AND booked_at != ''"
+        " AND fee_billed_at = '' AND fee_waived_at = '' AND fee_paid_at = ''"
+        " ORDER BY booked_at").fetchall()
+    bills = {}
+    for r in due:
+        if _ts(r["booked_at"]) and _ts(r["booked_at"]) < month:
+            bills.setdefault(r["repairer_id"], []).append(r)
+    for rid, refs in bills.items():
+        for r in refs:
+            con.execute("UPDATE referrals SET fee_billed_at = ? WHERE id = ? AND fee_billed_at = ''",
+                        (stamp, r["id"]))
+        con.commit()
+        n = len(refs)
+        pay_by = now.astimezone(_tz(tzname)).date() + datetime.timedelta(days=FEE_DUE_DAYS)
+        _post_notice(refs[-1]["job_id"], "repairer:" + rid, f"fees:{month:%Y-%m}",
+                     f"Your VanPulse fees are ready: ${n * FEE_PER_JOB_CENTS // 100} for {n} "
+                     f"booking{'' if n == 1 else 's'}. Please pay by {_short_date(pay_by)}.",
+                     "/repairer#fees")
+    for rid, f in _fee_summaries(now).items():
+        if f["overdue"]:
+            oldest = f["billed_unpaid"][0]
+            _post_notice(oldest["job_id"], "repairer:" + rid, "fees-overdue:" + oldest["id"],
+                         f"Your VanPulse fees are overdue: ${len(f['billed_unpaid']) * FEE_PER_JOB_CENTS // 100}."
+                         " New briefs pause until they're paid.", "/repairer#fees")
+
+
+_fees_checked = 0.0
+
+
+@app.before_request
+def _fees_tick():
+    """No scheduler needed: normal traffic runs the fees at most every 10 minutes."""
+    global _fees_checked
+    if request.endpoint == "static" or time.time() - _fees_checked < 600:
+        return
+    _fees_checked = time.time()
+    try:
+        _run_fees()
+    except Exception as e:  # never break a page over fees
+        app.logger.warning("fee run failed: %s", e)
+
+
+def _stripe_checkout(fields):
+    """Create a Stripe Checkout session; returns Stripe's JSON."""
+    req = urllib.request.Request(
+        "https://api.stripe.com/v1/checkout/sessions",
+        data=urllib.parse.urlencode(fields).encode("utf-8"),
+        headers={"Authorization": "Bearer " + os.environ["STRIPE_SECRET_KEY"].strip()})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def _settle_fees(session_id, payment_ref):
+    """Mark the fees in one payment paid, once. Returns the payment row or None."""
+    pay = con.execute("SELECT * FROM fee_payments WHERE session_id = ?", (session_id,)).fetchone()
+    if not pay:
+        return None
+    cur = con.execute("UPDATE fee_payments SET paid_at = ?, payment_ref = ?"
+                      " WHERE session_id = ? AND paid_at = ''",
+                      (db.now(), str(payment_ref)[:80], session_id))
+    if not cur.rowcount:
+        con.commit()
+        return pay
+    settled = 0
+    ids = pay["ref_ids"].split(",")
+    for fid in ids:
+        settled += con.execute("UPDATE referrals SET fee_paid_at = ? WHERE id = ?"
+                               " AND fee_paid_at = '' AND fee_waived_at = ''", (db.now(), fid)).rowcount
+    con.commit()
+    ref = con.execute("SELECT job_id FROM referrals WHERE id = ?", (ids[-1],)).fetchone()
+    job = db.get(con, ref["job_id"]) if ref else None
+    if job:
+        rep = db.get_repairer(con, pay["repairer_id"])
+        name = (rep["business"] or rep["name"]) if rep else pay["repairer_id"]
+        extra = len(ids) - settled
+        notify_ben(job, "fees-paid", f"Fees paid: {name}",
+                   f"{name} paid {_money_cents(pay['amount_cents'])} in VanPulse fees ({payment_ref})."
+                   + (f" {extra} of those fees had already been paid or credited, so a refund of"
+                      f" {_money_cents(extra * FEE_PER_JOB_CENTS)} may be due." if extra else ""))
+    return pay
+
+
+@app.post("/repairer/fees/pay")
+@repairer_required
+def repairer_fees_pay():
+    if not check_csrf():
+        abort(400, "Bad form token. Go back and try again.")
+    back = url_for("repairer_dashboard") + "#fees"
+    rep = db.get_repairer(con, session.get("repairer_id") or "")
+    owed = _fee_summaries().get(rep["id"], {}).get("billed_unpaid", []) if rep else []
+    mode = _fees_mode()
+    if not owed or not mode:
+        flash("You have no fees to pay right now.", "ok")
+        return redirect(back)
+    n, cents = len(owed), len(owed) * FEE_PER_JOB_CENTS
+    if mode == "test":
+        sid = "test_" + secrets.token_hex(8)
+    else:
+        fields = {
+            "mode": "payment", "client_reference_id": "FEES-" + rep["id"],
+            "line_items[0][quantity]": n,
+            "line_items[0][price_data][currency]": "aud",
+            "line_items[0][price_data][unit_amount]": FEE_PER_JOB_CENTS,
+            "line_items[0][price_data][product_data][name]": "VanPulse booking fee",
+            "success_url": base_url() + url_for("repairer_dashboard") + "?fees=paid#fees",
+            "cancel_url": base_url() + back,
+        }
+        if rep["email"]:
+            fields["customer_email"] = rep["email"]
+        try:
+            made = _stripe_checkout(fields)
+            sid, pay_url = made["id"], made["url"]
+        except (OSError, ValueError, KeyError) as e:
+            app.logger.warning("fee checkout failed: %s", e)
+            flash("The card page didn't open. Please try again in a minute.", "error")
+            return redirect(back)
+    con.execute("INSERT INTO fee_payments (session_id, repairer_id, ref_ids, amount_cents, created_at)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (sid, rep["id"], ",".join(f["id"] for f in owed), cents, db.now()))
+    con.commit()
+    if mode == "test":
+        _settle_fees(sid, sid)
+        flash(f"Test payment of {_money_cents(cents)} recorded. No card was charged.", "ok")
+        return redirect(back)
+    return redirect(pay_url, code=303)
 
 
 PAYMENT_METHODS = ["Cash", "EFTPOS", "Bank Transfer"]
@@ -3359,12 +3522,9 @@ def repairer_admin():
                                    "paid_n": 0, "waived_n": 0, "overdue": False})
         d["fee_unbilled"] = fee["unbilled"]
         d["fee_billed_unpaid"] = fee["billed_unpaid"]
-        d["fee_due_n"] = len(fee["unbilled"]) + len(fee["billed_unpaid"])
-        d["fee_due_total"] = d["fee_due_n"] * 30
         d["fee_paid_n"] = fee["paid_n"]
         d["fee_waived_n"] = fee["waived_n"]
         d["fee_overdue"] = fee["overdue"]
-        d["fee_statement"] = _fee_statement(d["business"] or d["name"], fee)
         status = d.get("approval_status") or "approved"
         if status == "pending":
             applications.append(d)
@@ -3379,6 +3539,8 @@ def repairer_admin():
         d["month_summary"] = (f'{rows_by["Booked"]["n"]} booked ({rows_by["Booked"]["value"]}) \u00b7 '
                               f'{rows_by["Completed"]["n"]} completed \u00b7 {st["win_rate"]} win rate')
     return render_template("repairers.html", repairers=rows, applications=applications,
+                           next_invoice=_short_date(_next_invoice_day(datetime.datetime.now(_tz(_tzn)).date())),
+                           fees_mode=_fees_mode(),
                            payment_methods=PAYMENT_METHODS,
                            license_types=LICENSE_TYPES,
                            service_types=SERVICE_TYPES,
@@ -3443,30 +3605,6 @@ def repairer_admin_post():
                 con.execute("DELETE FROM repairers WHERE id = ?", (rid,))
                 con.commit()
                 flash("Repairer deleted.", "ok")
-    elif action == "fee-bill":
-        rid = clean(request.form.get("repairer_id"), 40)
-        cur = con.execute(
-            "UPDATE referrals SET fee_billed_at = ? WHERE repairer_id = ?"
-            " AND status IN ('booked', 'done') AND fee_billed_at = ''"
-            " AND fee_waived_at = ''", (db.now(), rid))
-        con.commit()
-        flash(f"Billed {cur.rowcount} job(s) at $30 each.", "ok")
-    elif action == "fee-paid":
-        rid = clean(request.form.get("repairer_id"), 40)
-        cur = con.execute(
-            "UPDATE referrals SET fee_paid_at = ? WHERE repairer_id = ?"
-            " AND fee_billed_at != '' AND fee_paid_at = ''"
-            " AND fee_waived_at = ''", (db.now(), rid))
-        con.commit()
-        flash(f"Marked {cur.rowcount} billed job(s) paid.", "ok")
-    elif action == "fee-waive":
-        fid = clean(request.form.get("referral_id"), 40)
-        cur = con.execute(
-            "UPDATE referrals SET fee_waived_at = ? WHERE id = ?"
-            " AND fee_waived_at = ''", (db.now(), fid))
-        con.commit()
-        flash("Job credited, fee waived." if cur.rowcount else
-              "That job is already credited.", "ok")
     elif action == "toggle":
         rid = clean(request.form.get("repairer_id"), 40)
         row = db.get_repairer(con, rid) if rid else None
@@ -4183,7 +4321,16 @@ def repairer_dashboard():
         r["day_tag"] = {0: "Today", 1: "Tomorrow"}.get((day - today).days, "")
         r["mode"] = _job_mode(r)
     my_stats = _all_periods([e for e in _ref_events() if e["rid"] == d["id"]], my_tz)
+    fees = _fee_summaries().get(d["id"], {"unbilled": [], "billed_unpaid": [], "overdue": False})
+    for f in fees["unbilled"] + fees["billed_unpaid"]:
+        f["booked_label"] = _short_date(_fee_day(f["booked_at"], my_tz))
+    oldest = _fee_day(fees["billed_unpaid"][0]["fee_billed_at"], my_tz) if fees["billed_unpaid"] else None
+    fee_by = _short_date(oldest + datetime.timedelta(days=FEE_DUE_DAYS)) if oldest else ""
+    if request.args.get("fees") == "paid" and fees["billed_unpaid"]:
+        flash("Thanks. Your payment can take a minute to show here.", "ok")
     return render_template("repairer_dash.html", repairer=d, refs=refs, week_refs=week_refs, my_stats=my_stats,
+                           fees=fees, fee_by=fee_by, fees_mode=_fees_mode(),
+                           next_invoice=_short_date(_next_invoice_day(today)),
                            completed_refs=completed_refs, aggregate=aggregate,
                            action_pending=sum(1 for x in refs if x["status"] == "sent"),
                            action_docs_expired=sum(1 for x in docs if x["status"] == "expired"),
