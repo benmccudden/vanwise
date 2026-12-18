@@ -37,7 +37,7 @@
             </span>
             {% else %}<span></span>{% endif %}
             {% if ref.cta[1] and job_href %}
-            <a class="btn small brief-item-cta" href="{{ job_href }}#brief-actions">{{ ref.cta[1] }}</a>
+            <a class="btn small brief-item-cta" href="{{ job_href }}{{ '' if ref.status == 'sent' else '#brief-actions' }}">{{ ref.cta[1] }}</a>
             {% else %}
             <span class="brief-cta">Open job &rarr;</span>
             {% endif %}
