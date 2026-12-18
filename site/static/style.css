@@ -655,10 +655,11 @@ body.admin-page .flash.toast-out, body.login .flash.toast-out, body.owner-page .
   border-radius: 14px; padding: 12px 14px; font-size: .95em;
 }
 .jc-row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
-.jc-row2 { flex-wrap: nowrap; }
-.jc-row2 .contact-pill { flex: 0 0 auto; }
-.jc-row2 .email-pill { flex: 1 1 auto; min-width: 0; max-width: 210px; overflow: hidden; }
-.jc-row2 .mail-text { flex: 1 1 auto; min-width: 0; max-width: 150px; }
+.job-contact .jc-row2 { flex-wrap: nowrap; gap: 8px; max-width: 100%; }
+.jc-row2 .contact-pill { flex: 0 0 auto; white-space: nowrap; }
+.jc-row2 .email-pill { flex: 0 1 auto; min-width: 0; }
+.jc-row2 .mail-text { min-width: 0; }
+@media (max-width: 480px) { .jc-row2 .contact-pill { gap: 6px; padding: 7px 10px; font-size: .92em; } }
 .mail-text {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
