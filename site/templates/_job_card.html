@@ -5,7 +5,7 @@
           <a class="brief-card-link"{% if job_href %} href="{{ job_href }}"{% endif %}>
             <span class="ref-top">
               <b>{{ ref.van or ref.job_id }}</b>
-              <span class="pill {{ 'ready' if ref.status in ('accepted', 'booked', 'done') else 'building' if ref.status in ('quoted', 'countered') else '' }}">{{ 'not chosen' if ref.lost else ref.status }}</span>
+              {% set tone = '' if ref.lost else 'paid' if (ref.status == 'done' and ref.paid_at) else 'unpaid' if ref.status == 'done' else 'booked' if ref.status == 'booked' else 'quoted' if ref.status in ('quoted', 'countered') else '' %}<span class="pill tone-{{ tone }}">{{ 'not chosen' if ref.lost else ref.status }}</span>
             </span>
             {% if ref.owner_first %}<span class="brief-owner">{{ ref.owner_first }}</span>{% endif %}
             <span class="brief-meta">{% if aggregate %}{{ ref.repairer_business or ref.repairer_name }} &middot; {% endif %}{{ ref.category }}{% if ref.suburb %} &middot; {{ ref.suburb|with_state }}{% endif %}</span>
@@ -15,14 +15,14 @@
             {% if ref.quote and ref.quote.amount_label %}
             <span class="job-price">
               {% if ref.status == 'countered' and ref.quote.counter_amount_label %}
-              <span class="job-price-main job-price-offer">
+              <span class="job-price-main job-price-offer tone-quoted">
                 <span class="job-price-label">Offer</span>
                 <span class="job-price-amt">{{ ref.quote.counter_amount_label }}</span>
                 <span class="job-price-was">vs {{ ref.quote.amount_label }}</span>
               </span>
               {% else %}
               {% set price_label = ('Paid' if ref.paid_at else 'Unpaid') if ref.status == 'done' else 'Booked' if ref.status == 'booked' else 'Cancelled' if ref.status == 'cancelled' else 'Quote' %}
-              <span class="job-price-main{{ ' job-price-unpaid' if price_label == 'Unpaid' else ' job-price-paid' if price_label == 'Paid' else '' }}">
+              <span class="job-price-main tone-{{ tone }}">
                 <span class="job-price-label">{{ price_label }}</span>
                 <span class="job-price-amt">{{ ref.quote.amount_label }}</span>
               </span>
