@@ -3082,16 +3082,20 @@ def admin_reports():
 def _admin_stats():
     """Everything the dashboard's stats cards show."""
     tzname = os.environ.get("CONCIERGE_TZ", DEFAULT_TZ)
-    events = _ref_events()
-    per = []
-    for r in db.repairers(con):
-        mine = [e for e in events if e["rid"] == r["id"]]
-        if not mine:
-            continue
-        per.append({"id": r["id"], "name": r["business"] or r["name"], "stats": _all_periods(mine, tzname)})
-    return dict(totals=_all_periods(events, tzname), per_repairer=per,
-                earnings=_earnings(tzname),
+    return dict(totals=_all_periods(_ref_events(), tzname), earnings=_earnings(tzname),
                 time_stats=_time_stats([dict(j) for j in db.listing(con, "all")]))
+
+
+@app.get("/admin/repairers/<repairer_id>/stats")
+@admin_required
+def admin_repairer_stats(repairer_id):
+    """One repairer's stats, opened from their card on the Repairers page."""
+    r = db.get_repairer(con, repairer_id)
+    if not r:
+        abort(404)
+    events = [e for e in _ref_events() if e["rid"] == repairer_id]
+    return render_template("admin_repairer_stats.html", r=r,
+                           periods=_all_periods(events, os.environ.get("CONCIERGE_TZ", DEFAULT_TZ)))
 
 
 @app.get("/admin")

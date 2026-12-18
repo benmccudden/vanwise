@@ -137,7 +137,8 @@
       </div>
     {% else %}
       {% for r in repairers %}
-      <div class="card rep-card">
+      <div class="card rep-card" id="rep-{{ r.id }}">
+        <a class="rep-stats-btn" href="{{ url_for('admin_repairer_stats', repairer_id=r.id) }}" aria-label="Stats for {{ r.business or r.name }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Stats</a>
         <div class="rep-head">
           <div>
             {% if r.service_type %}<p class="rep-service-line">{% if r.service_type == 'Workshop' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="1.5"/><path d="M9.5 20v-4.5h5V20"/><path d="M8.5 8h2M13.5 8h2M8.5 11.5h2M13.5 11.5h2"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5h11v9h-11z"/><path d="M13.5 10h3.6l3 3v2.5h-6.6"/><circle cx="6.8" cy="17.8" r="1.7"/><circle cx="16.8" cy="17.8" r="1.7"/></svg>{% endif %}{{ r.service_type }}</p>{% endif %}
@@ -167,7 +168,7 @@
           <div class="job-rowline"><dt>Hourly rate</dt><dd>${{ r.hourly_rate }}/hr</dd></div>
           {% endif %}
           {% if r.month_summary %}
-          <div class="job-rowline"><dt>This month</dt><dd><a href="{{ url_for('dashboard') }}#rep-{{ r.id }}">{{ r.month_summary }}</a></dd></div>
+          <div class="job-rowline"><dt>This month</dt><dd><a href="{{ url_for('admin_repairer_stats', repairer_id=r.id) }}">{{ r.month_summary }}</a></dd></div>
           {% endif %}
           {% if r.license_docs %}
           <div class="job-rowline"><dt>Licence docs</dt><dd>{% for doc in r.license_docs %}<a class="lic-doc{{ ' expiring' if doc.status == 'expiring' else ' expired' if doc.status == 'expired' else '' }}" href="{{ url_for('admin_license_file', repairer_id=r.id, license_id=doc.id) }}">{{ doc.license_type or 'Licence' }}{% if doc.expires_at %} (exp {{ doc.expires_at|nice_date }}){% endif %}</a>{% if not loop.last %} &middot; {% endif %}{% endfor %}</dd></div>

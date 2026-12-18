@@ -1,21 +1,10 @@
-{# Concierge's stats, on the dashboard: all repairers, each repairer, time per job and earnings. #}
+{# Concierge's stats, on the dashboard: all repairers, time per job and earnings.
+   Each repairer's own stats are on admin_repairer_stats.html.  #}
     <section class="card" id="stats" aria-label="Stats">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Stats for all repairers</h2>
       {% set periods = totals %}{% set stats_id = 'stats-all' %}{% set full = true %}{% set skip_fees = true %}
       {% include "_stats_block.html" %}
     </section>
-
-    {% for r in per_repairer %}
-    <details class="card rep-report" id="rep-{{ r.id }}">
-      {% set m = r.stats[2] %}
-      <summary>
-        <span class="rep-title">{{ rep_logo(r.id) }}<b>{{ r.name }}</b></span>
-        <span class="rep-report-peek">This month: {{ m.rows[1].n }} booked &middot; {{ m.rows[1].value }} &middot; {{ m.win_rate }} win rate</span>
-      </summary>
-      {% set periods = r.stats %}{% set stats_id = 'stats-' ~ r.id %}{% set full = true %}{% set skip_fees = false %}
-      {% include "_stats_block.html" %}
-    </details>
-    {% endfor %}
 
     <section class="card dash-times" aria-label="Time per job">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Time per job</h2>
@@ -67,13 +56,3 @@
       </div>
       {% include "_stats_tabs_js.html" %}
     </section>
-<script>
-(function () {
-  function openLinked() {
-    var id = location.hash.slice(1), el = id && document.getElementById(id);
-    if (el && el.tagName === "DETAILS") { el.open = true; el.scrollIntoView(); }
-  }
-  window.addEventListener("hashchange", openLinked);
-  openLinked();
-})();
-</script>
