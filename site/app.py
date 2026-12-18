@@ -5585,8 +5585,7 @@ def _shared_chrome_css():
         _CHROME_CSS["css"] = "\n".join(parts)
         _CHROME_CSS["mtime"] = mtime
     return ("<style>\n:root { --line-soft: #eae6df; --radius: 12px; --accent-soft: #e6f9fc; --ink-soft: #3d444a; --page-w: 1040px; }\n"
-            ".site-head, .loggedin-bottomnav { font-size: 17px; line-height: 1.55; }\n"
-            "@media (min-width: 700px) { .site-head, .loggedin-bottomnav { font-size: 18px; } }\n"
+            ".site-head, .loggedin-bottomnav { font-size: 15px; line-height: 1.55; }\n"
             + _CHROME_CSS["css"]
             + "\n@media (min-width: 821px) and (max-width: 1239px) { body:has(.loggedin-bottomnav) .stage { padding-left: 120px; } }\n"
             "</style>")

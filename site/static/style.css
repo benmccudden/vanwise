@@ -153,6 +153,19 @@ img.acct-avatar[hidden], .acct-avatar[hidden] { display: none; }
 .acct-sw-btn.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .acct-sw-btn[data-acct-type="admin"].on { border-color: #bfe3cf; background: #e2f2e7; color: #1f6b46; }
 .acct-sw-btn[data-acct-type="owner"].on { border-color: #f0ddba; background: #fdf1e0; color: #9a5a13; }
+/* Switch Account: pick a specific account after the type */
+.acct-sw-btn.open { box-shadow: inset 0 0 0 2px var(--accent); }
+.acct-pick { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; max-height: 280px; overflow-y: auto; }
+.acct-pick[hidden] { display: none; }
+.acct-pick-item { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; text-align: left;
+  padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: 10px; background: #fff; cursor: pointer;
+  font: inherit; color: var(--ink); min-height: 44px; flex: 0 0 auto; box-shadow: none; letter-spacing: normal; line-height: 1.55; }
+.acct-pick-item:hover { border-color: var(--accent); background: var(--accent-soft); }
+.acct-pick-item.on { border-color: var(--accent); background: var(--accent-soft); }
+.acct-pick-name { font-weight: 700; font-size: .9em; }
+.acct-pick-name em { font-style: normal; font-size: .75em; font-weight: 800; color: #007f91; margin-left: 4px; }
+.acct-pick-sub { font-size: .78em; color: var(--muted); }
+.acct-switch-card .acct-switch { border-top: 0; margin-top: 0; padding: 4px 0 0; }
 .acct-note { display: block; font-size: .78em; color: var(--muted); margin: 6px 10px 8px; }
 #acct-clerk:not([hidden]), #acct-signedout:not([hidden]), #acct-clerk .acct-head { display: block; }
 #acct-clerk .acct-head { display: flex; }
@@ -1366,7 +1379,8 @@ body.wizard-bg {
 /* @shared-chrome-end */
 
 /* Ben-facing admin pages run smaller than the customer-facing scale */
-body.admin-page, body.login { font-size: 15px; }
+/* Same text size for every account; people who want it bigger set that on their phone. */
+body.admin-page, body.login, body.wizard-bg, body.owner-flow, body.safety { font-size: 15px; }
 body.admin-page h1, body.login h1 { font-size: 1.55em; }
 body.admin-page h2, body.login h2 { font-size: 1.15em; }
 body.admin-page .btn, body.login .btn {
@@ -1540,20 +1554,6 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
 .wk-pill-quote { font-weight: 800; }
 .wk-pill:hover { color: var(--p-ink); filter: brightness(.96); }
 
-/* Switch Account: pick a specific account after the type */
-.acct-sw-btn.open { box-shadow: inset 0 0 0 2px var(--accent); }
-.acct-pick { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; max-height: 280px; overflow-y: auto; }
-.acct-pick[hidden] { display: none; }
-.acct-pick-item { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; text-align: left;
-  padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: 10px; background: #fff; cursor: pointer;
-  font: inherit; color: var(--ink); min-height: 44px; }
-.acct-pick-item:hover { border-color: var(--accent); background: var(--accent-soft); }
-.acct-pick-item.on { border-color: var(--accent); background: var(--accent-soft); }
-.acct-pick-name { font-weight: 700; font-size: .9em; }
-.acct-pick-name em { font-style: normal; font-size: .75em; font-weight: 800; color: #007f91; margin-left: 4px; }
-.acct-pick-sub { font-size: .78em; color: var(--muted); }
-.acct-switch-card .acct-switch { border-top: 0; margin-top: 0; padding: 4px 0 0; }
-
 /* Key details under the job progress tracker */
 .jp-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 14px 0 0; }
 .jp-facts div { background: #fff; border: 1px solid var(--line-soft); border-radius: 10px; padding: 8px 10px; }
@@ -1627,13 +1627,20 @@ a.owner-job-row { display: block; color: inherit; }
 .week-row { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line-soft); color: inherit; text-decoration: none; }
 .week-row:first-of-type { border-top: 0; padding-top: 0; }
 .week-row span { color: var(--muted); font-size: .92em; }
-.repair-brief-card .rb-title { font-size: 1em; margin: 16px 0 6px; color: var(--accent); }
-.repair-brief-card .rb-title:first-of-type { margin-top: 4px; }
+/* Reads like the Pulse Check page: icon headings, same sizes and spacing */
+.repair-brief-card .rb-sec + .rb-sec { margin-top: 22px; }
+.repair-brief-card .rb-title { display: flex; align-items: center; gap: 9px; margin: 0 0 8px; font-size: 17.25px; line-height: 1.2; letter-spacing: -.01em; font-weight: 700; color: var(--ink); }
+.repair-brief-card .rb-title svg { width: 20px; height: 20px; flex: 0 0 auto; color: var(--accent); }
 .repair-brief-card p { margin: 0 0 8px; }
-.repair-brief-card .rb-small { font-size: .85em; color: var(--muted); }
-.repair-brief-card .rb-band { font-weight: 700; font-size: 1.1em; }
-.repair-brief-card .rb-band span { font-weight: 400; color: var(--muted); font-size: .85em; margin-left: 4px; }
-.repair-brief-card .rb-mono { white-space: pre-wrap; font-size: .85em; background: #f1f3f5; border-radius: 8px; padding: 10px; }
+.repair-brief-card .rb-sec > :last-child { margin-bottom: 0; }
+.repair-brief-card .rb-cause { font-size: 17px; line-height: 1.4; font-weight: 700; }
+.repair-brief-card .rb-kv.alert, .repair-brief-card .rb-kv.alert b { color: var(--warn, #b42318); }
+.repair-brief-card .rb-small { font-size: 13px; color: var(--muted); }
+.repair-brief-card .rb-band { font-size: 16px; font-weight: 700; padding: 11px 14px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
+.repair-brief-card .rb-band span { font-weight: 400; font-size: .87em; margin-left: 4px; }
+.repair-brief-card ol, .repair-brief-card ul { margin: 0 0 8px; padding-left: 1.35em; }
+.repair-brief-card li { margin-bottom: .3em; }
+.repair-brief-card .rb-mono { white-space: pre-wrap; font: inherit; font-size: .9em; background: #f1f3f5; border-radius: 10px; padding: 11px 14px; }
 .sent-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 10px; }
 .sent-thumbs a { display: block; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #f1f3f5; }
 .sent-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }

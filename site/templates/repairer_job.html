@@ -67,11 +67,25 @@
       if (!page) { box.innerHTML = '<p class="muted">The brief is not ready yet.</p>'; return; }
       function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
       box.innerHTML = "";
+      // Same section icons as the Pulse Check page.
+      var ICONS = {
+        "Diagnosis": '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>',
+        "Check first": '<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>',
+        "Fix": '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+        "Verdict and changes": '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/>'
+      };
+      var card = box;
       page.sections.forEach(function (s) {
-        if (s.title) box.appendChild(el("h3", "rb-title", s.title));
+        var box = card.appendChild(el("section", "rb-sec"));
+        if (s.title && s.title !== "Brief") {  // the card is already titled "Repair brief"
+          var h = el("h3", "rb-title");
+          if (ICONS[s.title]) h.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[s.title] + "</svg>";
+          h.appendChild(document.createTextNode(s.title));
+          box.appendChild(h);
+        }
         s.blocks.forEach(function (b) {
-          if (b.kind === "p" || b.kind === "cause" || b.kind === "small") box.appendChild(el("p", b.kind === "small" ? "rb-small" : (b.cls || ""), b.text));
-          else if (b.kind === "kv") { var p = el("p", "rb-kv"); p.appendChild(document.createTextNode(b.label + " ")); p.appendChild(el("b", "", b.value)); box.appendChild(p); }
+          if (b.kind === "p" || b.kind === "cause" || b.kind === "small") box.appendChild(el("p", b.kind === "small" ? "rb-small" : b.kind === "cause" ? "rb-cause" : (b.cls || ""), b.text));
+          else if (b.kind === "kv") { var p = el("p", "rb-kv" + (b.cls ? " " + b.cls : "")); p.appendChild(document.createTextNode(b.label + " ")); p.appendChild(el("b", "", b.value)); box.appendChild(p); }
           else if (b.kind === "band") { var q = el("p", "rb-band", b.text); q.appendChild(el("span", "", b.note)); box.appendChild(q); }
           else if (b.kind === "ol") { var ol = el("ol"); b.items.forEach(function (x) { ol.appendChild(el("li", "", x)); }); box.appendChild(ol); }
           else if (b.kind === "checks") { var ul = el("ul"); b.items.forEach(function (x) { ul.appendChild(el("li", "", (x.label ? x.label + ": " : "") + x.text)); }); box.appendChild(ul); }
