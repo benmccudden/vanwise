@@ -4981,7 +4981,8 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
                  "briefToken": brief_token or "",
                  "published": bool(job["report_ready"])},
         "defaults": defaults,
-        "saved": db.report_state(job),
+        "saved": dict(db.report_state(job),
+                      ownerVideo=any(u["kind"] == "video" for u in db.uploads(con, job["id"]))),
         "answers": answers,
         "media": ([] if readonly else [
             {"url": url_for("admin_upload", upload_id=u["id"]),

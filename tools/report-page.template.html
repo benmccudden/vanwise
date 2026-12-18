@@ -1988,6 +1988,8 @@ __ASSEMBLE__
       fixerManual: fixerTouched,
       rateManual: false,
       labourNote: legacyLabourNote,
+      ownerVideo: !!(DATA.saved && DATA.saved.ownerVideo),
+      benVideo: (DATA.saved && DATA.saved.benVideo) || "",
       band: $("f-band").value,
       bandExact: $("f-band-exact").value,
       bandManual: bandManual,
@@ -2047,7 +2049,8 @@ __ASSEMBLE__
     $("f-labour").value = s.labour || "";
     $("f-fixer").value = s.fixerType || s.rateType || "mobile";
     $("f-band").value = s.band || "";
-    $("f-band-exact").value = s.bandExact || "";
+    /* A saved band that isn't one of the preset options still counts as the typed price. */
+    $("f-band-exact").value = s.bandExact || ($("f-band").value ? "" : (s.band || ""));
     $("f-higher").value = s.higherIf || "";
     $("f-diy").value = s.diy === "guided" ? "licensed" : (s.diy || "");
     $("f-diy-other").value = s.diyOther || "";
@@ -2205,7 +2208,7 @@ __ASSEMBLE__
         subline.appendChild(document.createElement("br"));
         var sep = " \u00b7 ";
         subline.appendChild(document.createTextNode(
-          (out.header.repairerMeta || "Prepared by Ben") + sep
+          (out.header.repairerMeta || "Prepared by Ben, one of our concierges") + sep
           + (out.header.dateText || "today") + sep
           + (out.header.refText || "draft")));
       } else {
