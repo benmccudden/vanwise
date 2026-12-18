@@ -28,7 +28,7 @@
       {% elif ref.status == 'booked' and not ref.repairer_done_at and visit_due(ref) %}
         {% set _ = tasks.append({'p': 6, 'title': 'Mark the job done', 'text': who ~ (', booked for ' ~ ref.quote.date_label if ref.quote and ref.quote.date_label else '') ~ '.', 'href': link, 'btn': 'Open', 'main': False}) %}
       {% elif ref.status == 'done' and not ref.paid_at %}
-        {% set _ = tasks.append({'p': 7, 'title': 'Mark the job paid', 'text': who ~ ' is fixed. Mark it paid once ' ~ ((ref.quote.amount_label) or 'the money') ~ ' arrives.', 'href': link ~ '#finish-job', 'btn': 'Open', 'main': False}) %}
+        {% set _ = tasks.append({'p': 7, 'title': 'Mark the job paid', 'text': who ~ ' is done. Mark it paid once ' ~ ((ref.quote.amount_label) or 'the money') ~ ' arrives.', 'href': link ~ '#finish-job', 'btn': 'Open', 'main': False}) %}
       {% endif %}
     {% endfor %}
     {% set owed = fees.billed_unpaid|length %}

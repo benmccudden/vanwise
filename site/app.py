@@ -946,7 +946,7 @@ def _sync_notices(job_id):
                          f"The repair is complete. Please pay {biz}{' ' + amount if amount else ''} directly.",
                          owner_url + "#quote")
             _post_notice(job_id, rkey, "getpaid",
-                         f"{owner} has confirmed the {van} is fixed. Mark the job paid once"
+                         f"The job on {owner}'s {van} is complete. Mark it paid once"
                          f" {'the ' + amount if amount else 'the money'} arrives.", rep_url + "#finish-job")
         elif st == "declined" and (r.get("outcome") or "").startswith("Not selected"):
             _post_notice(job_id, rkey, "lost",
@@ -1504,12 +1504,12 @@ def job_progress(job, refs, audience, ref=None):
         amount = _money_cents(_quote_amount(booked)) or "for the job"
         payer = _first_name(job.get("name") or "") or "the owner"
         title, text = {
-            "owner": ("Your van is fixed. Time to pay " + biz(booked),
-                      f"Pay them {amount} directly. They'll mark it paid once the money arrives."),
-            "repairer": ("Repair confirmed. Waiting to be paid",
+            "owner": ("Repair complete. Time to pay " + biz(booked),
+                      f"Pay them {amount} directly. They'll mark it paid once the money arrives. If the van isn't fixed, message Ben first."),
+            "repairer": ("Repair complete. Waiting to be paid",
                          f"Once {payer} has paid you {amount}, mark the job paid below."),
         }.get(audience, ("Waiting for payment",
-                         f"The repair is confirmed. {biz(booked)} marks it paid once {payer} pays them."))
+                         f"The repair is complete. {biz(booked)} marks it paid once {payer} pays them."))
     elif now >= len(steps):
         title = "Job complete"
         text = {"owner": "Thanks for using VanPulse. We hope the van is running well.",
@@ -3416,15 +3416,17 @@ _fees_checked = 0.0
 
 @app.before_request
 def _fees_tick():
-    """No scheduler needed: normal traffic runs the fees at most every 10 minutes."""
+    """No scheduler needed: normal traffic finishes past bookings and runs the
+    fees, at most every 10 minutes."""
     global _fees_checked
     if request.endpoint == "static" or time.time() - _fees_checked < 600:
         return
     _fees_checked = time.time()
-    try:
-        _run_fees()
-    except Exception as e:  # never break a page over fees
-        app.logger.warning("fee run failed: %s", e)
+    for job in (_finish_past_bookings, _run_fees):
+        try:
+            job()
+        except Exception as e:  # never break a page over this
+            app.logger.warning("%s failed: %s", job.__name__, e)
 
 
 def _stripe_checkout(fields):
@@ -4366,6 +4368,36 @@ def _apply_completion(job, ref, actor):
                f"Completion marked ({actor}): {who}",
                (job["van"] or "Van") + " (" + job["id"] + ")\n" + log_text)
     return new_status
+
+
+def _finish_past_bookings(now=None):
+    """Once a booked day is over (repairer's time zone) the job counts as
+    completed, whoever did or didn't press the button. Cancelled bookings are
+    left alone. Safe to run any number of times; returns how many it finished."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    utc = lambda t: t.astimezone(datetime.timezone.utc).isoformat(timespec="seconds")
+    n = 0
+    for r in con.execute(
+            "SELECT r.id, r.job_id, r.outcome, r.repairer_done_at, r.owner_done_at, a.id AS appt,"
+            " a.appt_date, a.start_time, a.end_time, p.timezone, p.area"
+            " FROM referrals r JOIN appointments a ON a.id = r.appointment_id"
+            " JOIN repairers p ON p.id = r.repairer_id"
+            " WHERE r.status = 'booked' AND a.status != 'cancelled' AND a.appt_date != ''").fetchall():
+        tzname = r["timezone"] or _tz_from_place(r["area"] or "")
+        if r["appt_date"] >= now.astimezone(_tz(tzname)).date().isoformat():
+            continue
+        ended = _local_start(r["appt_date"], r["end_time"] or r["start_time"], tzname)
+        if not ended:
+            continue
+        done = r["repairer_done_at"] or utc(ended)
+        db.update_referral(con, r["id"], "done", r["outcome"] or "", repairer_done_at=done,
+                           owner_done_at=r["owner_done_at"] or max(done, utc(ended)))
+        db.update_appointment(con, r["appt"], status="done")
+        db.log_comm(con, r["job_id"], "booking",
+                    "The booked day has passed, so the job was marked completed.", channel="system")
+        _sync_notices(r["job_id"])
+        n += 1
+    return n
 
 
 def _brief_info(job_id):
@@ -5911,6 +5943,7 @@ def no_cache_reports(response):
 def _backfill_notices():
     """Post notices for every job's current step (safe to repeat: each step posts once)."""
     with app.app_context():
+        _finish_past_bookings()
         for j in con.execute("SELECT id FROM jobs").fetchall():
             try:
                 _sync_notices(j["id"])
