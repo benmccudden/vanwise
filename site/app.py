@@ -1154,12 +1154,7 @@ def _attention():
             if row:
                 row["text"] += f" {words}."
                 continue
-            if actor[0] == "admin":
-                href = url_for("admin_job", job_id=j["id"])
-            elif actor[0] == "repairer":
-                href = url_for("repairer_job", token=j["brief_token"])
-            else:
-                href = url_for("status", token=j["token"]) + "#messages"
+            href = url_for("message_thread", job_id=j["id"])
             tasks.append(_task(9, f"Read {words}", "About " + _van_words(j, actor[0]) + ".",
                                href, "Read", False, j["id"]))
         g.attention = sorted(tasks, key=lambda t: t["p"])
