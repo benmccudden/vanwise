@@ -1499,6 +1499,11 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
   background: var(--p-bg); color: var(--p-ink); }
 .job-when svg { width: 24px; height: 24px; flex: 0 0 auto; }
 .job-when b { display: block; font-size: 1.15em; line-height: 1.3; }
+.job-when .job-when-day { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; padding: 7px 0; border-radius: 9px;
+  background: #fff; line-height: 1.15; }
+.job-when-day span { font-size: .8em; font-weight: 650; }
+.job-when .job-when-day b { font-size: 1.5em; font-weight: 800; line-height: 1.15; }
+.job-when .job-when-day.is-today { background: var(--accent); color: #fff; }
 .job-when-date { display: block; font-size: 1.05em; font-weight: 650; line-height: 1.35; }
 .job-when-date span { white-space: nowrap; }
 .job-when-note { display: block; font-size: .88em; }

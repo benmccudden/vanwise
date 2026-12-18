@@ -6,10 +6,11 @@
             <b class="job-card-title">{{ ref.van or ref.job_id }}</b>
             <span class="brief-owner">{{ ref.owner_first }}{% if ref.owner_first and ref.suburb %} &middot; {% endif %}{% if ref.suburb %}{{ ref.suburb|with_state }}{% endif %}</span>
             <span class="job-when {{ ref.when.colour }}">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+              {% if ref.when.tile %}<span class="job-when-day{{ ' is-today' if ref.when.tag == 'Today' }}"><span>{{ ref.when.tile[0] }}</span> <b>{{ ref.when.tile[1] }}</b> <span>{{ ref.when.tile[2] }}</span></span>
+              {% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>{% endif %}
               <span>
                 <b>{{ ref.when.head }}</b>
-                {% if ref.when.date %}<span class="job-when-date"><span>{{ ref.when.date }},</span> <span>{{ ref.when.time }}</span></span>{% endif %}
+                {% if ref.when.tile %}<span class="job-when-date">{% if ref.when.tag %}<span>{{ ref.when.tag }},</span> {% endif %}<span>{{ ref.when.time }}</span></span>{% endif %}
                 {% if ref.when.note %}<span class="job-when-note">{{ ref.when.note }}</span>{% endif %}
               </span>
             </span>

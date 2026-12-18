@@ -4643,9 +4643,10 @@ def _repairer_job_cards(d, aggregate=False):
     soon = {today.isoformat(): "Today", (today + datetime.timedelta(days=1)).isoformat(): "Tomorrow"}
     for ref in refs + completed_refs:
         ref["when"] = _card_when(ref)
-        tag = soon.get(ref["when"]["sort"][:10])
-        if tag and ref["status"] == "booked":
-            ref["when"]["date"] = f"{tag}, {ref['when']['date']}"
+        if ref["when"]["date"]:
+            day = datetime.date.fromisoformat(ref["when"]["sort"][:10])
+            ref["when"]["tile"] = (f"{day:%a}", day.day, f"{day:%b}")
+            ref["when"]["tag"] = soon.get(day.isoformat(), "") if ref["status"] == "booked" else ""
     # Within the same next step, soonest visit first; finished jobs newest first.
     refs.sort(key=lambda r: (r["cta"][0], r["when"]["sort"] or "9999"))
     completed_refs.sort(key=lambda r: r["when"]["sort"], reverse=True)
