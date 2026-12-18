@@ -1273,7 +1273,11 @@ def _admin_tasks():
                              link + "#repairer", "Find", True, j["id"], group="jobs that need a repairer"))
     for r in con.execute("SELECT id, name, business FROM repairers WHERE approval_status = 'pending' ORDER BY created_at"):
         out.append(_task(5, f"Approve {r['business'] or r['name'] or 'a new repairer'}",
-                         "New repairer. Check their licences, then approve or decline.", url_for("repairer_admin") + "#rep-" + r["id"], "Review", group="repairers to approve"))
+                         "New repairer. Check their ABN and licences, then approve or decline.", url_for("repairer_admin") + "#rep-" + r["id"], "Review", group="repairers to approve"))
+    for r in con.execute("SELECT id, name, business FROM repairers WHERE approval_status = 'approved' AND active = 1"
+                         " AND abn != '' AND abn_checked_at = '' ORDER BY business, name"):
+        out.append(_task(6, f"Check the ABN for {r['business'] or r['name']}",
+                         "Look it up, then mark it as checked.", url_for("repairer_admin") + "#rep-" + r["id"], "Check", group="ABNs to check"))
     fu = db.followups(con)
     for r in fu["briefs"]:
         job = db.get(con, r["job_id"])
@@ -4134,6 +4138,34 @@ SERVICE_TYPES = ["Mobile", "Workshop"]
 LICENSE_DIR = os.path.join(DATA_DIR, "licenses")
 
 
+ABN_WEIGHTS = (10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19)
+
+
+def _clean_abn(value):
+    """The 11 digits of a real ABN, or "" when its built-in checksum is wrong."""
+    digits = re.sub(r"[\s.-]", "", value or "")
+    if not re.fullmatch(r"[1-9][0-9]{10}", digits):
+        return ""
+    total = sum((int(d) - (i == 0)) * w for i, (d, w) in enumerate(zip(digits, ABN_WEIGHTS)))
+    return digits if total % 89 == 0 else ""
+
+
+def _format_abn(abn):
+    return " ".join((abn[:2], abn[2:5], abn[5:8], abn[8:])) if abn else ""
+
+
+def _abn_change(typed, current):
+    """(abn to save, error) for an edit form. Accounts from before ABNs were asked
+    for can leave it blank; once there is one it can be changed but not removed."""
+    if not (typed or "").strip():
+        return current, "Please add an ABN." if current else ""
+    abn = _clean_abn(typed)
+    return (abn, "") if abn else (current, "That ABN doesn't look right. Please check the 11 digits.")
+
+
+app.jinja_env.filters["abn"] = _format_abn
+
+
 def _clean_rate(value):
     digits = re.sub(r"\D", "", value or "")
     if not digits:
@@ -4280,6 +4312,10 @@ def repairer_admin_post():
                               if m in request.form.getlist("licenses")),
         "notes": clean(request.form.get("notes"), 500),
     }
+    abn_error = ""
+    if action in ("add", "edit"):
+        was = db.get_repairer(con, clean(request.form.get("repairer_id"), 40)) if action == "edit" else None
+        fields["abn"], abn_error = _abn_change(request.form.get("abn"), (was["abn"] if was else "") or "")
     new_pw = request.form.get("password") or ""
     if new_pw.strip():
         fields["password_hash"] = generate_password_hash(new_pw[:200])
@@ -4289,6 +4325,8 @@ def repairer_admin_post():
         flash("Please pick how the repairer works: mobile or workshop.", "error")
     elif action in ("add", "edit") and not fields["payments"]:
         flash("Please tick at least one payment type the repairer accepts.", "error")
+    elif abn_error:
+        flash(abn_error, "error")
     elif action == "add":
         if not fields["name"]:
             flash("A repairer needs a name.", "error")
@@ -4324,6 +4362,15 @@ def repairer_admin_post():
         row = db.get_repairer(con, rid) if rid else None
         if row:
             db.update_repairer(con, rid, active=0 if row["active"] else 1)
+    elif action in ("abn-checked", "abn-unchecked"):
+        rid = clean(request.form.get("repairer_id"), 40)
+        row = db.get_repairer(con, rid) if rid else None
+        if row and row["abn"] and row["abn"] == request.form.get("abn_seen"):
+            on = action == "abn-checked"
+            db.update_repairer(con, rid, abn_checked_at=db.now() if on else "")
+            flash("ABN marked as checked." if on else "ABN tick removed.", "ok")
+        elif row:
+            flash("That ABN has changed. Please look at the new one.", "error")
     elif action in ("approve", "reject"):
         rid = clean(request.form.get("repairer_id"), 40)
         row = db.get_repairer(con, rid) if rid else None
@@ -4349,6 +4396,7 @@ def _alert_signup(data):
     body = (f"Business: {data.get('business', '')}\nContact: {data.get('name', '')}\n"
             f"Mobile: {data.get('phone', '')}\nEmail: {data.get('email', '')}\n"
             f"Area: {data.get('area', '')}\nCategories: {data.get('categories', '')}\n"
+            f"ABN: {_format_abn(data.get('abn', ''))}\n"
             f"Service: {data.get('service_type', '')} · ${data.get('hourly_rate', '')}/hr\n"
             f"Payments: {data.get('payments', '')}\n"
             f"Notes: {data.get('notes', '')}\n\n"
@@ -4399,11 +4447,17 @@ def repairer_signup():
             "hourly_rate": rate,
             "service_type": service_type if service_type in SERVICE_TYPES else "",
             "notes": clean(request.form.get("notes"), 500),
+            "abn": _clean_abn(request.form.get("abn")),
+            "abn_typed": clean(request.form.get("abn"), 20),
             "agree": bool(request.form.get("agree")),
         }
         error = ""
         if not form["business"] or not form["name"]:
             error = "Please add your business name and your name."
+        elif not form["abn_typed"]:
+            error = "Please add your ABN."
+        elif not form["abn"]:
+            error = "That ABN doesn't look right. Please check the 11 digits."
         elif len(re.sub(r"\D", "", form["phone"])) < 8:
             error = "Please add a valid mobile number."
         elif not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", form["email"]):
@@ -4443,6 +4497,7 @@ def repairer_signup():
                 categories=form["categories"], payments=form["payments"],
                 hourly_rate=form["hourly_rate"], service_type=form["service_type"],
                 notes=form["notes"], password_hash="", active=0,
+                abn=form["abn"], abn_checked_at="",
                 agreed_at=db.now(), approval_status="pending")
         else:
             db.add_repairer(
@@ -4451,6 +4506,7 @@ def repairer_signup():
                 categories=form["categories"], payments=form["payments"],
                 hourly_rate=form["hourly_rate"], service_type=form["service_type"],
                 notes=form["notes"], licenses="", approval_status="pending",
+                abn=form["abn"],
                 agreed_at=db.now(), active=0)
         _alert_signup(form)
         return redirect(url_for("repairer_signup_thanks"))
@@ -4812,7 +4868,9 @@ def _quote_view(ref):
     if not business:
         rep = db.get_repairer(con, ref["repairer_id"])
         business = (rep["business"] or rep["name"]) if rep else ""
+    rep = db.get_repairer(con, ref["repairer_id"])
     return {"id": ref["id"], "repairer_id": ref["repairer_id"],
+            "abn_checked": bool(rep and rep["abn"] and rep["abn_checked_at"]),
             "business": business, "status": ref["status"],
             "amount_label": _money_cents(cents), "amount_cents": cents or "",
             "reason": reason,
@@ -6157,6 +6215,10 @@ def repairer_profile_update():
             hours[day] = None
     if any(request.form.get(f"hours_{d}_start") for d, _ in WEEK_DAYS):
         fields["hours"] = json.dumps(hours)
+    fields["abn"], abn_error = _abn_change(request.form.get("abn"), r["abn"] or "")
+    if abn_error:
+        flash(abn_error, "error")
+        return redirect(url_for("repairer_profile") + "#p-abn")
     if not fields["hourly_rate"]:
         flash("Please add your hourly rate. Your quote range is worked out from it.", "error")
         return redirect(url_for("repairer_profile") + "#p-hourly")

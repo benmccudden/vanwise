@@ -1,0 +1,24 @@
+{# ABN boxes: catch a mistyped number using its built-in checksum. Same sum as _clean_abn in app.py. #}
+<script>
+document.querySelectorAll("[data-abn]").forEach(function (box) {
+  var help = box.parentNode.querySelector(".help"), hint = help.textContent;
+  var weights = [10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19];
+  function real(d) {
+    return /^[1-9][0-9]{10}$/.test(d) && weights.reduce(function (t, w, i) {
+      return t + (d[i] - (i ? 0 : 1)) * w;
+    }, 0) % 89 === 0;
+  }
+  function check() {
+    var d = box.value.replace(/[\s.-]/g, "");
+    var bad = d && !real(d);
+    box.setCustomValidity(bad ? "Please check your ABN. It should be 11 digits." : "");
+    // Say nothing until there are enough digits to judge, or they move on.
+    var show = bad && (d.length >= 11 || document.activeElement !== box);
+    help.textContent = show ? "That ABN doesn't look right. Please check the 11 digits." : hint;
+    help.classList.toggle("abn-bad", !!show);
+  }
+  box.addEventListener("input", check);
+  box.addEventListener("blur", check);
+  check();
+});
+</script>

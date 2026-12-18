@@ -3,6 +3,17 @@
 {% block footer %}{% endblock %}
 {% block bodyclass %}admin-page{% endblock %}
 
+{% macro abn_row(r) %}
+          {% if r.abn %}<div class="job-rowline"><dt>ABN</dt><dd><div class="abn-row"><span>{{ r.abn|abn }}</span>
+            <a class="btn quiet small" href="https://abr.business.gov.au/ABN/View?abn={{ r.abn }}" target="_blank" rel="noopener noreferrer">Look up</a>
+            <form method="post">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="repairer_id" value="{{ r.id }}">
+              <input type="hidden" name="abn_seen" value="{{ r.abn }}">
+              <button class="btn quiet small" type="submit" name="action" value="{{ 'abn-unchecked' if r.abn_checked_at else 'abn-checked' }}">{{ 'Remove tick' if r.abn_checked_at else 'Mark as checked' }}</button>
+            </form></div>{% if not r.abn_checked_at %}<span class="muted">Check it's active and the name matches.</span>{% endif %}</dd></div>{% endif %}
+{% endmacro %}
+
 {% block content %}
 <section class="section-tight">
   <div class="wrap-wide job-page-wrap">
@@ -31,6 +42,7 @@
         </div>
         <dl class="job-rows" style="margin-top:8px">
           <div class="job-rowline"><dt>Contact</dt><dd>{{ r.name }}{% if r.phone %} &middot; {{ r.phone }}{% endif %}{% if r.email %} &middot; <a href="mailto:{{ r.email }}">{{ r.email }}</a>{% endif %}</dd></div>
+          {{ abn_row(r) }}
           {% if r.area %}<div class="job-rowline"><dt>Area</dt><dd>{{ r.area|with_state }}</dd></div>{% endif %}
           {% if r.categories %}<div class="job-rowline"><dt>Categories</dt><dd>{{ r.categories }}</dd></div>{% endif %}
           {% if r.service_type %}<div class="job-rowline"><dt>Service type</dt><dd>{{ r.service_type }}</dd></div>{% endif %}
@@ -76,6 +88,11 @@
         <div class="field">
           <label for="r-business">Business</label>
           <input id="r-business" type="text" name="business" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="r-abn">ABN</label>
+          <input id="r-abn" type="text" name="abn" value="" inputmode="numeric" maxlength="20" placeholder="11 digits" autocomplete="off" data-abn>
+          <p class="help">Add it if you have it. Then look it up and tick it on their card.</p>
         </div>
         <div class="field">
           <label for="r-phone">Mobile</label>
@@ -144,7 +161,8 @@
             {% if r.service_type %}<p class="rep-service-line">{% if r.service_type == 'Workshop' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="1.5"/><path d="M9.5 20v-4.5h5V20"/><path d="M8.5 8h2M13.5 8h2M8.5 11.5h2M13.5 11.5h2"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5h11v9h-11z"/><path d="M13.5 10h3.6l3 3v2.5h-6.6"/><circle cx="6.8" cy="17.8" r="1.7"/><circle cx="16.8" cy="17.8" r="1.7"/></svg>{% endif %}{{ r.service_type }}</p>{% endif %}
             <h2 class="icon-h" style="margin:0">{% if r.logo_path %}<img class="rep-logo" src="{{ url_for('static', filename='img/repairer-logos/' ~ r.logo_path) }}" alt="">{% else %}<span class="rep-logo-fallback" style="background:{{ r.logo_color }}" aria-hidden="true">{{ r.initials }}</span>{% endif %}<span class="rep-name">{{ r.business or r.name }}</span></h2>
             {% if r.business and r.name %}<p class="rep-sub muted">{{ r.name }}</p>{% endif %}
-            {% if r.license_list %}<div class="rep-chips">
+            {% if r.license_list or r.abn_checked_at %}<div class="rep-chips">
+              {% if r.abn_checked_at %}{% include "_abn_chip.html" %}{% endif %}
               {% if r.license_list %}{% for lic in r.license_list %}{% set lic_docs = r.license_docs|selectattr('license_type', 'equalto', lic)|list %}{% set lic_current = lic_docs|selectattr('status', 'equalto', 'current')|list %}{% set lic_expiring = lic_docs|selectattr('status', 'equalto', 'expiring')|list %}<span class="rep-chip {{ 'ok' if lic_current else 'warn' if lic_expiring else 'bad' if lic_docs else 'lic' }}">{% if lic_current or lic_expiring %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>{% endif %}{{ lic }}</span>{% endfor %}{% endif %}
             </div>{% endif %}
           </div>
@@ -152,6 +170,7 @@
         </div>
         <dl class="job-rows" style="margin-top:8px">
 
+          {{ abn_row(r) }}
           {% if r.email %}
           <div class="job-rowline"><dt>Email</dt><dd><a href="mailto:{{ r.email }}">{{ r.email }}</a></dd></div>
           {% endif %}
@@ -208,6 +227,11 @@
             <div class="field">
               <label for="e-business-{{ r.id }}">Business</label>
               <input id="e-business-{{ r.id }}" type="text" name="business" value="{{ r.business or '' }}" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="e-abn-{{ r.id }}">ABN</label>
+              <input id="e-abn-{{ r.id }}" type="text" name="abn" value="{{ r.abn|default('', true)|abn }}" inputmode="numeric" maxlength="20" placeholder="11 digits" autocomplete="off" data-abn{% if r.abn %} required{% endif %}>
+              <p class="help">Changing it removes the ABN checked tick.</p>
             </div>
             <div class="field">
               <label for="e-phone-{{ r.id }}">Mobile</label>
@@ -287,4 +311,5 @@
   </div>
 </section>
 {% include "_need_one.html" %}
+{% include "_abn_js.html" %}
 {% endblock %}

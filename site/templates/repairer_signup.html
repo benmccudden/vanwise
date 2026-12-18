@@ -27,6 +27,11 @@
           <input id="su-business" type="text" name="business" value="{{ form.business or '' }}" autocomplete="organization" required>
         </div>
         <div class="field">
+          <label for="su-abn">ABN</label>
+          <input id="su-abn" type="text" name="abn" value="{{ form.abn_typed or '' }}" inputmode="numeric" maxlength="20" placeholder="11 digits" autocomplete="off" data-abn required>
+          <p class="help">Concierge checks it on the ABN register. Owners never see the number.</p>
+        </div>
+        <div class="field">
           <label for="su-name">Your name</label>
           <input id="su-name" type="text" name="name" value="{{ form.name or '' }}" autocomplete="name" required>
         </div>
@@ -81,4 +86,5 @@
   </div>
 </section>
 {% include "_need_one.html" %}
+{% include "_abn_js.html" %}
 {% endblock %}

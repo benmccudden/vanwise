@@ -201,6 +201,7 @@
           <b class="rep-title">{{ rep_logo(q.repairer_id, true) }}{{ q.business }}</b>
           {{ stage_pill(q.status, 'repairer') }}
         </div>
+        {% if q.abn_checked %}<div class="rep-chips" style="margin:8px 0 0">{% include "_abn_chip.html" %}</div>{% endif %}
         <div class="quote-box-figs">
           <div class="quote-fig"><span>Quote</span><b>{{ q.amount_label or 'Ask' }}</b>{% if q.proposed_date and q.duration_label %}<em>About {{ q.duration_label }}</em>{% endif %}</div>
           <div class="quote-fig"><span>Booking time</span>{% if q.proposed_date %}<b>{{ q.date_label }}</b><em>{{ q.slot_label }}</em>{% else %}<b>No time yet</b>{% endif %}</div>

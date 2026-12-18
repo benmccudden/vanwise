@@ -795,6 +795,9 @@ details.opt-note[open] > summary:not(.rep-edit-btn)::after { transform: rotate(1
   width: 34px; height: 34px; border-radius: 8px; flex: 0 0 auto;
   color: #fff; font-weight: 800; font-size: .82em;
 }
+.abn-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: flex-end; }
+.abn-row form { margin: 0; }
+.field .help.abn-bad { color: #b03a2e; }
 .rep-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .rep-chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 28px;

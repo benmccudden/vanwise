@@ -55,6 +55,8 @@ CREATE TABLE IF NOT EXISTS repairers (
     categories TEXT DEFAULT '',
     payments   TEXT DEFAULT '',
     hourly_rate TEXT DEFAULT '',
+    abn        TEXT DEFAULT '',
+    abn_checked_at TEXT DEFAULT '',
     service_type TEXT DEFAULT '',
     licenses   TEXT DEFAULT '',
     password_hash TEXT DEFAULT '',
@@ -189,7 +191,7 @@ def init(path):
         con.execute("ALTER TABLE repairers ADD COLUMN logo_path TEXT DEFAULT ''")
     if rcols and "payments" not in rcols:
         con.execute("ALTER TABLE repairers ADD COLUMN payments TEXT DEFAULT ''")
-    for col in ("service_type", "licenses", "password_hash", "hourly_rate",
+    for col in ("service_type", "licenses", "password_hash", "hourly_rate", "abn", "abn_checked_at",
                 "calendar_feed_token_hash", "calendar_last_sync_at", "timezone"):
         if rcols and col not in rcols:
             con.execute(f"ALTER TABLE repairers ADD COLUMN {col} TEXT DEFAULT ''")
@@ -395,7 +397,7 @@ def add_repairer(con, **fields):
     rid = "R" + secrets.token_hex(4).upper()
     allowed = {"name", "business", "phone", "email", "area", "categories",
                "payments", "hourly_rate", "service_type", "licenses",
-               "password_hash", "notes", "approval_status", "active", "agreed_at"}
+               "password_hash", "notes", "approval_status", "active", "agreed_at", "abn"}
     cols = {"id": rid, "name": fields.get("name", ""), "created_at": now(),
             "approval_status": fields.get("approval_status") or "approved"}
     for k in allowed:
@@ -424,8 +426,12 @@ def update_repairer(con, rid, **fields):
     allowed = {"name", "business", "phone", "email", "area", "categories",
                "payments", "hourly_rate", "service_type", "licenses",
                "password_hash", "notes", "active", "logo_path", "approval_status",
-               "agreed_at", "hours", "workshop_address", "timezone"}
+               "agreed_at", "hours", "workshop_address", "timezone", "abn", "abn_checked_at"}
     fields = {k: v for k, v in fields.items() if k in allowed}
+    if "abn" in fields and "abn_checked_at" not in fields:
+        was = get_repairer(con, rid)
+        if was and (was["abn"] or "") != fields["abn"]:
+            fields["abn_checked_at"] = ""  # a new number hasn't been looked up
     if not fields:
         return
     sets = ", ".join(k + " = ?" for k in fields)

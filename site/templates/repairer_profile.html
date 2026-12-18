@@ -23,6 +23,11 @@
           <input id="p-business" type="text" name="business" value="{{ repairer.business or '' }}" autocomplete="organization">
         </div>
         <div class="field">
+          <label for="p-abn">ABN</label>
+          <input id="p-abn" type="text" name="abn" value="{{ repairer.abn|default('', true)|abn }}" inputmode="numeric" maxlength="20" placeholder="11 digits" autocomplete="off" data-abn{% if repairer.abn %} required{% endif %}>
+          <p class="help">{% if repairer.abn_checked_at %}Checked by Concierge. If you change it, it will need checking again.{% else %}Concierge checks it on the ABN register. Owners never see the number.{% endif %}</p>
+        </div>
+        <div class="field">
           <label for="p-name">Your name</label>
           <input id="p-name" type="text" name="name" value="{{ repairer.name }}" required autocomplete="name">
         </div>
@@ -114,6 +119,7 @@
   </div>
 </section>
 {% include "_need_one.html" %}
+{% include "_abn_js.html" %}
 <script>
 (function () {
   var b = document.getElementById("hours-copy");
