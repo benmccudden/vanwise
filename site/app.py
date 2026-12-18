@@ -1764,6 +1764,9 @@ def _progress_facts(job, refs, audience, ref, biz):
             when = _short_day(ref["quote_date"]) + (", " + _fmt_time(ref["quote_time"]) if ref.get("quote_time") else "")
         rep = biz(ref)
         if st == "countered" and ref.get("counter_amount_cents"):
+            if ref.get("counter_date"):  # the time they asked for, not the one first quoted
+                when = _short_day(ref["counter_date"]) + (
+                    ", " + _window_label(ref["counter_time"], ref.get("counter_end_time") or "") if ref.get("counter_time") else "")
             offer, mine = _money_cents(ref["counter_amount_cents"]), _money_cents(ref.get("quote_amount_cents") or 0)
             out.append(f"They offered {offer} against your {mine}" + (f", for {when}." if when else ".") if you_rep
                        else f"{owner} offered {offer} against {rep}'s {mine}.")
@@ -2288,6 +2291,16 @@ def repairer_job(token):
                                       ensure_ascii=False).replace("</", "<\\/")))
 
 
+def _counter_passed(ref):
+    """True once the visit time in an owner's counteroffer has gone by."""
+    day = ref["counter_date"] or ""
+    if not day:
+        return False
+    rep = db.get_repairer(con, ref["repairer_id"])
+    now = datetime.datetime.now(_tz((rep["timezone"] or _tz_from_place(rep["area"] or "")) if rep else DEFAULT_TZ))
+    return (day, _hhmm_to_mins(ref["counter_time"] or "") or 24 * 60) < (now.date().isoformat(), now.hour * 60 + now.minute)
+
+
 @app.post("/brief/<token>/respond")
 def brief_respond(token):
     """Repairer taps a button on their brief page; status updates itself."""
@@ -2376,15 +2389,20 @@ def brief_respond(token):
     elif action == "accept-counter":
         if not ref or ref["status"] != "countered":
             abort(400)
+        if _counter_passed(ref):
+            flash("The time they asked for has passed. Send a new quote with another time.", "error")
+            return redirect(url_for("repairer_job", token=token) + "#brief-actions")
         cents = ref["counter_amount_cents"] or 0
         new_outcome = "Quote " + _money_cents(cents)
+        # The booking runs for exactly the hours the owner was shown.
+        c_dur = _quote_view(ref)["counter_duration_mins"]
         db.update_referral(con, ref["id"], "quoted", new_outcome,
                            quote_amount_cents=cents,
                            quote_date=ref["counter_date"] or "",
                            quote_slot=ref["counter_slot"] or "am",
                            quote_time=ref.get("counter_time") or "",
                            quote_end_time=ref.get("counter_end_time") or "",
-                           quote_duration_mins=ref.get("counter_duration_mins") or _job_duration_mins(job))
+                           quote_duration_mins=c_dur)
         fresh = next((r for r in db.referrals(con, job["id"]) if r["id"] == ref["id"]), ref)
         db.log_comm(con, job["id"], "message",
                     "repairer:" + ref["repairer_id"] + "::Accepted your "
@@ -2393,7 +2411,7 @@ def brief_respond(token):
         _apply_booking(job, fresh, "repairer",
                        fresh["counter_date"] or "",
                        fresh.get("counter_time") or "",
-                       fresh.get("counter_duration_mins"))
+                       c_dur)
         return redirect(url_for("repairer_job", token=token) + "?r=booked#brief-actions")
     elif action == "complete":
         if not ref or ref["status"] != "booked":
@@ -4172,7 +4190,7 @@ def _valid_window(start_value, duration_mins):
         duration = int(duration_mins)
     except (TypeError, ValueError):
         duration = 120
-    if duration not in db.DURATION_OPTIONS:
+    if duration not in db.DURATION_OPTIONS and (duration < 30 or duration % 30):
         duration = min(db.DURATION_OPTIONS, key=lambda d: (abs(d - duration), d))
     end = min(start + duration, DAY_END_MINS)
     return start, end, end - start
@@ -4308,6 +4326,9 @@ def _quote_view(ref):
         win = _legacy_window(counter_slot, c_dur)
         if win:
             c_time, c_end, c_dur = _mins_to_hhmm(win[0]), _mins_to_hhmm(win[1]), win[2]
+    c_span = (_hhmm_to_mins(c_end) or 0) - (_hhmm_to_mins(c_time) or 0) if c_time and c_end else 0
+    if c_span > 0:
+        c_dur = c_span
     try:
         counter_label = datetime.date.fromisoformat(counter_date).strftime("%a " + DAY_FMT) if counter_date else ""
     except ValueError:
@@ -6009,13 +6030,10 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
             chosen_c = None  # cancelled booking: nothing to complete
         if chosen_c and chosen_c["status"] == "countered":
             qv = _quote_view(chosen_c)
-            counter_html = (
-                f'<div class="brief-counter"><p><b>Owner offered {escape(qv["counter_amount_label"])}</b>'
-                f'{": " + escape(chosen_c["counter_note"]) if chosen_c["counter_note"] else ""}'
-                f'{" · " + escape(qv["counter_date_label"]) + " (" + escape(qv["counter_slot_label"]) + ")" if chosen_c["counter_date"] else ""}'
-                f'</p><form method="post" action="{escape(url_for("brief_respond", token=brief_token))}">'
-                f'<input type="hidden" name="action" value="accept-counter">'
-                f'<button type="submit" class="brief-btn primary">Accept counteroffer &middot; {escape(qv["counter_amount_label"])}</button></form></div>')
+            counter_html = render_template(
+                "_counter_offer.html", qv=qv, passed=_counter_passed(chosen_c),
+                owner=_first_name(job["name"] or "") or "The owner",
+                respond_url=url_for("brief_respond", token=brief_token), csrf=csrf_token())
         if chosen_c and chosen_c["status"] == "booked" and chosen_c["repairer_done_at"] and not chosen_c["owner_done_at"]:
             inner = ('<p class="muted" style="margin:0 0 8px">You have marked this completed. '
                      'Waiting for the owner to confirm.</p>')
@@ -6078,7 +6096,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
                              if x["repairer_id"] == session["repairer_id"]), None)
         if not chosen_q and refs:
             chosen_q = refs[0]
-        if chosen_q and chosen_q["status"] == "quoted":
+        if chosen_q and chosen_q["status"] in ("quoted", "countered"):
             qv = _quote_view(chosen_q)
             quoted_note = "Your quote: " + (qv["amount_label"] or "Quote")
             if qv["reason"]:

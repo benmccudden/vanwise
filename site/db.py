@@ -166,10 +166,17 @@ def now():
     return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
 
 
+class Row(sqlite3.Row):
+    """A database row that also answers .get(), like a dict does."""
+
+    def get(self, key, default=None):
+        return self[key] if key in self.keys() else default
+
+
 def connect(path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     con = sqlite3.connect(path, timeout=15)
-    con.row_factory = sqlite3.Row
+    con.row_factory = Row
     con.execute("PRAGMA journal_mode=WAL")
     con.execute("PRAGMA foreign_keys=ON")
     return con
