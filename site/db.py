@@ -186,7 +186,7 @@ def init(path):
     con = connect(path)
     con.executescript(SCHEMA)
     cols = [r[1] for r in con.execute("PRAGMA table_info(jobs)")]
-    for col in ("van_location", "van_location_at"):
+    for col in ("van_location", "van_location_at", "van_make", "van_model", "van_year"):
         if cols and col not in cols:
             con.execute(f"ALTER TABLE jobs ADD COLUMN {col} TEXT DEFAULT ''")
     if "brief_token" not in cols:
@@ -222,7 +222,9 @@ def init(path):
                 "fee_billed_at", "fee_paid_at", "fee_waived_at",
                 "quote_time", "quote_end_time", "counter_time", "counter_end_time",
                 "quote_where", "move_date", "move_time", "move_by", "move_at", "move_note",
-                "cancelled_by", "cancelled_at", "fee_on_cancel", "fee_credit", "fee_covered_by"):
+                "cancelled_by", "cancelled_at", "fee_on_cancel", "fee_credit", "fee_covered_by",
+                # What the repairer fitted: part_fitted is "yes", "no" or "" (not answered).
+                "part_fitted", "part_name", "part_model", "part_at"):
         if fcols and col not in fcols:
             con.execute(f"ALTER TABLE referrals ADD COLUMN {col} TEXT DEFAULT ''")
     for col in ("quote_duration_mins", "counter_duration_mins"):
@@ -275,6 +277,7 @@ def new_job(con, **fields):
         "status": "new",
     }
     allowed = {"name", "phone", "email", "suburb", "van", "category", "story",
+               "van_make", "van_model", "van_year",
                "safety", "intake_json", "amount_cents"}
     for k, v in fields.items():
         if k in allowed:
@@ -641,7 +644,8 @@ def update_referral(con, referral_id, status, outcome, **extra):
                "review_at", "review_by", "review_note",
                "fee_billed_at", "fee_paid_at", "fee_waived_at",
                "move_date", "move_time", "move_by", "move_at", "move_note",
-               "cancelled_by", "cancelled_at", "fee_on_cancel", "fee_credit", "fee_covered_by"}
+               "cancelled_by", "cancelled_at", "fee_on_cancel", "fee_credit", "fee_covered_by",
+               "part_fitted", "part_name", "part_model", "part_at"}
     sets = ["status = ?", "outcome = ?"]
     vals = [status, (outcome or "")[:500]]
     for k, v in extra.items():

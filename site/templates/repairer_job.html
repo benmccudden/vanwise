@@ -54,6 +54,40 @@
     </section>
     {% endif %}
 
+    {% if fitted %}
+    <section class="card part-fitted" id="part-fitted" aria-label="What you fitted" style="order:{{ 12 if fitted.answer else 2 }}">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>{{ 'What you fitted' if fitted.answer else 'What did you fit?' }}</h2>
+      {% if fitted.answer %}
+      <p class="part-line">{% if fitted.answer == 'yes' %}<b>{{ fitted.name }}</b>{% if fitted.model %}<br>{{ fitted.model }}{% endif %}{% else %}Repaired without a new part.{% endif %}</p>
+      {% else %}
+      <p class="muted" style="margin:0 0 10px">It takes 20 seconds, and helps the next brief name the right part.</p>
+      {% endif %}
+      {% if fitted.answer %}<details><summary>Change this</summary>{% endif %}
+      <form method="post" action="{{ url_for('repairer_fitted', token=token) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="choices">
+          <label><input type="radio" name="part_fitted" value="yes" required {% if fitted.answer == 'yes' %}checked{% endif %}><span>I fitted a part</span></label>
+          <label><input type="radio" name="part_fitted" value="no" {% if fitted.answer == 'no' %}checked{% endif %}><span>No new part needed</span></label>
+        </div>
+        <div class="part-fields">
+          <div class="field">
+            <label for="part_name">Which part?</label>
+            <input id="part_name" type="text" name="part_name" list="part-names" maxlength="120" autocomplete="off" value="{{ fitted.name or '' }}">
+            <datalist id="part-names"></datalist>
+            <p class="help" id="part-hint" hidden></p>
+          </div>
+          <div class="field">
+            <label for="part_model">Brand and model <small>(optional)</small></label>
+            <input id="part_model" type="text" name="part_model" maxlength="120" autocomplete="off" value="{{ fitted.model or '' }}">
+            <p class="help">{% if fitted.owner_said %}The owner said the old one was: {{ fitted.owner_said }}.{% else %}As it's written on the label or box.{% endif %}</p>
+          </div>
+        </div>
+        <button class="btn" type="submit">Save</button>
+      </form>
+      {% if fitted.answer %}</details>{% endif %}
+    </section>
+    {% endif %}
+
     <section class="card repair-brief-card" id="repair-brief" aria-label="Repair brief" style="order:{{ 0 if not ref or ref.status in ('sent', 'accepted') else 10 }}">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>Repair brief</h2>
       <div id="repair-brief-body"><p class="muted">Loading the brief&hellip;</p></div>
@@ -63,7 +97,28 @@
     (function () {
       var R = window.ReportAssemble, box = document.getElementById("repair-brief-body");
       if (!R || !box) return;
-      var out = R.assemble({{ brief_state }});
+      var state = {{ brief_state }}, out = R.assemble(state);
+      var names = document.getElementById("part-names");
+      if (names) {
+        R.PARTS.forEach(function (p) {
+          if (p.id === "none") return;
+          var o = document.createElement("option"); o.value = p.label; names.appendChild(o);
+        });
+        // A hint, not a filled-in answer: it has to be what actually went in.
+        var first = (state.rankedParts || [])[0] || state.part;
+        var label = first === "__custom__" ? state.partOther
+          : (R.PARTS.filter(function (p) { return p.id === first && p.id !== "none"; })[0] || {}).label;
+        if (label) {
+          var hint = document.getElementById("part-hint");
+          hint.textContent = "The Pulse Check suggested: " + label + "."; hint.hidden = false;
+        }
+        var form = names.closest("form"), box2 = form.querySelector(".part-fields");
+        var sync = function () {
+          var yes = form.querySelector('[name="part_fitted"][value="yes"]').checked;
+          box2.hidden = !yes; document.getElementById("part_name").required = yes;
+        };
+        form.addEventListener("change", sync); sync();
+      }
       var page = (out.pages || []).filter(function (p) { return p.audience === "repairer"; })[0];
       if (!page) { box.innerHTML = '<p class="muted">The brief is not ready yet.</p>'; return; }
       function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }

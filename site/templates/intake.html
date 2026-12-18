@@ -83,9 +83,23 @@
                  inputmode="tel" value="{{ form.get('phone', '') }}">
         </div>
         <div class="field">
-          <label for="van">Van make, model and year</label>
-          <input id="van" type="text" name="van" placeholder="2018 Jayco Silverline"
-                 value="{{ form.get('van', '') }}">
+          <label for="van_make">Van make</label>
+          <input id="van_make" type="text" name="van_make" list="van-makes" maxlength="40"
+                 autocomplete="off" placeholder="Jayco" value="{{ form.get('van_make', '') }}">
+          <datalist id="van-makes">{% for m in makes %}<option value="{{ m }}"></option>{% endfor %}</datalist>
+        </div>
+        <div class="field van-two">
+          <div>
+            <label for="van_model">Model</label>
+            <input id="van_model" type="text" name="van_model" maxlength="60" autocomplete="off"
+                   placeholder="Silverline" value="{{ form.get('van_model', '') }}">
+          </div>
+          <div>
+            <label for="van_year">Year</label>
+            <input id="van_year" type="text" name="van_year" maxlength="4" inputmode="numeric" autocomplete="off"
+                   placeholder="2018" value="{{ form.get('van_year', '') }}">
+          </div>
+          <p class="help">Not sure of the year? Your best guess is fine.</p>
         </div>
         <div class="field">
           <label for="suburb">Where is the van?</label>
@@ -408,7 +422,10 @@
       var missing = [];
       if (!val("name")) missing.push("your name");
       if (!val("phone")) missing.push("a mobile number");
-      return missing.length ? "Still needed: " + missing.join(" and ") + "." : "";
+      if (missing.length) return "Still needed: " + missing.join(" and ") + ".";
+      var y = val("van_year");
+      return !y || (/^(19[5-9]\d|20\d\d)$/.test(y) && +y <= new Date().getFullYear() + 1)
+        ? "" : "Check the year. It should be four numbers, like 2018, or leave it blank.";
     },
     function () { return val("story") ? "" : "Tell me what is happening, even in a sentence or two."; },
     function () {
@@ -437,8 +454,9 @@
     var lines = [];
     lines.push("<p><strong>" + (val("name") || "Name not given") +
       "</strong> · " + (checked("category") || "Problem not picked") + "</p>");
-    var vanLine = [val("van"), val("suburb")].filter(Boolean).join(" · ");
-    if (vanLine) lines.push("<p>" + vanLine + "</p>");
+    var van = [val("van_year"), val("van_make"), val("van_model")].filter(Boolean).join(" ");
+    var vanLine = [van, val("suburb")].filter(Boolean).join(" · ");
+    if (vanLine) lines.push("<p>" + vanLine.replace(/</g, "&lt;") + "</p>");
     if (val("device")) lines.push("<p>" + val("device").replace(/</g, "&lt;") + "</p>");
     if (story) lines.push("<p>“" + story.replace(/</g, "&lt;") + "”</p>");
     lines.push("<p>" + (n ? n + (n === 1 ? " photo" : " photos") : "No photos added yet") +

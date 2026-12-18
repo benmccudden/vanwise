@@ -82,6 +82,43 @@ CATEGORIES = [
     "Something else",
 ]
 
+# Offered as the owner types. Any other make is kept as typed.
+VAN_MAKES = [
+    "Adria", "AOR", "Avan", "Avida", "Bailey", "Blue Sky", "Bushtracker", "Concept",
+    "Condor", "Coromal", "Cricket", "Crusader", "Cub", "Design RV",
+    "Elddis", "Essential", "Evernew", "Franklin", "Galaxy", "Golden Eagle",
+    "Goldstream", "Highline", "Hilltop", "JB", "Jayco", "Jurgens", "Kedron",
+    "Kokoda", "La Vista", "Legend", "Leader", "Lotus", "Majestic", "Market Direct",
+    "Millard", "MDC", "New Age", "Newlands", "Nova", "On The Move", "Opalite",
+    "Option RV", "Olympic", "Paramount", "Patriot", "Retreat", "Regal", "Roadstar",
+    "Royal Flair", "Roma", "Silver Star", "Snowy River", "Spinifex",
+    "Sunland", "Supreme", "Swift", "Titanium", "Traveller", "Trakmaster",
+    "Universal", "Viscount", "Windsor", "Wonderland",
+    "Zone RV",
+]
+
+
+def _van_parts(form):
+    """(make, model, year) from the owner's form, tidied so the same van always
+    matches: known makes get one spelling, and a year is four digits or blank."""
+    make = " ".join(clean(form.get("van_make"), 40).split())
+    model = " ".join(clean(form.get("van_model"), 60).split())
+    found = re.search(r"(?<!\d)(19[5-9]\d|20\d\d)(?!\d)", clean(form.get("van_year"), 20))
+    year = found.group() if found and int(found.group()) <= datetime.date.today().year + 1 else ""
+    for known in sorted(VAN_MAKES, key=len, reverse=True):
+        m = re.match(re.escape(known).replace(r"\ ", r"[\s-]*") + r"(?![a-z0-9])[\s,-]*", make, re.I)
+        if m:
+            # "Jayco Silverline" typed into the make box is a make and a model.
+            rest = make[m.end():].strip()
+            if rest and rest.lower() not in ("caravan", "caravans") and rest.lower() not in model.lower():
+                model = (rest + " " + model).strip()
+            make = known
+            break
+    if make and model.lower().startswith(make.lower() + " "):
+        model = model[len(make):].strip()
+    return make, model, year
+
+
 # Which Pulse Check branch each category opens, with older names kept.
 BRANCH = {"power and battery": "12v", "12v / battery": "12v",
           "fridge not cooling": "fridge", "fridge": "fridge",
@@ -1573,7 +1610,7 @@ def start():
     if atype in ("Concierge", "Repairer"):
         return redirect(url_for(_home_for_type(atype)))
     return render_template("intake.html", danger=DANGER, categories=CATEGORIES,
-                           csrf=csrf_token(), price=price_of(3900), form={})
+                           csrf=csrf_token(), price=price_of(3900), form={}, makes=VAN_MAKES)
 
 
 @app.post("/start")
@@ -1589,7 +1626,8 @@ def submit():
     phone = clean(request.form.get("phone"), 30)
     email = clean(request.form.get("email"), 120)
     suburb = clean(request.form.get("suburb"), 120)
-    van = clean(request.form.get("van"), 120)
+    van_make, van_model, van_year = _van_parts(request.form)
+    van = " ".join(x for x in (van_year, van_make, van_model) if x)
     category = clean(request.form.get("category"), 60)
     story = clean(request.form.get("story"), 1500)
     device = clean(request.form.get("device"), 120)
@@ -1598,6 +1636,7 @@ def submit():
     if safety in DANGER:
         job_id, token = db.new_job(
             con, name=name, phone=phone, email=email, suburb=suburb, van=van,
+            van_make=van_make, van_model=van_model, van_year=van_year,
             category=category, story=story, safety=safety, amount_cents=0,
             intake_json=json.dumps({"safety": safety, "name": name, "phone": phone,
                                     "email": email, "suburb": suburb, "van": van,
@@ -1632,7 +1671,7 @@ def submit():
     if problems:
         flash("Still needed: " + ", ".join(problems) + ".", "error")
         return render_template("intake.html", danger=DANGER, categories=CATEGORIES,
-                               csrf=csrf_token(), price=price_of(3900), form=request.form)
+                               csrf=csrf_token(), price=price_of(3900), form=request.form, makes=VAN_MAKES)
 
     intake = {
         "safety": safety, "name": name, "phone": phone, "email": email,
@@ -1641,6 +1680,7 @@ def submit():
     }
     job_id, token = db.new_job(
         con, name=name, phone=phone, email=email, suburb=suburb, van=van,
+        van_make=van_make, van_model=van_model, van_year=van_year,
         category=category, story=story, safety=safety,
         intake_json=json.dumps(intake, ensure_ascii=False),
     )
@@ -2353,6 +2393,54 @@ def brief_page(token):
     return redirect(url_for("repairer_job", token=token) + "#repair-brief")
 
 
+def _fitted_view(job, ref):
+    """The "What did you fit?" card: only for the repairer who did the job, from
+    the booked day on. None when it shouldn't show. Jobs finish by themselves once
+    the booked time passes, so this is its own card, not part of Mark job done."""
+    if not ref or ref["repairer_id"] != session.get("repairer_id") or _booking_cancelled(ref):
+        return None
+    if ref["status"] != "done" and not (ref["status"] == "booked" and _visit_due(ref)):
+        return None
+    return {"answer": ref["part_fitted"], "name": ref["part_name"], "model": ref["part_model"],
+            "owner_said": json.loads(job["intake_json"] or "{}").get("device") or ""}
+
+
+@app.post("/repairer/jobs/<token>/fitted")
+def repairer_fitted(token):
+    """The repairer says which part went in, or that no part was needed."""
+    job = db.by_brief_token(con, token)
+    if not job:
+        abort(404)
+    if not check_csrf():
+        abort(400, "Bad form token. Go back and try again.")
+    ref = next((r for r in db.referrals(con, job["id"])
+                if r["repairer_id"] == session.get("repairer_id")), None)
+    if not _fitted_view(job, ref):
+        abort(400)
+    back = redirect(url_for("repairer_job", token=token) + "#part-fitted")
+    fitted = clean(request.form.get("part_fitted"), 3)
+    name = " ".join(clean(request.form.get("part_name"), 120).split())
+    model = " ".join(clean(request.form.get("part_model"), 120).split())
+    if fitted not in ("yes", "no"):
+        flash("Choose whether you fitted a part.", "error")
+        return back
+    if fitted == "yes" and not name:
+        flash("Add the part you fitted.", "error")
+        return back
+    if fitted == "no":
+        name = model = ""
+    if (ref["part_fitted"], ref["part_name"], ref["part_model"]) != (fitted, name, model):
+        db.update_referral(con, ref["id"], ref["status"], ref["outcome"] or "",
+                           part_fitted=fitted, part_name=name, part_model=model, part_at=db.now())
+        db.log_comm(con, job["id"], "booking",
+                    "repairer:" + ref["repairer_id"] + ": Part fitted: " + name
+                    + ((", " + model) if model else "") + "." if fitted == "yes" else
+                    "repairer:" + ref["repairer_id"] + ": Repaired without a new part.",
+                    channel="job page")
+    flash("Saved. Thanks, that helps the next diagnosis.", "ok")
+    return back
+
+
 @app.get("/repairer/jobs/<token>")
 def repairer_job(token):
     """The repairer's job page: same layout as the Concierge job page.
@@ -2389,6 +2477,7 @@ def repairer_job(token):
         owner_first=_first_name(job["name"] or ""),
         prog=job_progress(job, refs, "repairer", prog_ref) if mine else None,
         where=_where_view(job, prog_ref, "repairer") if mine else None,
+        fitted=_fitted_view(job, prog_ref),
         move=_move_for(job, prog_ref, "repairer") if prog_ref and prog_ref["repairer_id"] == session.get("repairer_id") else None,
         actions_html=Markup(actions_html), pretty=pretty, csrf=csrf_token(),
         brief_js=Markup(open(os.path.join(TOOLS, "report-assemble.js"), encoding="utf-8").read()),
@@ -3493,6 +3582,8 @@ def admin_job(job_id):
                                      if r["status"] != "proposed"],
                            cancels={r["appointment_id"]: dict(r, why=CANCEL_REASONS.get(r["cancelled_by"], ("",))[0])
                                     for r in db.referrals(con, job_id) if _booking_cancelled(r)},
+                           fitted={r["appointment_id"]: r for r in db.referrals(con, job_id)
+                                   if r["part_fitted"] and r["appointment_id"]},
                            cancel_reasons=CANCEL_REASONS,
                            brief_message=brief_message,
                            location_label=location_label,

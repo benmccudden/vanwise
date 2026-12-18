@@ -159,6 +159,7 @@
                 {{ stage_pill({'done': 'complete', 'scheduled': 'booked', 'cancelled': 'cancelled'}.get(a.status, 'quoted'), label={'done': 'completed', 'scheduled': 'booked'}.get(a.status, a.status)) }}
               </div>
               <p class="muted ref-meta">{{ a.business or 'No repairer yet' }}{% if a.notes %} &middot; {{ a.notes }}{% endif %}</p>
+              {% set pf = fitted.get(a.id) %}{% if pf %}<p class="muted ref-meta">{% if pf.part_fitted == 'yes' %}Fitted: {{ pf.part_name }}{% if pf.part_model %}, {{ pf.part_model }}{% endif %}{% else %}Repaired without a new part{% endif %}</p>{% endif %}
               {% if move and move.by and a.id == move.appt.id %}<p class="move-note">{{ move.asker }} asked to move it to {{ move.new_label }}. Waiting on {{ move.asked }}.</p>{% endif %}
               <div class="appt-row-actions">
                 {% if a.status != 'cancelled' %}<a class="btn quiet small" href="{{ url_for('appointment_ics', appointment_id=a.id) }}">Add to calendar</a>{% endif %}
