@@ -1,13 +1,24 @@
 <header class="site-head">
   <div class="wrap-wide bar">
     <a class="brand" href="{% if local_account and local_account.type == 'Concierge' %}{{ url_for('dashboard') }}{% elif local_account and local_account.type == 'Repairer' %}{{ url_for('repairer_dashboard') }}{% elif local_account and local_account.type == 'Owner' %}{{ url_for('owner_dashboard') }}{% else %}{{ url_for('index') }}{% endif %}">
-      <img class="brand-mark" src="{{ url_for('static', filename='vanpulse-mark.png') }}" alt="" width="64" height="42">
+      <img class="brand-mark" src="{{ url_for('static', filename='vanpulse-mark-light.png') }}" alt="" width="64" height="42">
       <span class="name">{% if brand == "VanPulse" %}<span class="name-van">Van</span><span class="name-pulse">Pulse</span>{% else %}{{ brand }}{% endif %}</span>
     </a>
     {# Account icon + dropdown. Identities: local admin/repairer sessions
        (server-rendered) and Clerk (populated by JS via @clerk/clerk-js and
        /account/me when CLERK_PUBLISHABLE_KEY is set). #}
     {% if not local_account %}<a id="clerk-signin" class="head-login" href="{{ url_for('account_login') }}">Log in</a>{% endif %}
+    {% if local_account %}
+    {% set home = url_for('dashboard') if local_account.type == 'Concierge' else (url_for('repairer_dashboard') if local_account.type == 'Repairer' else url_for('owner_dashboard')) %}
+    <a class="head-count" href="{{ home }}" title="{{ needs_you }} job{{ '' if needs_you == 1 else 's' }} waiting on you" aria-label="Needs you: {{ needs_you }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+      {% if needs_you %}<span class="head-badge">{{ needs_you }}</span>{% endif %}
+    </a>
+    <a class="head-count" href="{{ url_for('messages_inbox') }}" title="{{ messages_unread }} unread message{{ '' if messages_unread == 1 else 's' }}" aria-label="Unread messages: {{ messages_unread }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>
+      {% if messages_unread %}<span class="head-badge">{{ messages_unread }}</span>{% endif %}
+    </a>
+    {% endif %}
     <span class="nav-user-wrap" id="acct-wrap"{% if not local_account %} hidden{% endif %}>
       <button type="button" id="nav-user-btn" class="nav-user{% if local_account %} type-{{ local_account.type|lower }}{% endif %}{{ ' on' if session.get('admin') or session.get('repairer_id') or session.get('owner') }}" aria-label="Account" aria-haspopup="true" aria-expanded="false">{% if local_account %}<span class="nav-user-initial" aria-hidden="true">{{ local_account.name[:1]|upper }}</span>{% else %}<svg class="nav-user-icon" aria-hidden="true"><use href="#i-user"/></svg>{% endif %}</button>
       <span class="nav-tip" role="menu" aria-label="Account">

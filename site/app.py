@@ -240,6 +240,7 @@ def site_identity():
         "switch_accounts": _switch_accounts() if ACCOUNT_SWITCH else None,
         "account_switch": ACCOUNT_SWITCH,
         "messages_unread": _unread_total(),
+        "needs_you": _needs_you_count(),
         "csrf": csrf_token(),
     }
 
@@ -1035,6 +1036,43 @@ def _unread_messages(job_id, actor):
             continue
         n += 1
     return n
+
+
+def _needs_you_count():
+    """How many jobs are waiting on the signed-in account (header badge)."""
+    try:
+        if session.get("admin"):
+            refs_by = {}
+            for r in con.execute("SELECT job_id, status, review_at, repairer_done_at, appointment_id FROM referrals"):
+                refs_by.setdefault(r["job_id"], []).append(r)
+            return sum(1 for j in db.listing(con, "all")
+                       if _concierge_rank(dict(j), refs_by.get(j["id"], []))[0] <= 4)
+        rid = session.get("repairer_id")
+        if rid:
+            return sum(1 for r in db.referrals_for_repairer(con, rid)
+                       if not _booking_cancelled(r) and _repairer_cta(dict(r))[1])
+        if session.get("owner"):
+            email = (session.get("owner_email") or "").strip().lower()
+            n = 0
+            for j in con.execute("SELECT * FROM jobs WHERE lower(email) = ? AND email != ''", (email,)).fetchall():
+                refs = db.referrals(con, j["id"])
+                booked = next((r for r in refs if r["status"] in ("booked", "done")), None)
+                if j["amount_cents"] and not j["paid"] and j["status"] != "closed":
+                    n += 1
+                elif booked and booked["status"] == "booked" and not _booking_cancelled(booked) and (
+                        (booked["repairer_done_at"] and not booked["owner_done_at"])
+                        or ((_where_view(dict(j), booked, "owner") or {}).get("editable")
+                            and (_where_view(dict(j), booked, "owner") or {}).get("mode") == "mobile"
+                            and not (_where_view(dict(j), booked, "owner") or {}).get("set"))):
+                    n += 1
+                elif booked and booked["status"] == "done" and not booked["paid_at"]:
+                    n += 1
+                elif not booked and any(r["status"] == "quoted" for r in refs):
+                    n += 1
+            return n
+    except Exception as e:
+        app.logger.warning("needs-you count failed: %s", e)
+    return 0
 
 
 def _unread_total():
