@@ -2890,7 +2890,8 @@ def _earnings(tzname):
             "coming": money(coming), "next_invoice": _short_date(_next_invoice_day(today))}
 
 
-@app.get("/admin/reports")
+@app.get("/admin/reports")  # the old address still works
+@app.get("/admin/stats")
 @admin_required
 def admin_reports():
     tzname = os.environ.get("CONCIERGE_TZ", DEFAULT_TZ)
