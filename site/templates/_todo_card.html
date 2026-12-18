@@ -1,0 +1,37 @@
+{# "Needs your attention" for every account. The rows come from _attention() in
+   app.py, the same list the bell in the header counts. #}
+    <section class="card dash-todo" aria-label="Needs your attention">
+      <div class="todo-head">
+        <h2>Needs your attention</h2>
+        {% if tasks %}<span class="todo-count">{{ tasks|length }}</span>{% endif %}
+      </div>
+      {% if tasks %}
+      <ul class="todo-list">
+        {% for t in tasks %}
+        <li class="todo-item">
+          <span class="todo-body"><b>{{ t.title }}</b><span>{{ t.text }}</span></span>
+          {% if t.contact %}
+          <span class="todo-actions">
+            {% if t.contact.sms %}<a class="btn small" href="{{ t.contact.sms }}">Text</a>{% endif %}
+            {% if t.contact.phone %}<a class="btn quiet small" href="tel:{{ t.contact.phone }}">Call</a>{% endif %}
+            <a class="btn quiet small" href="{{ t.href }}">Open</a>
+            <form method="post" action="{{ url_for('followup_mark') }}">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="job_id" value="{{ t.contact.job_id }}">
+              <input type="hidden" name="audience" value="{{ t.contact.audience }}">
+              <button class="btn quiet small" type="submit" title="I&rsquo;ve called or texted them">Done</button>
+            </form>
+          </span>
+          {% else %}
+          <a class="btn small{{ '' if t.main else ' quiet' }}" href="{{ t.href }}">{{ t.btn }}</a>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% elif no_jobs %}
+      <p class="todo-clear">Got a fault? Send a few photos and Ben will tell you what it is, if it&rsquo;s safe, and what it should cost.</p>
+      <p class="todo-clear" style="padding-top:0"><a class="btn small" href="{{ url_for('start') }}">Get a Pulse Check</a></p>
+      {% else %}
+      <p class="todo-clear todo-allclear">All clear. Nothing needs you right now.</p>
+      {% endif %}
+    </section>

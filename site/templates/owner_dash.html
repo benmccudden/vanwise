@@ -16,52 +16,7 @@
       <h1>Dashboard</h1>
     </div>
 
-    {# Every step only the owner can take, one task per job, most urgent first. #}
-    {% set tasks = [] %}
-    {% for job in jobs %}
-      {% set van = job.van or job.category or 'your van' %}
-      {% set b = job.booked_ref %}
-      {% if job.amount_cents and not job.paid and job.status != 'closed' and not job.report_ready %}
-        {% set _ = tasks.append({'p': 1, 'title': 'Pay for your Pulse Check', 'text': 'For ' ~ van ~ '. Ben starts once payment is through.', 'href': url_for('status', token=job.token), 'btn': 'Pay', 'main': True}) %}
-      {% endif %}
-      {% if job.needs_location %}
-        {% set _ = tasks.append({'p': 2, 'title': 'Tell ' ~ b.business ~ ' where your van is', 'text': 'They are coming to ' ~ van ~ (' on ' ~ b.date_label if b.date_label else '') ~ '. Add the address or caravan park.', 'href': url_for('status', token=job.token) ~ '#van-location', 'btn': 'Add', 'main': True}) %}
-      {% endif %}
-      {% if b and b.status == 'booked' and b.repairer_done_at and not b.owner_done_at %}
-        {% set _ = tasks.append({'p': 2, 'title': 'Confirm the repair is done', 'text': b.business ~ ' has marked ' ~ van ~ ' as repaired. Check it and confirm.', 'href': url_for('status', token=job.token) ~ '#quote', 'btn': 'Confirm', 'main': True}) %}
-      {% endif %}
-      {% for q in (job.quoted_refs if not b else []) %}
-        {% set _ = tasks.append({'p': 3, 'title': 'Accept or counter a quote', 'text': q.business ~ ' quoted ' ~ (q.amount_label or 'for the job') ~ ' for ' ~ van ~ '.', 'href': url_for('status', token=job.token) ~ '#quote', 'btn': 'Review', 'main': True}) %}
-      {% endfor %}
-      {% if job.report_ready and not job.quoted_refs and not b and not job.countered_ref and not job.has_refs %}
-        {% set _ = tasks.append({'p': 5, 'title': 'Read your Pulse Check', 'text': 'Your answer for ' ~ van ~ ' is ready.', 'href': url_for('status_report', token=job.token), 'btn': 'Read', 'main': False}) %}
-      {% endif %}
-      {% if job.unread %}
-        {% set _ = tasks.append({'p': 6, 'title': 'Read ' ~ job.unread ~ ' new message' ~ ('' if job.unread == 1 else 's'), 'text': 'About ' ~ van ~ '.', 'href': url_for('status', token=job.token) ~ '#messages', 'btn': 'Read', 'main': False}) %}
-      {% endif %}
-    {% endfor %}
-
-    <section class="card dash-todo" aria-label="Needs your attention">
-      <div class="todo-head">
-        <h2>Needs your attention</h2>
-        {% if tasks %}<span class="todo-count">{{ tasks|length }}</span>{% endif %}
-      </div>
-      {% if tasks %}
-      <ul class="todo-list">
-        {% for t in tasks|sort(attribute='p') %}
-        <li class="todo-item">
-          <span class="todo-body"><b>{{ t.title }}</b><span>{{ t.text }}</span></span>
-          <a class="btn small{{ '' if t.main else ' quiet' }}" href="{{ t.href }}">{{ t.btn }}</a>
-        </li>
-        {% endfor %}
-      </ul>
-      {% elif jobs %}
-      <p class="todo-clear todo-allclear">All clear. Nothing needs you right now.</p>
-      {% else %}
-      <p class="todo-clear">Got a fault? Send a few photos and Ben will tell you what it is, if it&rsquo;s safe, and what it should cost.</p>
-      <p class="todo-clear" style="padding-top:0"><a class="btn small" href="{{ url_for('start') }}">Get a Pulse Check</a></p>
-      {% endif %}
-    </section>
+    {% set no_jobs = not jobs %}{% include "_todo_card.html" %}
 
     {% set visits = jobs|selectattr('next_appt')|list %}
     {% if visits %}

@@ -1067,36 +1067,206 @@ def _unread_messages(job_id, actor):
     return n
 
 
+def _attention():
+    """Everything waiting on the signed-in account, most urgent first. The
+    "Needs your attention" list shows these rows and the bell counts them, so
+    the two always agree: add any new kind of task here and nowhere else."""
+    if "attention" not in g:
+        actor = _message_actor(local_only=True)
+        if not actor:
+            return []
+        tasks = {"admin": _admin_tasks, "repairer": _repairer_tasks,
+                 "owner": _owner_tasks}[actor[0]]()
+        # New messages join the job's own row, or get one if it has none.
+        for j in _scoped_jobs(actor):
+            n = _unread_messages(j["id"], actor)
+            if not n:
+                continue
+            words = f"{n} new message{'' if n == 1 else 's'}"
+            row = next((t for t in tasks if t["job_id"] == j["id"]), None)
+            if row:
+                row["text"] += f" {words}."
+                continue
+            if actor[0] == "admin":
+                href = url_for("admin_job", job_id=j["id"])
+            elif actor[0] == "repairer":
+                href = url_for("repairer_job", token=j["brief_token"])
+            else:
+                href = url_for("status", token=j["token"]) + "#messages"
+            tasks.append(_task(9, f"Read {words}", "About " + _van_words(j, actor[0]) + ".",
+                               href, "Read", False, j["id"]))
+        g.attention = sorted(tasks, key=lambda t: t["p"])
+    return g.attention
+
+
+def _task(p, title, text, href, btn, main=True, job_id="", contact=None):
+    return {"p": p, "title": title, "text": text, "href": href, "btn": btn,
+            "main": main, "job_id": job_id, "contact": contact}
+
+
+def _van_words(job, audience):
+    van = job["van"] or job["category"] or "the van"
+    first = _first_name(job["name"] or "")
+    return van if audience == "owner" or not first else f"{first}'s {van}"
+
+
+def _admin_tasks():
+    out = []
+    refs_by = {}
+    for r in con.execute("SELECT job_id, status, review_at, repairer_done_at, appointment_id, paid_at FROM referrals"):
+        refs_by.setdefault(r["job_id"], []).append(r)
+    finding = set()
+    for j in db.listing(con, "all"):
+        j = dict(j)
+        rank = _concierge_rank(j, refs_by.get(j["id"], []))[0]
+        link, who, van = url_for("admin_job", job_id=j["id"]), _first_name(j["name"] or "") or "the owner", _van_words(j, "admin")
+        if rank == 1:
+            out.append(_task(1, "Check a finished job", f"A repairer has asked you to review the work on {van}.", link, "Review", True, j["id"]))
+        elif rank == 2:
+            out.append(_task(2, f"Send {who} their Pulse Check", f"The one for {van} is built and ready.", link, "Send", True, j["id"]))
+        elif rank == 3:
+            started = j["status"] == "building"
+            out.append(_task(3, f"{'Finish' if started else 'Build'} {who}'s Pulse Check",
+                             f"{j['van'] or 'Van not given'}, paid and waiting. Answer due within 24 hours.",
+                             link, "Finish" if started else "Build", True, j["id"]))
+        elif rank == 4:
+            finding.add(j["id"])
+            passed = bool(refs_by.get(j["id"]))
+            sent = _days_since(j["sent_at"])
+            out.append(_task(4, f"Find {'another' if passed else 'a'} repairer for {who}",
+                             ("Every repairer so far has passed on the " + (j["van"] or "job") + "." if passed
+                              else f"{j['van'] or 'The van'} has no repairer yet." + (f" Pulse Check sent {sent}." if sent else "")),
+                             link, "Find", True, j["id"]))
+    for r in con.execute("SELECT id, name, business FROM repairers WHERE approval_status = 'pending' ORDER BY created_at"):
+        out.append(_task(5, f"Approve {r['business'] or r['name'] or 'a new repairer'}",
+                         "New repairer. Check their licences, then approve or decline.", url_for("repairer_admin"), "Review"))
+    fu = db.followups(con)
+    for r in fu["briefs"]:
+        job = db.get(con, r["job_id"])
+        if not job:
+            continue
+        biz = r["repairer_business"] or r["repairer_name"]
+        reminder = ("Hi " + biz + ", Ben from VanPulse here, just following up on the repair "
+                    "brief I sent on " + pretty(r["sent_at"]) + " for a " + (job["van"] or "caravan")
+                    + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "")
+                    + " (" + job["id"] + ").\n\nRepair brief: " + brief_url(job) + "\n\n"
+                    "Did you get a chance to look at it? Happy to resend photos "
+                    "or video if that helps. The owner is keen to get it sorted.\n\nThanks, Ben")
+        last = _last_text(r["job_id"], "repairer:" + str(r["repairer_id"]), r["sent_at"])
+        out.append(_task(6, f"Ask {biz} if they can take the job",
+                         f"Brief for {_van_words(job, 'admin')} sent {_days_since(r['sent_at'])}"
+                         + (f", reminded {_days_since(last)}" if last else "") + ". No reply yet.",
+                         url_for("admin_job", job_id=r["job_id"]), "Open", True, r["job_id"],
+                         {"sms": sms_href(r["repairer_phone"], reminder) if r["repairer_phone"] else "",
+                          "phone": r["repairer_phone"], "job_id": r["job_id"],
+                          "audience": f"repairer:{r['repairer_id']}"}))
+    for j in fu["owners"]:
+        if j["id"] in finding:  # already listed above
+            continue
+        first = _first_name(j["name"] or "")
+        check_in = ("Hi " + (first or "there") + ", it's Ben from VanPulse just checking in. "
+                    "How did you get on after your Pulse Check? Is the van sorted, "
+                    "or has anything not matched what I described? Just reply here "
+                    "and I'll happily take another look.\n\nThanks, Ben")
+        last = _last_text(j["id"], "owner", j["sent_at"])
+        out.append(_task(7, f"Ask {first or 'the owner'} how the repair went",
+                         f"Pulse Check for {j['van'] or j['id']} sent {_days_since(j['sent_at'])}"
+                         + (f", checked in {_days_since(last)}" if last else "") + ".",
+                         url_for("admin_job", job_id=j["id"]), "Open", True, j["id"],
+                         {"sms": sms_href(j["phone"], check_in) if j["phone"] else "",
+                          "phone": j["phone"], "job_id": j["id"], "audience": "owner"}))
+    for rid, f in _fee_summaries().items():
+        if f["overdue"]:
+            rep = db.get_repairer(con, rid)
+            out.append(_task(8, "Overdue fees: " + ((rep["business"] or rep["name"]) if rep else "a repairer"),
+                             f"{_money_cents(len(f['billed_unpaid']) * FEE_PER_JOB_CENTS)} not paid on time. VanPulse has reminded them.",
+                             url_for("repairer_admin"), "View", False))
+    return out
+
+
+def _repairer_tasks():
+    rid = session.get("repairer_id")
+    d = dict(db.get_repairer(con, rid))
+    refs = [dict(x) for x in db.referrals_for_repairer(con, rid)]
+    for r in refs:
+        r["cta"] = _repairer_cta(r)
+    out = []
+    for r in _split_repairer_refs(refs)[0]:
+        if not r["cta"][1]:
+            continue
+        q, st = _quote_view(r), r["status"]
+        first = _first_name(r.get("owner_name") or "")
+        who = (f"{first}'s " if first else "") + (r.get("van") or r["job_id"])
+        link = url_for("repairer_job", token=r["brief_token"]) if r.get("brief_token") else url_for("repairer_briefs")
+        if st == "countered":
+            t = (1, "Answer a counter-offer", f"The owner offered {q.get('counter_amount_label') or 'a different price'} for {who}.", link, "Respond", True)
+        elif st == "sent":
+            t = (2, "Reply to a new brief", who + (" in " + _with_state(r["suburb"]) if r.get("suburb") else "") + ". Quote for it, or pass.", link, "Reply", True)
+        elif st == "booked":
+            t = (6, "Mark the job done", who + (f", booked for {q['date_label']}" if q.get("date_label") else "") + ".", link + "#finish-job", "Open", False)
+        elif st == "done":
+            t = (7, "Mark the job paid", f"{who} is done. Mark it paid once {q.get('amount_label') or 'the money'} arrives.", link + "#finish-job", "Open", False)
+        else:
+            t = (3, r["cta"][1], who + ".", link, r["cta"][1], True)
+        out.append(_task(*t, job_id=r["job_id"]))
+    fees = _fee_summaries().get(rid)
+    if fees and fees["billed_unpaid"]:
+        tz = d.get("timezone") or _tz_from_place(d.get("area") or "")
+        day = _fee_day(fees["billed_unpaid"][0]["fee_billed_at"], tz)
+        by = _short_date(day + datetime.timedelta(days=FEE_DUE_DAYS)) if day else ""
+        amount, home = _money_cents(len(fees["billed_unpaid"]) * FEE_PER_JOB_CENTS), url_for("repairer_dashboard") + "#fees"
+        out.append(_task(0, "Pay your overdue VanPulse fees", f"{amount} was due by {by}. New briefs pause until it is paid.", home, "Pay")
+                   if fees["overdue"] else
+                   _task(5, "Pay your VanPulse fees", f"{amount} is due by {by}.", home, "Pay", False))
+    if not d.get("hourly_rate"):
+        out.append(_task(4, "Add your hourly rate", "Your quotes are worked out from it.", url_for("repairer_profile"), "Add"))
+    docs = _license_docs(rid)
+    if any(x["status"] == "expired" for x in docs):
+        out.append(_task(4, "Replace an expired licence", "Upload a current copy so you keep getting briefs.", url_for("repairer_licences"), "Upload"))
+    if any(x["status"] == "expiring" for x in docs):
+        out.append(_task(7, "Renew a licence soon", "One expires within 30 days.", url_for("repairer_licences"), "Check", False))
+    if not docs:
+        out.append(_task(8, "Upload your licences", "So Concierge can see you are licensed for the work.", url_for("repairer_licences"), "Upload", False))
+    return out
+
+
+def _owner_tasks():
+    out = []
+    for j in _scoped_jobs(("owner", "owner", "")):
+        refs = [dict(r) for r in db.referrals(con, j["id"])]
+        van = j["van"] or j["category"] or "your van"
+        link = url_for("status", token=j["token"])
+        add = lambda p, title, text, href, btn, main=True: out.append(_task(p, title, text, href, btn, main, j["id"]))
+        if not j["paid"] and j["status"] != "closed":
+            add(1, "Pay for your Pulse Check", f"For {van}. "
+                + ("It's ready to read." if j["report_ready"] else "Ben starts once payment is through."), link + "#payment", "Pay")
+        b = next((r for r in refs if r["status"] in ("booked", "done")), None)
+        if b and not _booking_cancelled(b):
+            q = _quote_view(b)
+            w = _where_view(j, b, "owner")
+            if w and w["mode"] == "mobile" and not w["set"] and w["editable"]:
+                add(2, f"Tell {q['business']} where your van is",
+                    f"They are coming to {van}" + (f" on {q['date_label']}" if q.get("date_label") else "")
+                    + ". Add the address or caravan park.", link + "#van-location", "Add")
+            if b["status"] == "booked" and b["repairer_done_at"] and not b["owner_done_at"]:
+                add(2, "Confirm the repair is done", f"{q['business']} has marked {van} as repaired. Check it and confirm.", link + "#quote", "Confirm")
+            if b["status"] == "done" and not b["paid_at"]:
+                add(4, f"Pay {q['business']}", f"{van} is repaired. Pay them {q.get('amount_label') or 'for the job'} directly. "
+                    "This clears once they mark it paid.", link, "Open")
+        if not b:
+            for r in refs:
+                if r["status"] == "quoted":
+                    q = _quote_view(r)
+                    add(3, "Accept or counter a quote", f"{q['business']} quoted {q.get('amount_label') or 'for the job'} for {van}.", link + "#quote", "Review")
+        if j["report_ready"] and not refs and j["status"] != "closed" and j["paid"]:
+            add(5, "Read your Pulse Check", f"Your answer for {van} is ready.", url_for("status_report", token=j["token"]), "Read", False)
+    return out
+
+
 def _needs_you_count():
-    """How many jobs are waiting on the signed-in account (header badge)."""
+    """What the bell shows: exactly the rows in "Needs your attention"."""
     try:
-        if session.get("admin"):
-            refs_by = {}
-            for r in con.execute("SELECT job_id, status, review_at, repairer_done_at, appointment_id, paid_at FROM referrals"):
-                refs_by.setdefault(r["job_id"], []).append(r)
-            return sum(1 for j in db.listing(con, "all")
-                       if _concierge_rank(dict(j), refs_by.get(j["id"], []))[0] <= 4)
-        rid = session.get("repairer_id")
-        if rid:
-            return sum(1 for r in db.referrals_for_repairer(con, rid)
-                       if not _booking_cancelled(r) and _repairer_cta(dict(r))[1])
-        if session.get("owner"):
-            email = (session.get("owner_email") or "").strip().lower()
-            n = 0
-            for j in con.execute("SELECT * FROM jobs WHERE lower(email) = ? AND email != ''", (email,)).fetchall():
-                refs = db.referrals(con, j["id"])
-                booked = next((r for r in refs if r["status"] in ("booked", "done")), None)
-                if j["amount_cents"] and not j["paid"] and j["status"] != "closed":
-                    n += 1
-                elif booked and booked["status"] == "booked" and not _booking_cancelled(booked) and (
-                        (booked["repairer_done_at"] and not booked["owner_done_at"])
-                        or ((_where_view(dict(j), booked, "owner") or {}).get("editable")
-                            and (_where_view(dict(j), booked, "owner") or {}).get("mode") == "mobile"
-                            and not (_where_view(dict(j), booked, "owner") or {}).get("set"))):
-                    n += 1
-                elif not booked and any(r["status"] == "quoted" for r in refs):
-                    n += 1
-            return n
+        return len(_attention())
     except Exception as e:
         app.logger.warning("needs-you count failed: %s", e)
     return 0
@@ -1941,7 +2111,6 @@ def status_report(token):
 def owner_dashboard():
     email = (session.get("owner_email") or "").strip().lower()
     jobs = []
-    unread_total = 0
     rows = []
     if session.get("test_switch"):
         rows = con.execute(
@@ -1953,36 +2122,20 @@ def owner_dashboard():
             " ORDER BY created_at DESC", (email,)).fetchall()
     for r in rows:
         j = dict(r)
-        unread = _unread_messages(j["id"], ("owner", "owner", ""))
-        j["unread"] = unread
-        unread_total += unread
         today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
         nxt = next((r for r in db.appointments_for_job(con, j["id"])
                     if r["status"] == "scheduled" and r["appt_date"] >= today), None)
         j["next_appt"] = _appt_view(nxt) if nxt else None
         job_refs = db.referrals(con, j["id"])
-        j["quoted_refs"] = [_quote_view(r) for r in job_refs if r["status"] == "quoted"]
-        j["countered_ref"] = next((_quote_view(r) for r in job_refs
-                                   if r["status"] == "countered"), None)
         j["booked_ref"] = next((_quote_view(r) for r in job_refs
                                 if r["status"] in ("booked", "done")), None)
-        _w = _where_view(j, next((r for r in job_refs if r["status"] in ("booked", "done")), None), "owner")
-        j["needs_location"] = bool(_w and _w["mode"] == "mobile" and not _w["set"] and _w["editable"])
-        j["has_refs"] = bool(job_refs)
         j["rank"] = _owner_rank(j, job_refs)
         j["stage"] = _job_stage(j, job_refs)
         jobs.append(j)
-    first_unread = next((j for j in jobs if j["unread"]), None)
-    first_quote = next((j for j in jobs if j["quoted_refs"]), None)
-    first_ready = next((j for j in jobs if j["report_ready"]), None)
     by_rank = sorted(jobs, key=lambda x: x["rank"])
-    return render_template("owner_dash.html", jobs=jobs, pretty=pretty,
+    return render_template("owner_dash.html", jobs=jobs, tasks=_attention(), pretty=pretty,
                            active_jobs=[x for x in by_rank if x["rank"] < 90],
                            completed_jobs=[x for x in by_rank if x["rank"] >= 90],
-                           unread_total=unread_total,
-                           first_unread_token=first_unread["token"] if first_unread else "",
-                           first_quote_token=first_quote["token"] if first_quote else "",
-                           first_ready_token=first_ready["token"] if first_ready else "",
                            owner_email=email)
 
 
@@ -2753,13 +2906,11 @@ def admin():
         tile_counts[j["stage_group"]] += 1
     if status == "unpaid":
         jobs = [j for j in jobs if j["stage"] == "unpaid"]
-    elif status == "to-build":  # the dashboard's "Build" task: new and started
-        jobs = [j for j in jobs if j["stage"] in ("new", "building")]
     elif status in tile_counts:
         jobs = [j for j in jobs if j["stage_group"] == status]
     active = sorted((j for j in jobs if j["rank"] < 90), key=lambda j: j["rank"])
     completed = [j for j in jobs if j["rank"] >= 90]
-    labels = {"all": "All jobs", "unpaid": "Unpaid", "to-build": "Pulse Checks to build", **{k: l for k, l, _ in STAGE_TILES}}
+    labels = {"all": "All jobs", "unpaid": "Unpaid", **{k: l for k, l, _ in STAGE_TILES}}
     return render_template("admin_list.html", jobs=active, completed=completed,
                            counts=db.counts(con),
                            status=status, pretty=pretty, money=money,
@@ -3220,69 +3371,9 @@ def _last_text(job_id, prefix, after):
 @app.get("/dashboard")
 @admin_required
 def dashboard():
-    raw_fu = db.followups(con)
-    briefs = []
-    for r in raw_fu["briefs"]:
-        d = dict(r)
-        job = db.get(con, d["job_id"])
-        if job:
-            reminder = ("Hi " + (d["repairer_business"] or d["repairer_name"])
-                        + ", Ben from VanPulse here, just following up on the repair "
-                        "brief I sent on " + pretty(d["sent_at"]) + " for a "
-                        + (job["van"] or "caravan")
-                        + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "")
-                        + " (" + job["id"] + ").\n\n"
-                        "Repair brief: " + brief_url(job) + "\n\n"
-                        "Did you get a chance to look at it? Happy to resend photos "
-                        "or video if that helps. The owner is keen to get it sorted."
-                        "\n\nThanks, Ben")
-            d["reminder_sms_href"] = (sms_href(d["repairer_phone"], reminder)
-                                      if d["repairer_phone"] else "")
-        d["sent_ago"] = _days_since(d["sent_at"])
-        last = _last_text(d["job_id"], "repairer:" + str(d["repairer_id"]), d["sent_at"])
-        d["last_text_ago"] = _days_since(last) if last else ""
-        briefs.append(d)
-    owners = []
-    for j in raw_fu["owners"]:
-        d = dict(j)
-        first = (d["name"] or "there").split()[0]
-        check_in = ("Hi " + first + ", it's Ben from VanPulse just checking in. "
-                    "How did you get on after your Pulse Check? Is the van sorted, "
-                    "or has anything not matched what I described? Just reply here "
-                    "and I'll happily take another look.\n\nThanks, Ben")
-        d["sms_href"] = sms_href(d["phone"], check_in) if d["phone"] else ""
-        d["sent_ago"] = _days_since(d["sent_at"])
-        last = _last_text(d["id"], "owner", d["sent_at"])
-        d["last_text_ago"] = _days_since(last) if last else ""
-        owners.append(d)
-    all_jobs = db.listing(con)
-    ready_count = sum(1 for j in all_jobs
-                      if j["report_ready"] and j["status"] == "ready")
-    not_built = sum(1 for j in all_jobs if j["status"] in ("new", "building")
-                    and (j["paid"] or not j["amount_cents"]))
-    review_rows = con.execute(
-        "SELECT r.job_id FROM referrals r"
-        " WHERE r.status = 'booked' AND r.review_at != ''"
-        " ORDER BY r.review_at").fetchall()
-    applications = con.execute(
-        "SELECT COUNT(*) AS n FROM repairers WHERE approval_status = 'pending'"
-    ).fetchone()["n"]
-    fee_overdue_n = len(_fee_overdue_ids())
-    action_counts = {
-        "ready": ready_count,
-        "not_built": not_built,
-        "followups": len(briefs) + len(owners),
-        "reviews": len(review_rows),
-        "applications": applications,
-        "fee_overdue": fee_overdue_n,
-    }
-    action_counts["total"] = sum(action_counts.values())
-    action_counts["first_review_job"] = review_rows[0]["job_id"] if review_rows else ""
-    return render_template("dashboard.html", briefs=briefs, owners=owners,
-                           jobs=all_jobs, counts=db.counts(con),
+    return render_template("dashboard.html", tasks=_attention(),
                            upcoming_appts=[_appt_view(r) for r in
                                            db.upcoming_appointments(con, limit=5)],
-                           action_counts=action_counts,
                            pretty=pretty, csrf=csrf_token())
 
 
@@ -4486,10 +4577,7 @@ def repairer_dashboard():
                            fees=fees, fee_by=fee_by, fees_mode=_fees_mode(),
                            next_invoice=_short_date(_next_invoice_day(today)),
                            completed_refs=completed_refs, aggregate=aggregate,
-                           action_pending=sum(1 for x in refs if x["status"] == "sent"),
-                           action_docs_expired=sum(1 for x in docs if x["status"] == "expired"),
-                           action_docs_expiring=sum(1 for x in docs if x["status"] == "expiring"),
-                           license_docs=docs,
+                           tasks=_attention(),
                            pretty=pretty, csrf=csrf_token())
 
 

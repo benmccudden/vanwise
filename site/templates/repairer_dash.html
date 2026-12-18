@@ -14,55 +14,8 @@
 
     <div class="dash-head"><h1>Dashboard</h1></div>
 
-    {# Every step only the repairer can take, most urgent first. #}
-    {% set tasks = [] %}
-    {% for ref in refs %}
-      {% set who = (ref.owner_first ~ "'s " if ref.owner_first else '') ~ (ref.van or ref.job_id) %}
-      {% set link = url_for('repairer_job', token=ref.brief_token) if ref.brief_token else url_for('repairer_briefs') %}
-      {% if ref.status == 'countered' %}
-        {% set _ = tasks.append({'p': 1, 'title': 'Answer a counter-offer', 'text': 'The owner offered ' ~ (ref.quote.counter_amount_label or 'a different price') ~ ' for ' ~ who ~ '.', 'href': link, 'btn': 'Respond', 'main': True}) %}
-      {% elif ref.status == 'sent' %}
-        {% set _ = tasks.append({'p': 2, 'title': 'Reply to a new brief', 'text': who ~ (' in ' ~ (ref.suburb|with_state) if ref.suburb else '') ~ '. Quote for it, or pass.', 'href': link, 'btn': 'Reply', 'main': True}) %}
-      {% elif ref.status == 'accepted' %}
-        {% set _ = tasks.append({'p': 3, 'title': 'Send your quote', 'text': 'You said you can take ' ~ who ~ '. The owner is waiting on a price.', 'href': link, 'btn': 'Quote', 'main': True}) %}
-      {% elif ref.status == 'booked' and not ref.repairer_done_at and visit_due(ref) %}
-        {% set _ = tasks.append({'p': 6, 'title': 'Mark the job done', 'text': who ~ (', booked for ' ~ ref.quote.date_label if ref.quote and ref.quote.date_label else '') ~ '.', 'href': link, 'btn': 'Open', 'main': False}) %}
-      {% elif ref.status == 'done' and not ref.paid_at %}
-        {% set _ = tasks.append({'p': 7, 'title': 'Mark the job paid', 'text': who ~ ' is done. Mark it paid once ' ~ ((ref.quote.amount_label) or 'the money') ~ ' arrives.', 'href': link ~ '#finish-job', 'btn': 'Open', 'main': False}) %}
-      {% endif %}
-    {% endfor %}
     {% set owed = fees.billed_unpaid|length %}
-    {% if fees.overdue %}
-      {% set _ = tasks.append({'p': 0, 'title': 'Pay your overdue VanPulse fees', 'text': '$' ~ owed * 30 ~ ' was due by ' ~ fee_by ~ '. New briefs pause until it is paid.', 'href': '#fees', 'btn': 'Pay', 'main': True}) %}
-    {% endif %}
-    {% if action_docs_expired %}
-      {% set _ = tasks.append({'p': 4, 'title': 'Replace an expired licence', 'text': 'Upload a current copy so you keep getting briefs.', 'href': url_for('repairer_licences'), 'btn': 'Upload', 'main': True}) %}
-    {% endif %}
-    {% if action_docs_expiring %}
-      {% set _ = tasks.append({'p': 7, 'title': 'Renew a licence soon', 'text': 'One expires within 30 days.', 'href': url_for('repairer_licences'), 'btn': 'Check', 'main': False}) %}
-    {% endif %}
-    {% if not license_docs %}
-      {% set _ = tasks.append({'p': 8, 'title': 'Upload your licences', 'text': 'So Concierge can see you are licensed for the work.', 'href': url_for('repairer_licences'), 'btn': 'Upload', 'main': False}) %}
-    {% endif %}
-
-    <section class="card dash-todo" aria-label="Needs your attention">
-      <div class="todo-head">
-        <h2>Needs your attention</h2>
-        {% if tasks %}<span class="todo-count">{{ tasks|length }}</span>{% endif %}
-      </div>
-      {% if tasks %}
-      <ul class="todo-list">
-        {% for t in tasks|sort(attribute='p') %}
-        <li class="todo-item">
-          <span class="todo-body"><b>{{ t.title }}</b><span>{{ t.text }}</span></span>
-          {% if t.href %}<a class="btn small{{ '' if t.main else ' quiet' }}" href="{{ t.href }}">{{ t.btn }}</a>{% endif %}
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="todo-clear todo-allclear">All clear. Nothing needs you right now.</p>
-      {% endif %}
-    </section>
+    {% include "_todo_card.html" %}
 
     <section class="card" aria-label="This week">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>This week</h2>
