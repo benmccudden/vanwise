@@ -1829,14 +1829,18 @@ def repairer_job(token):
             appt = _appt_view(a_)
     actions_html = render_report_page(job, readonly=True, only="repairer",
                                       brief_token=token, actions_only=True)
+    prog_ref = mine
+    if mine and _booking_cancelled(mine):
+        mine = dict(mine)
+        mine["status"] = "cancelled"
     status_label = {"sent": "new brief", "accepted": "accepted", "quoted": "quoted",
                     "countered": "counter-offer", "booked": "booked", "done": "complete",
-                    "declined": "passed"}.get(mine["status"] if mine else "", "brief")
+                    "declined": "passed", "cancelled": "cancelled"}.get(mine["status"] if mine else "", "brief")
     return render_template(
         "repairer_job.html", job=job, ref=mine, token=token, appt=appt,
         status_label=status_label, owner_first=_first_name(job["name"] or ""),
-        prog=job_progress(job, refs, "repairer", mine) if mine else None,
-        where=_where_view(job, mine, "repairer") if mine else None,
+        prog=job_progress(job, refs, "repairer", prog_ref) if mine else None,
+        where=_where_view(job, prog_ref, "repairer") if mine else None,
         actions_html=Markup(actions_html), pretty=pretty, csrf=csrf_token())
 
 
@@ -3797,11 +3801,15 @@ def _split_repairer_refs(refs):
     taken = {r["job_id"]: r["repairer_id"] for r in con.execute(
         "SELECT job_id, repairer_id FROM referrals WHERE status IN ('booked', 'done')")}
     active, completed = [], []
+    for r in refs:
+        if _booking_cancelled(r):
+            r["status"] = "cancelled"
+            r["cta"] = (8, "")
     for r in sorted(refs, key=lambda x: x["cta"][0]):
         lost = r["job_id"] in taken and taken[r["job_id"]] != r["repairer_id"] \
             and r["status"] not in ("booked", "done")
         r["lost"] = lost
-        (completed if lost or r["status"] in ("done", "declined") else active).append(r)
+        (completed if lost or r["status"] in ("done", "declined", "cancelled") else active).append(r)
     return active, completed
 
 
@@ -3834,8 +3842,19 @@ def _visit_date(ref):
         return None
 
 
+def _booking_cancelled(ref):
+    """True when a booked job's appointment was cancelled."""
+    if not ref or ref["status"] != "booked" or not ref["appointment_id"]:
+        return False
+    ap = con.execute("SELECT status FROM appointments WHERE id = ?",
+                     (ref["appointment_id"],)).fetchone()
+    return bool(ap and ap["status"] == "cancelled")
+
+
 def _visit_due(ref):
     """A repairer can mark a job done from the visit day on."""
+    if _booking_cancelled(ref):
+        return False
     d = _visit_date(ref)
     return d is None or d <= datetime.date.today()
 
@@ -4896,6 +4915,8 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
                              if x["repairer_id"] == session["repairer_id"]), None)
         if not chosen_c and refs:
             chosen_c = refs[0]
+        if chosen_c and _booking_cancelled(chosen_c):
+            chosen_c = None  # cancelled booking: nothing to complete
         if chosen_c and chosen_c["status"] == "countered":
             qv = _quote_view(chosen_c)
             counter_html = (

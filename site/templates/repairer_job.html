@@ -45,7 +45,7 @@
     </section>
     {% endif %}
 
-    {% set finished = ref and ref.status == 'done' %}
+    {% set finished = ref and ref.status in ('done', 'cancelled') %}
     {% if ref and ref.status == 'booked' %}
     <section class="card job-actions" id="finish-job" aria-label="Finish the job" style="order:1" hidden>
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Finish the job</h2>
