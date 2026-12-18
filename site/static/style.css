@@ -1659,3 +1659,18 @@ a.owner-job-row { display: block; color: inherit; }
    17px card headings, the same buttons). The brand font is the wordmark only. */
 .brief-btn { border-radius: 999px !important; font-size: .95em !important; font-weight: 700 !important; min-height: 44px !important; }
 .acct-pick-item { flex-shrink: 0; height: auto !important; min-height: 44px; padding-top: 7px; padding-bottom: 7px; line-height: 1.3; }
+/* Stats */
+.stats-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 12px; }
+.stats-tab { font: inherit; font-size: .88em; font-weight: 650; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-soft); background: #fff; color: var(--ink); cursor: pointer; }
+.stats-tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.stats-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.stats-table th, .stats-table td { padding: 7px 4px; border-top: 1px solid var(--line-soft); text-align: right; }
+.stats-table thead th { border-top: 0; font-size: .78em; color: var(--muted); font-weight: 650; text-transform: uppercase; letter-spacing: .04em; }
+.stats-table tbody th { text-align: left; font-weight: 650; }
+.stats-kpis { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 0 4px; font-size: .92em; color: var(--muted); }
+.stats-kpis b { color: var(--accent); font-size: 1.15em; margin-right: 3px; }
+.stats-sub { font-size: .95em; margin: 14px 0 6px; }
+.stats-times { margin: 0; display: grid; gap: 4px; }
+.stats-times > div { display: flex; justify-content: space-between; gap: 12px; font-size: .92em; }
+.stats-times dt { color: var(--muted); }
+.stats-times dd { margin: 0; font-weight: 650; text-align: right; }

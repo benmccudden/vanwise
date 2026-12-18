@@ -1,0 +1,49 @@
+{# Stats for one repairer (or all of them), four periods with tabs.
+   periods = _all_periods(...); stats_id unique per block; full = Concierge extras. #}
+<div class="stats-block" id="{{ stats_id }}">
+  <div class="stats-tabs" role="tablist">
+    {% for p in periods %}<button type="button" class="stats-tab{{ ' on' if p.key == 'month' }}" data-period="{{ p.key }}" role="tab" aria-selected="{{ 'true' if p.key == 'month' else 'false' }}">{{ p.label }}</button>{% endfor %}
+  </div>
+  {% for p in periods %}
+  <div class="stats-panel" data-period="{{ p.key }}"{% if p.key != 'month' %} hidden{% endif %}>
+    <table class="stats-table">
+      <thead><tr><th></th><th>Jobs</th><th>Value</th></tr></thead>
+      <tbody>
+        {% for r in p.rows %}<tr><th scope="row">{{ r.label }}</th><td>{{ r.n }}</td><td>{{ r.value }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <div class="stats-kpis">
+      <span><b>{{ p.win_rate }}</b> win rate</span>
+      <span><b>{{ p.response_rate }}</b> briefs answered</span>
+      <span><b>{{ p.avg_value }}</b> average job</span>
+    </div>
+    <h3 class="stats-sub">Typical times</h3>
+    <dl class="stats-times">
+      {% for label, v in p.times %}<div><dt>{{ label }}</dt><dd>{{ v }}</dd></div>{% endfor %}
+    </dl>
+    {% if full %}
+    <h3 class="stats-sub">More</h3>
+    <dl class="stats-times">
+      <div><dt>Counteroffers</dt><dd>{{ p.counters }} ({{ p.counters_won }} accepted)</dd></div>
+      <div><dt>Quotes vs estimate</dt><dd>{{ p.estimate.below }} below &middot; {{ p.estimate.within }} within &middot; {{ p.estimate.above }} above</dd></div>
+      <div><dt>Reviews requested</dt><dd>{{ p.reviews }}</dd></div>
+      <div><dt>VanPulse fees</dt><dd>{{ p.fees_billed }} billed &middot; {{ p.fees_paid }} paid</dd></div>
+      <div><dt>Completed by type</dt><dd>{% for c, n in p.categories %}{{ c }} {{ n }}{% if not loop.last %} &middot; {% endif %}{% else %}&ndash;{% endfor %}</dd></div>
+    </dl>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+<script>
+(function () {
+  var box = document.getElementById("{{ stats_id }}");
+  if (!box) return;
+  box.querySelectorAll(".stats-tab").forEach(function (t) {
+    t.addEventListener("click", function () {
+      var k = t.getAttribute("data-period");
+      box.querySelectorAll(".stats-tab").forEach(function (x) { var on = x === t; x.classList.toggle("on", on); x.setAttribute("aria-selected", on ? "true" : "false"); });
+      box.querySelectorAll(".stats-panel").forEach(function (pn) { pn.hidden = pn.getAttribute("data-period") !== k; });
+    });
+  });
+})();
+</script>

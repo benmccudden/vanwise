@@ -2548,6 +2548,21 @@ def _time_stats(all_jobs):
     return time_stats
 
 
+@app.get("/admin/reports")
+@admin_required
+def admin_reports():
+    tzname = os.environ.get("CONCIERGE_TZ", DEFAULT_TZ)
+    events = _ref_events()
+    per = []
+    for r in db.repairers(con):
+        mine = [e for e in events if e["rid"] == r["id"]]
+        if not mine:
+            continue
+        per.append({"id": r["id"], "name": r["business"] or r["name"], "stats": _all_periods(mine, tzname)})
+    return render_template("admin_reports.html", totals=_all_periods(events, tzname), per_repairer=per,
+                           time_stats=_time_stats([dict(j) for j in db.listing(con, "all")]))
+
+
 @app.get("/admin")
 @admin_required
 def admin():
@@ -2576,8 +2591,7 @@ def admin():
                            status_label=labels.get(status,
                                                    status.replace("-", " ").title()),
                            csrf=csrf_token(),
-                           statuses=db.STATUSES, tiles=STAGE_TILES, tile_counts=tile_counts,
-                           time_stats=_time_stats([dict(j) for j in db.listing(con, "all")]))
+                           statuses=db.STATUSES, tiles=STAGE_TILES, tile_counts=tile_counts)
 
 
 @app.get("/admin/job/<job_id>")
@@ -3296,6 +3310,13 @@ def repairer_admin():
         elif status != "rejected":
             rows.append(d)
     applications.sort(key=lambda d: d.get("created_at") or "")
+    _ev = _ref_events()
+    _tzn = os.environ.get("CONCIERGE_TZ", DEFAULT_TZ)
+    for d in rows:
+        st = _stats_for([e for e in _ev if e["rid"] == d["id"]], "month", _tzn)
+        rows_by = {x["label"]: x for x in st["rows"]}
+        d["month_summary"] = (f'{rows_by["Booked"]["n"]} booked ({rows_by["Booked"]["value"]}) \u00b7 '
+                              f'{rows_by["Completed"]["n"]} completed \u00b7 {st["win_rate"]} win rate')
     return render_template("repairers.html", repairers=rows, applications=applications,
                            payment_methods=PAYMENT_METHODS,
                            license_types=LICENSE_TYPES,
@@ -4132,7 +4153,9 @@ def repairer_dashboard():
     week_refs = sorted((r for r in refs if r["status"] == "booked"
                         and today.isoformat() <= (r["quote"].get("proposed_date") or "") <= week_end),
                        key=lambda r: (r["quote"]["proposed_date"], r["quote"].get("proposed_time") or ""))
-    return render_template("repairer_dash.html", repairer=d, refs=refs, week_refs=week_refs,
+    my_tz = d.get("timezone") or _tz_from_place(d.get("area") or "")
+    my_stats = _all_periods([e for e in _ref_events() if e["rid"] == d["id"]], my_tz)
+    return render_template("repairer_dash.html", repairer=d, refs=refs, week_refs=week_refs, my_stats=my_stats,
                            completed_refs=completed_refs, aggregate=aggregate,
                            action_pending=sum(1 for x in refs if x["status"] == "sent"),
                            action_docs_expired=sum(1 for x in docs if x["status"] == "expired"),
@@ -4205,6 +4228,177 @@ def _visit_due(ref):
 
 
 app.jinja_env.globals["visit_due"] = _visit_due
+
+
+
+# ---------------------------------------------------------------- repairer stats
+STAT_PERIODS = [("today", "Today"), ("week", "This week"), ("month", "This month"), ("year", "This year")]
+
+
+def _ts(v):
+    """A stored timestamp as an aware UTC datetime, or None."""
+    if not v:
+        return None
+    try:
+        d = datetime.datetime.fromisoformat(v)
+    except ValueError:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=datetime.timezone.utc)
+
+
+def _local_start(date_iso, time_hhmm, tzname):
+    try:
+        d = datetime.date.fromisoformat(date_iso)
+    except (TypeError, ValueError):
+        return None
+    mins = _hhmm_to_mins(time_hhmm or "") or 9 * 60
+    return datetime.datetime(d.year, d.month, d.day, mins // 60, mins % 60, tzinfo=_tz(tzname))
+
+
+def _period_start(period, tzname):
+    now = datetime.datetime.now(_tz(tzname))
+    day = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    if period == "week":
+        return day - datetime.timedelta(days=day.weekday())
+    if period == "month":
+        return day.replace(day=1)
+    if period == "year":
+        return day.replace(month=1, day=1)
+    return day
+
+
+def _fmt_span(mins):
+    if mins is None:
+        return "\u2013"
+    m = max(0, int(round(mins)))
+    if m < 60:
+        return f"{m} min"
+    if m < 48 * 60:
+        h, r = divmod(m, 60)
+        return f"{h}h {r:02d}m" if r else f"{h}h"
+    d = m / 1440
+    return f"{d:.1f} days".replace(".0 days", " days")
+
+
+def _ref_events():
+    """Every referral with the times of each step, for stats."""
+    comms = {}
+    for c in con.execute("SELECT job_id, kind, message, created_at FROM comms"
+                         " WHERE kind IN ('referral', 'appointment') ORDER BY id"):
+        comms.setdefault(c["job_id"], []).append(c)
+    jobs = {j["id"]: j for j in con.execute("SELECT id, category, report_json FROM jobs")}
+    appts = {a["id"]: a for a in con.execute("SELECT * FROM appointments")}
+    reps = {r["id"]: r for r in con.execute("SELECT * FROM repairers")}
+    out = []
+    for r in con.execute("SELECT * FROM referrals").fetchall():
+        r = dict(r)
+        rid, cs = r["repairer_id"], comms.get(r["job_id"], [])
+        pre = "repairer:" + rid + ":"
+        quoted = next((_ts(c["created_at"]) for c in cs if c["kind"] == "referral"
+                       and c["message"].startswith(pre) and "sent a quote" in c["message"]), None)
+        passed = next((_ts(c["created_at"]) for c in cs if c["kind"] == "referral"
+                       and c["message"].startswith(pre)
+                       and ("passed on the brief" in c["message"] or "declined the brief" in c["message"])), None)
+        ap = appts.get(r["appointment_id"] or "")
+        cancelled = None
+        if r["status"] == "booked" and ap and ap["status"] == "cancelled":
+            cancelled = next((_ts(c["created_at"]) for c in cs if c["kind"] == "appointment"
+                              and c["message"].startswith("Appointment cancelled")), None) \
+                or _local_start(ap["appt_date"], ap["start_time"], DEFAULT_TZ) or _ts(r["booked_at"])
+        booked = _ts(r["booked_at"]) if (r["status"] in ("booked", "done") or cancelled) else None
+        if r["status"] in ("booked", "done") and not booked and ap:
+            booked = _ts(ap["created_at"])
+        done = None
+        if r["status"] == "done":
+            done = max([t for t in (_ts(r["repairer_done_at"]), _ts(r["owner_done_at"])) if t] or [None],
+                       key=lambda t: t or datetime.datetime.min.replace(tzinfo=datetime.timezone.utc))
+        if quoted is None and r["status"] in ("quoted", "countered", "booked", "done") and r["quote_amount_cents"]:
+            quoted = _ts(r["sent_at"])
+        job = jobs.get(r["job_id"])
+        rep = reps.get(rid)
+        rng = _quote_range_numbers(job, rep) if job else None
+        quote_c = r["quote_amount_cents"]
+        out.append({
+            "rid": rid, "job_id": r["job_id"], "status": r["status"],
+            "category": (job["category"] if job else "") or "Other",
+            "sent": _ts(r["sent_at"]), "quoted": quoted, "passed": passed,
+            "booked": booked, "cancelled": cancelled, "done": done,
+            "repairer_done": _ts(r["repairer_done_at"]), "paid": _ts(r["paid_at"]),
+            "review": _ts(r["review_at"]), "visit": (_local_start(ap["appt_date"], ap["start_time"],
+                                                                (rep["timezone"] if rep else "") or DEFAULT_TZ)
+                                                   if ap else None),
+            "quote_cents": quote_c, "agreed_cents": _quote_amount(r),
+            "countered": bool(r["counter_amount_cents"]),
+            "counter_won": bool(r["counter_amount_cents"]) and r["status"] in ("booked", "done")
+                           and _quote_amount(r) == r["counter_amount_cents"],
+            "lost": (r["outcome"] or "").startswith("Not selected"),
+            "range": rng,
+            "fee_billed": _ts(r["fee_billed_at"]), "fee_paid": _ts(r["fee_paid_at"]),
+        })
+    return out
+
+
+def _median_mins(pairs):
+    vals = [(b - a).total_seconds() / 60 for a, b in pairs if a and b and b >= a]
+    return statistics.median(vals) if vals else None
+
+
+def _stats_for(events, period, tzname):
+    """Counts, values and times for one set of referrals in one period."""
+    start = _period_start(period, tzname)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    inp = lambda t: bool(t) and start <= t <= now
+    money = lambda xs: sum(x or 0 for x in xs)
+    q = [e for e in events if inp(e["quoted"])]
+    b = [e for e in events if inp(e["booked"])]
+    d = [e for e in events if inp(e["done"])]
+    x = [e for e in events if inp(e["passed"])]
+    c = [e for e in events if inp(e["cancelled"])]
+    sent = [e for e in events if inp(e["sent"])]
+    answered = [e for e in sent if e["quoted"] or e["passed"]]
+    rows = [
+        ("Quoted", len(q), money(e["quote_cents"] for e in q)),
+        ("Booked", len(b), money(e["agreed_cents"] for e in b)),
+        ("Completed", len(d), money(e["agreed_cents"] for e in d)),
+        ("Declined", len(x), None),
+        ("Cancelled", len(c), money(e["agreed_cents"] for e in c)),
+    ]
+    pos = {"below": 0, "within": 0, "above": 0}
+    for e in q:
+        if e["range"] and e["quote_cents"]:
+            v = e["quote_cents"] / 100
+            pos["below" if v < e["range"][0] else "above" if v > e["range"][1] else "within"] += 1
+    cats = {}
+    for e in d:
+        cats[e["category"]] = cats.get(e["category"], 0) + 1
+    won = [e for e in q if e["booked"]]
+    return {
+        "rows": [{"label": l, "n": n, "value": (_money_cents(v) if v else ("$0" if v == 0 else "\u2013"))}
+                 for l, n, v in rows],
+        "win_rate": f"{round(100 * len(won) / len(q))}%" if q else "\u2013",
+        "response_rate": f"{round(100 * len(answered) / len(sent))}%" if sent else "\u2013",
+        "avg_value": _money_cents(money(e["agreed_cents"] for e in d) // len(d)) if d else "\u2013",
+        "times": [
+            ("Reply to a brief", _fmt_span(_median_mins((e["sent"], e["quoted"] or e["passed"])
+                                                       for e in events if inp(e["quoted"] or e["passed"])))),
+            ("Quote to booking", _fmt_span(_median_mins((e["quoted"], e["booked"]) for e in b))),
+            ("Booked ahead", _fmt_span(_median_mins((e["booked"], e["visit"]) for e in b))),
+            ("Booked day to done", _fmt_span(_median_mins((e["visit"], e["repairer_done"]) for e in d))),
+            ("Done to paid", _fmt_span(_median_mins((e["repairer_done"], e["paid"])
+                                                   for e in events if inp(e["paid"])))),
+        ],
+        "counters": sum(1 for e in q if e["countered"]),
+        "counters_won": sum(1 for e in q if e["counter_won"]),
+        "estimate": pos,
+        "reviews": sum(1 for e in events if inp(e["review"])),
+        "categories": sorted(cats.items(), key=lambda kv: -kv[1]),
+        "fees_billed": sum(1 for e in events if inp(e["fee_billed"])),
+        "fees_paid": sum(1 for e in events if inp(e["fee_paid"])),
+    }
+
+
+def _all_periods(events, tzname):
+    return [{"key": k, "label": l, **_stats_for(events, k, tzname)} for k, l in STAT_PERIODS]
 
 
 def _repairer_cta(ref):

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Reports &middot; {{ brand }}{% endblock %}
+{% block bodyclass %}admin-page{% endblock %}
+
+{% block content %}
+<section class="section-tight">
+  <div class="wrap-wide job-page-wrap">
+    <div class="dash-head"><h1>Reports</h1></div>
+
+    <section class="card" aria-label="All repairers">
+      <h2>All repairers</h2>
+      {% set periods = totals %}{% set stats_id = 'stats-all' %}{% set full = true %}
+      {% include "_stats_block.html" %}
+    </section>
+
+    {% for r in per_repairer %}
+    <section class="card" id="rep-{{ r.id }}" aria-label="{{ r.name }}">
+      <h2>{{ r.name }}</h2>
+      {% set periods = r.stats %}{% set stats_id = 'stats-' ~ r.id %}{% set full = true %}
+      {% include "_stats_block.html" %}
+    </section>
+    {% endfor %}
+
+    <section class="card dash-times" aria-label="Time per job">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Time per job</h2>
+      <div class="time-row">
+        <div class="time-stat"><span class="tile-n">{{ time_stats.build }}</span><span class="tile-l">Build</span><span class="tile-s">intake to published</span></div>
+        <div class="time-stat"><span class="tile-n">{{ time_stats.send }}</span><span class="tile-l">Send</span><span class="tile-s">published to sent</span></div>
+        <div class="time-stat"><span class="tile-n">{{ time_stats.reply }}</span><span class="tile-l">Brief reply</span><span class="tile-s">sent to response</span></div>
+      </div>
+      <p class="muted time-note">Medians from {{ time_stats.build_n }} Pulse Check{{ '' if time_stats.build_n == 1 else 's' }} &middot; {{ time_stats.send_n }} sent &middot; {{ time_stats.reply_n }} brief repl{{ 'y' if time_stats.reply_n == 1 else 'ies' }}.</p>
+    </section>
+
+  </div>
+</section>
+{% endblock %}
