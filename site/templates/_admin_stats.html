@@ -38,7 +38,7 @@
           <div>
             {% for p in earnings.periods %}
             <div class="stats-panel" data-period="{{ p.key }}"{% if p.key != 'month' %} hidden{% endif %}>
-              <p class="earn-total"><b>{{ p.total }}</b> received</p>
+              <p class="earn-total"><b>{{ p.total }}</b> earned</p>
               <table class="st-jobs earn">
                 <tbody>
                   {% for r in p.rows %}
@@ -55,15 +55,15 @@
             {% endfor %}
           </div>
           <div class="st-side">
-            <h3 class="stats-sub" style="margin-top:0">Booking fees to come</h3>
+            <h3 class="stats-sub" style="margin-top:0">Booking fees not paid yet</h3>
             <dl class="stats-times">
-              <div><dt>Invoiced, not paid yet</dt><dd>{{ earnings.owed }}</dd></div>
+              <div><dt>Already invoiced</dt><dd>{{ earnings.owed }}</dd></div>
               {% if earnings.overdue %}<div><dt>Of that, overdue</dt><dd class="earn-late">{{ earnings.overdue }}</dd></div>{% endif %}
               <div><dt>On the {{ earnings.next_invoice }} invoices</dt><dd>{{ earnings.coming }}</dd></div>
             </dl>
           </div>
         </div>
-        <p class="muted" style="margin:14px 0 0;font-size:.88em">Money counts on the day it's paid. Booking fees not paid yet are listed separately. Before Stripe's charges and any refunds.</p>
+        <p class="muted" style="margin:14px 0 0;font-size:.88em">Pulse Checks count when they're paid. Booking fees count when the booking is confirmed. Before Stripe's charges and any refunds.</p>
       </div>
       {% include "_stats_tabs_js.html" %}
     </section>

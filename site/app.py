@@ -3292,15 +3292,19 @@ def _time_stats(all_jobs):
 
 
 def _earnings(tzname):
-    """What VanPulse has been paid, by period, plus the fees still to come."""
+    """What VanPulse has earned, by period, plus the fees not paid yet.
+
+    A Pulse Check counts when it's paid. A booking fee counts when the booking is
+    confirmed and the fee goes on the repairer's account, unless it was credited."""
     paid_at = {}
     for c in con.execute("SELECT job_id, message, created_at FROM comms WHERE kind = 'payment' ORDER BY id"):
         if "unpaid" not in c["message"].lower():
             paid_at[c["job_id"]] = c["created_at"]
     checks = [(_ts(paid_at.get(j["id"]) or j["created_at"]), j["amount_cents"]) for j in con.execute(
         "SELECT id, created_at, amount_cents FROM jobs WHERE paid = 1 AND amount_cents > 0")]
-    fees = [(_ts(r["fee_paid_at"]), FEE_PER_JOB_CENTS) for r in con.execute(
-        "SELECT fee_paid_at FROM referrals WHERE fee_paid_at != '' AND fee_covered_by = ''")]
+    fees = [(_ts(r["booked_at"]), FEE_PER_JOB_CENTS) for r in con.execute(
+        "SELECT booked_at FROM referrals WHERE status IN ('booked', 'done') AND booked_at != ''"
+        " AND fee_waived_at = '' AND fee_credit = ''")]
     periods = []
     for key, label in STAT_PERIODS:
         start = _period_start(key, tzname)
