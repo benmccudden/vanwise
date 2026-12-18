@@ -2282,7 +2282,9 @@ def repairer_job(token):
         where=_where_view(job, prog_ref, "repairer") if mine else None,
         actions_html=Markup(actions_html), pretty=pretty, csrf=csrf_token(),
         brief_js=Markup(open(os.path.join(TOOLS, "report-assemble.js"), encoding="utf-8").read()),
-        brief_state=Markup(json.dumps(dict(db.report_state(job), owner=_first_name(job["name"] or "")),
+        brief_state=Markup(json.dumps(dict(db.report_state(job), owner=_first_name(job["name"] or ""),
+                                           repairerBand=_own_rate_band(job, db.get_repairer(con, session["repairer_id"]))
+                                           if session.get("repairer_id") else None),
                                       ensure_ascii=False).replace("</", "<\\/")))
 
 
@@ -4022,9 +4024,9 @@ def _part_price(state):
     return (min(nums), max(nums))
 
 
-def _quote_range_numbers(job, repairer=None):
-    """(low, high) quote range: labour hours x the repairer's hourly rate + part price.
-    Falls back to the report's price band when the rate, hours or part price is unknown."""
+def _own_rate_range(job, repairer):
+    """(low, high, hourly rate) from labour hours x the repairer's own rate +
+    part price, or None when the rate, hours or part price is unknown."""
     st = db.report_state(job)
     hrs = LABOUR_HOURS.get((st.get("labour") or "").strip())
     part = _part_price(st)
@@ -4036,7 +4038,26 @@ def _quote_range_numbers(job, repairer=None):
         low = int(math.floor((part[0] + hrs[0] * rate) / 5) * 5)
         high = int(math.ceil((part[1] + hrs[1] * rate) / 5) * 5)
         if high > low:
-            return low, high
+            return low, high, rate
+    return None
+
+
+def _own_rate_band(job, repairer):
+    """The same range in words, for the repair brief: it matches their slider."""
+    own = _own_rate_range(job, repairer)
+    if not own:
+        return None
+    part = "including the part" if _part_price(db.report_state(job))[1] else "labour only"
+    return {"text": f"${own[0]:,}\u2013${own[1]:,}", "note": f" at your ${own[2]:,.10g}/hr rate, {part}"}
+
+
+def _quote_range_numbers(job, repairer=None):
+    """(low, high) quote range at the repairer's own rate. Falls back to the
+    report's price band when that can't be worked out."""
+    own = _own_rate_range(job, repairer)
+    if own:
+        return own[:2]
+    st = db.report_state(job)
     nums = [int(x) for x in re.findall(
         r"\d+", (st.get("bandExact") or st.get("band") or ""))]
     if len(nums) >= 2 and max(nums) > min(nums):
@@ -4505,14 +4526,15 @@ def _finish_past_bookings(now=None):
     return n
 
 
-def _brief_info(job_id):
-    """(likely fix, estimated quote) for a brief item, from the report."""
+def _brief_info(job_id, repairer_id=""):
+    """(likely fix, estimated quote) for a brief item, at the repairer's own rate."""
     job = db.get(con, job_id)
     if not job:
         return "", ""
     st = db.report_state(job)
     fix = (st.get("cause") or st.get("fault") or "").strip()
-    est = (st.get("bandExact") or st.get("band") or "").strip()
+    own = _own_rate_band(job, db.get_repairer(con, repairer_id) if repairer_id else None)
+    est = own["text"] if own else (st.get("bandExact") or st.get("band") or "").strip()
     labour = (st.get("labour") or "").strip()
     if est and labour:
         est = est + " · " + labour
@@ -4551,7 +4573,7 @@ def repairer_dashboard():
     for ref in refs:
         ref["quote"] = _quote_view(ref)
         ref["owner_first"] = _first_name(ref.get("owner_name") or "")
-        ref["fix"], ref["estimate"] = _brief_info(ref["job_id"])
+        ref["fix"], ref["estimate"] = _brief_info(ref["job_id"], ref["repairer_id"])
         ref["cta"] = _repairer_cta(ref)
     refs, completed_refs = _split_repairer_refs(refs)
     my_tz = d.get("timezone") or _tz_from_place(d.get("area") or "")
@@ -4848,7 +4870,7 @@ def repairer_briefs():
     refs = [dict(x) for x in (db.referrals_all(con) if aggregate
                              else db.referrals_for_repairer(con, d["id"]))]
     for ref in refs:
-        ref["fix"], ref["estimate"] = _brief_info(ref["job_id"])
+        ref["fix"], ref["estimate"] = _brief_info(ref["job_id"], ref["repairer_id"])
         ref["quote"] = _quote_view(ref)
         ref["owner_first"] = _first_name(ref.get("owner_name") or "")
         ref["cta"] = _repairer_cta(ref)
@@ -5740,6 +5762,8 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
         saved = dict(data["saved"] or {})
         if saved.get("owner"):
             saved["owner"] = _first_name(saved["owner"])
+        if session.get("repairer_id"):
+            saved["repairerBand"] = _own_rate_band(job, db.get_repairer(con, session["repairer_id"]))
         data["saved"] = saved
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     page = page.replace("__TITLE__", ("Repair brief " if only == "repairer" else "Pulse Check ")

@@ -759,10 +759,13 @@
         (text(state.labourNote) ? ", " + sentence(state.labourNote) : "")
     });
     var band = fittedBand(state);
+    // A signed-in repairer sees the range at their own hourly rate, the same
+    // one as their quote slider; everyone else sees the general range.
+    var own = state.repairerBand;
     s6.push({
       kind: "band",
-      text: band ? band : "not set",
-      note: needsPart(state) ? " fitted" : " labour only"
+      text: own ? own.text : band ? band : "not set",
+      note: own ? own.note : needsPart(state) ? " fitted" : " labour only"
     });
     if (text(state.higherIf)) {
       s6.push({ kind: "p", text: "Could go higher if: " + sentence(state.higherIf) });

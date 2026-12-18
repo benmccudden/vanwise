@@ -342,6 +342,12 @@ check(
                 bandExact: "$300–$450" };
   check("saved price not marked typed follows labour x licensed rate",
     R.fittedBand(gas) === "$150–$300");
+  const own = R.assemble(Object.assign({}, gas, { repairerBand: { text: "$120–$180", note: " at your $120/hr rate, labour only" } }));
+  const bandOf = (out) => out.pages.filter((p) => p.audience === "repairer")[0].sections
+    .reduce((all, x) => all.concat(x.blocks), []).filter((b) => b.kind === "band")[0].text;
+  check("repairer brief uses the repairer's own rate", bandOf(own) === "$120–$180" && bandOf(R.assemble(gas)) === "$150–$300");
+  check("owner letter keeps the general price", JSON.stringify(own.pages.filter((p) => p.audience === "owner")) ===
+    JSON.stringify(R.assemble(gas).pages.filter((p) => p.audience === "owner")));
   check("price typed by hand still wins",
     R.fittedBand(Object.assign({}, gas, { bandManual: true })) === "$300–$450");
   check("typed price far from labour x rate warns",
