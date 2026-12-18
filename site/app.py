@@ -4209,12 +4209,17 @@ def repairer_dashboard():
         ref["fix"], ref["estimate"] = _brief_info(ref["job_id"])
         ref["cta"] = _repairer_cta(ref)
     refs, completed_refs = _split_repairer_refs(refs)
-    today = datetime.date.today()
+    my_tz = d.get("timezone") or _tz_from_place(d.get("area") or "")
+    today = datetime.datetime.now(_tz(my_tz)).date()
     week_end = (today + datetime.timedelta(days=7)).isoformat()
     week_refs = sorted((r for r in refs if r["status"] == "booked"
                         and today.isoformat() <= (r["quote"].get("proposed_date") or "") <= week_end),
                        key=lambda r: (r["quote"]["proposed_date"], r["quote"].get("proposed_time") or ""))
-    my_tz = d.get("timezone") or _tz_from_place(d.get("area") or "")
+    for r in week_refs:
+        day = datetime.date.fromisoformat(r["quote"]["proposed_date"])
+        r["day_name"], r["day_num"], r["day_month"] = f"{day:%a}", day.day, f"{day:%b}"
+        r["day_tag"] = {0: "Today", 1: "Tomorrow"}.get((day - today).days, "")
+        r["mode"] = _job_mode(r)
     my_stats = _all_periods([e for e in _ref_events() if e["rid"] == d["id"]], my_tz)
     return render_template("repairer_dash.html", repairer=d, refs=refs, week_refs=week_refs, my_stats=my_stats,
                            completed_refs=completed_refs, aggregate=aggregate,

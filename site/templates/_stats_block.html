@@ -6,23 +6,32 @@
   </div>
   {% for p in periods %}
   <div class="stats-panel" data-period="{{ p.key }}"{% if p.key != 'month' %} hidden{% endif %}>
-    <div class="stat-cards">
-      {% for r in p.rows %}
-      <div class="stat-card tone-{{ r.label|lower }}">
-        <span class="stat-label">{{ r.label }}</span>
-        <span class="stat-n">{{ r.n }}</span>
-        <span class="stat-v">{{ r.value if r.value != '\u2013' else 'no value' }}</span>
+    {% set top = p.rows|map(attribute='n')|max %}
+    <div class="st-grid">
+      <table class="st-jobs">
+        <thead><tr><th scope="col">Jobs</th><th scope="col"><span class="sr-only">Number</span></th><th scope="col"><span class="sr-only">Share</span></th><th scope="col">Value</th></tr></thead>
+        <tbody>
+          {% for r in p.rows %}
+          <tr class="tone-{{ r.label|lower }}{{ ' none' if not r.n }}">
+            <th scope="row">{{ r.label }}</th>
+            <td class="st-n">{{ r.n }}</td>
+            <td class="st-bar" aria-hidden="true"><span style="width:{{ (100 * r.n / top)|round|int if top else 0 }}%"></span></td>
+            <td class="st-v">{{ r.value }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div class="st-side">
+        <div class="st-kpis">
+          <div><b>{{ p.win_rate }}</b><span>Win rate</span></div>
+          <div><b>{{ p.response_rate }}</b><span>Briefs answered</span></div>
+          <div><b>{{ p.avg_value }}</b><span>Average job</span></div>
+        </div>
+        <h3 class="stats-sub">Typical times</h3>
+        <dl class="stats-times">
+          {% for label, v in p.times %}<div><dt>{{ label }}</dt><dd>{{ v }}</dd></div>{% endfor %}
+        </dl>
       </div>
-      {% endfor %}
-    </div>
-    <div class="stat-kpis">
-      <div><b>{{ p.win_rate }}</b><span>Win rate</span></div>
-      <div><b>{{ p.response_rate }}</b><span>Briefs answered</span></div>
-      <div><b>{{ p.avg_value }}</b><span>Average job</span></div>
-    </div>
-    <h3 class="stats-sub">Typical times</h3>
-    <div class="stat-times">
-      {% for label, v in p.times %}<div><span>{{ label }}</span><b>{{ v }}</b></div>{% endfor %}
     </div>
     {% if full %}
     <h3 class="stats-sub">More</h3>
