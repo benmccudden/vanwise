@@ -41,8 +41,8 @@
         {% if action_counts.not_built %}
         <li class="todo-item">
           <span class="todo-n">{{ action_counts.not_built }}</span>
-          <span class="todo-body"><b>Build {{ action_counts.not_built }} new Pulse Check{{ '' if action_counts.not_built == 1 else 's' }}</b><span>Paid and waiting. Answer due within 24 hours.</span></span>
-          <a class="btn small" href="{{ url_for('admin', status='new') }}">Start</a>
+          <span class="todo-body"><b>Build {{ action_counts.not_built }} Pulse Check{{ '' if action_counts.not_built == 1 else 's' }}</b><span>Paid and waiting. Answer due within 24 hours.</span></span>
+          <a class="btn small" href="{{ url_for('admin', status='to-build') }}">Start</a>
         </li>
         {% endif %}
         {% if action_counts.fee_overdue %}

@@ -2739,11 +2739,13 @@ def admin():
         tile_counts[j["stage_group"]] += 1
     if status == "unpaid":
         jobs = [j for j in jobs if j["stage"] == "unpaid"]
+    elif status == "to-build":  # the dashboard's "Build" task: new and started
+        jobs = [j for j in jobs if j["stage"] in ("new", "building")]
     elif status in tile_counts:
         jobs = [j for j in jobs if j["stage_group"] == status]
     active = sorted((j for j in jobs if j["rank"] < 90), key=lambda j: j["rank"])
     completed = [j for j in jobs if j["rank"] >= 90]
-    labels = {"all": "All jobs", "unpaid": "Unpaid", **{k: l for k, l, _ in STAGE_TILES}}
+    labels = {"all": "All jobs", "unpaid": "Unpaid", "to-build": "Pulse Checks to build", **{k: l for k, l, _ in STAGE_TILES}}
     return render_template("admin_list.html", jobs=active, completed=completed,
                            counts=db.counts(con),
                            status=status, pretty=pretty, money=money,
