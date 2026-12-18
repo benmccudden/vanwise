@@ -37,7 +37,7 @@
     {% set job_done = booked_ref and booked_ref.status == 'done' %}
     {% set accepted_ref = referrals|selectattr('status', 'equalto', 'accepted')|first %}
     {% set waiting_refs = referrals|selectattr('status', 'equalto', 'sent')|list %}
-    {% set quoted_ref = referrals|selectattr('status', 'in', ['quoted', 'countered'])|first %}
+    {% set quoted_ref = referrals|selectattr('status', 'equalto', 'quoted')|first %}
     {% set rep_name = booked_ref and (booked_ref.repairer_business or booked_ref.repairer_name) %}
     {% include "_job_progress.html" %}
     {% if where and (where.mode == 'workshop' or where.set or where.editable) %}

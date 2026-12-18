@@ -158,7 +158,7 @@
       {{ actions_html }}
     </section>
     {% else %}
-    <section class="card repairer-actions-wrap" aria-label="Quote and messages" style="order:{{ 1 if not ref or ref.status in ('sent', 'countered') else 20 }}">
+    <section class="card repairer-actions-wrap" aria-label="Quote and messages" style="order:{{ 1 if not ref or ref.status == 'sent' else 20 }}">
       {{ actions_html }}
     </section>
     {% endif %}

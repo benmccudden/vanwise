@@ -123,13 +123,6 @@ CREATE TABLE IF NOT EXISTS referrals (
     quote_time  TEXT DEFAULT '',
     quote_end_time TEXT DEFAULT '',
     quote_duration_mins INTEGER DEFAULT 120,
-    counter_amount_cents INTEGER,
-    counter_date TEXT DEFAULT '',
-    counter_slot TEXT DEFAULT '',
-    counter_time TEXT DEFAULT '',
-    counter_end_time TEXT DEFAULT '',
-    counter_duration_mins INTEGER DEFAULT 120,
-    counter_note TEXT DEFAULT '',
     booked_at   TEXT DEFAULT '',
     booked_by   TEXT DEFAULT '',
     appointment_id TEXT DEFAULT '',
@@ -213,21 +206,21 @@ def init(path):
     fcols = [r[1] for r in con.execute("PRAGMA table_info(referrals)")]
     if fcols and "quote_amount_cents" not in fcols:
         con.execute("ALTER TABLE referrals ADD COLUMN quote_amount_cents INTEGER")
-    if fcols and "counter_amount_cents" not in fcols:
-        con.execute("ALTER TABLE referrals ADD COLUMN counter_amount_cents INTEGER")
-    for col in ("quote_date", "quote_slot", "counter_date", "counter_slot",
-                "counter_note", "booked_at", "booked_by", "appointment_id",
+    if fcols:  # counteroffers are gone: an open one goes back to the repairer's quote
+        con.execute("UPDATE referrals SET status = 'quoted' WHERE status = 'countered'")
+        con.execute("DELETE FROM comms WHERE kind = 'notice' AND message LIKE '% offered $%Accept it, or reply.'")
+    for col in ("quote_date", "quote_slot", "booked_at", "booked_by", "appointment_id",
                 "repairer_done_at", "owner_done_at", "paid_at",
                 "review_at", "review_by", "review_note",
                 "fee_billed_at", "fee_paid_at", "fee_waived_at",
-                "quote_time", "quote_end_time", "counter_time", "counter_end_time",
+                "quote_time", "quote_end_time",
                 "quote_where", "move_date", "move_time", "move_by", "move_at", "move_note",
                 "cancelled_by", "cancelled_at", "fee_on_cancel", "fee_credit", "fee_covered_by",
                 # What the repairer fitted: part_fitted is "yes", "no" or "" (not answered).
                 "part_fitted", "part_name", "part_model", "part_at"):
         if fcols and col not in fcols:
             con.execute(f"ALTER TABLE referrals ADD COLUMN {col} TEXT DEFAULT ''")
-    for col in ("quote_duration_mins", "counter_duration_mins"):
+    for col in ("quote_duration_mins",):
         if fcols and col not in fcols:
             con.execute(f"ALTER TABLE referrals ADD COLUMN {col} INTEGER DEFAULT 120")
     acols = [r[1] for r in con.execute("PRAGMA table_info(appointments)")]
@@ -390,7 +383,7 @@ def uploads(con, job_id):
     ).fetchall()
 
 
-REFERRAL_STATUSES = ["sent", "accepted", "declined", "quoted", "countered", "booked", "done"]
+REFERRAL_STATUSES = ["sent", "accepted", "declined", "quoted", "booked", "done"]
 
 
 def _days_ago(days):
@@ -609,8 +602,6 @@ def send_referral(con, job_id, repairer_id, permission):
         " sent_at = excluded.sent_at, status = 'sent', permission = excluded.permission,"
         " quote_amount_cents = NULL, quote_date = '', quote_slot = '',"
         " quote_time = '', quote_end_time = '', quote_duration_mins = 120,"
-        " counter_time = '', counter_end_time = '', counter_duration_mins = 120,"
-        " counter_amount_cents = NULL, counter_date = '', counter_slot = '', counter_note = '',"
         " booked_at = '', booked_by = '', appointment_id = ''",
         (rid, job_id, repairer_id, now(), 1 if permission else 0),
     )
@@ -637,8 +628,6 @@ def update_referral(con, referral_id, status, outcome, **extra):
         return
     allowed = {"quote_amount_cents", "quote_date", "quote_slot", "quote_where",
                "quote_time", "quote_end_time", "quote_duration_mins",
-               "counter_amount_cents", "counter_date", "counter_slot", "counter_note",
-               "counter_time", "counter_end_time", "counter_duration_mins",
                "booked_at", "booked_by", "appointment_id",
                "repairer_done_at", "owner_done_at", "paid_at",
                "review_at", "review_by", "review_note",
@@ -679,7 +668,7 @@ def followups(con):
     owners = con.execute(
         "SELECT * FROM jobs WHERE status = 'sent' AND sent_at != '' AND sent_at <= ?"
         " AND NOT EXISTS (SELECT 1 FROM referrals rr WHERE rr.job_id = jobs.id"
-        "   AND rr.status IN ('sent', 'quoted', 'countered', 'booked'))"
+        "   AND rr.status IN ('sent', 'quoted', 'booked'))"
         " AND NOT EXISTS (SELECT 1 FROM comms c WHERE c.job_id = jobs.id"
         "   AND c.kind = 'texted' AND c.message LIKE 'owner: Text sent%'"
         "   AND c.created_at > jobs.sent_at AND c.created_at > ?)"

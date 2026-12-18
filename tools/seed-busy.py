@@ -135,12 +135,6 @@ def in_the_pipeline(R, diary):
             j = M.new_job(key, rnd.choice(M.DOES[key][0]), M.NOW - datetime.timedelta(days=rnd.uniform(1.5, 2.6)))
             D.brief(j, R[key], rnd.uniform(.1, .9))
     M.waiting(R, diary, quotes=[(k, d) for k in LOAD for d in (17, 19, 24, 26, 31)])
-    for key in ("SC", "BN", "GC"):  # an owner has offered less
-        ref = M.con.execute("SELECT * FROM referrals WHERE repairer_id = ? AND status = 'quoted'"
-                            " ORDER BY sent_at DESC LIMIT 1", (R[key]["id"],)).fetchone()
-        if ref:
-            offer = int(ref["quote_amount_cents"] * .88 / 500) * 500
-            D.set_ref(ref["id"], "countered", counter_amount_cents=offer)
 
 
 def tidy(R, first_new):

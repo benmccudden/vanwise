@@ -5,7 +5,7 @@
 
 Four approved repairers across South East Queensland, and owners with jobs at
 every stage: paid and waiting, being built, ready, sent, briefs out, quotes,
-counter-offers, booked (past, today, future), done, reviewed, paid, fees
+booked (past, today, future), done, reviewed, paid, fees
 billed/overdue/paid/waived, cancelled and closed. Every job that needs a
 payment to move on has it. Dates are relative to today, so the calendar always
 has this week and next filled in.
@@ -351,14 +351,10 @@ def build(R):
     quote(j, SC, 3.5, 215, weekday(1, 3), start="13:00", mins=120)
     message(j, "owner", "Thanks both, I'll pick one tonight.", at(0.5))
 
-    # --- Owner counter-offer waiting on the repairer
+    # --- Another quote waiting on the owner
     j = job("Priya Raman", "priya.raman@example.com", "Southport", "2020 Lotus Trooper",
             "Air-conditioning", "Aircon fan runs but the air is warm. You can hear a click every minute.", age=6)
-    fid = quote(j, GC, 4, 560, weekday(1, 0), start="10:00", mins=150, note="includes regas if needed")
-    set_ref(fid, "countered", counter_amount_cents=46000, counter_date=day(weekday(1, 0)),
-            counter_slot="am", counter_time="10:00", counter_end_time="12:30", counter_duration_mins=150,
-            counter_note="The estimate was for the capacitor. Could you do $460 and only regas if it's needed?")
-    log_at(j, "counter", f"Owner offered $460 to {GC['business']}.", at(1), channel="owner page")
+    quote(j, GC, 4, 560, weekday(1, 0), start="10:00", mins=150, note="includes regas if needed")
 
     # --- Booked: today, this week and next week (calendar)
     bookings = [

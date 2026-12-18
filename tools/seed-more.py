@@ -102,7 +102,7 @@ class Diary:
                              " WHERE status != 'cancelled' AND start_time != ''"):
             self.taken.setdefault((a[0], a[1]), []).append((mins_of(a[2]), mins_of(a[3] or a[2])))
         for a in con.execute("SELECT repairer_id, quote_date, quote_time, quote_end_time FROM referrals"
-                             " WHERE status IN ('quoted', 'countered') AND quote_time != ''"):
+                             " WHERE status = 'quoted' AND quote_time != ''"):
             self.taken.setdefault((a[0], a[1]), []).append((mins_of(a[2]), mins_of(a[3] or a[2])))
 
     def slot(self, key, date, length):

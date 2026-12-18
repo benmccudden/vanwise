@@ -36,7 +36,6 @@
     {% if full %}
     <h3 class="stats-sub">More</h3>
     <dl class="stats-times">
-      <div><dt>Counteroffers</dt><dd>{{ p.counters }} ({{ p.counters_won }} accepted)</dd></div>
       <div><dt>Quotes vs estimate</dt><dd>{{ p.estimate.below }} below &middot; {{ p.estimate.within }} within &middot; {{ p.estimate.above }} above</dd></div>
       <div><dt>Reviews requested</dt><dd>{{ p.reviews }}</dd></div>
       {% if not skip_fees %}<div><dt>VanPulse fees</dt><dd>{{ p.fees_billed }} billed &middot; {{ p.fees_paid }} paid</dd></div>{% endif %}

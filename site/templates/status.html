@@ -193,7 +193,7 @@
       {% endif %}
     </div>
     {% elif quotes and not booked_ref and job.status != 'closed' %}
-    <div class="card" id="quote" style="order:{{ 1 if quotes|selectattr('status', 'equalto', 'quoted')|list else 10 }}">
+    <div class="card" id="quote" style="order:1">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>{{ 'Quotes received' if quotes|length > 1 else 'Quote received' }}</h2>
       {% for q in quotes %}
       <div class="quote-box">
@@ -206,26 +206,15 @@
           <div class="quote-fig"><span>Booking time</span>{% if q.proposed_date %}<b>{{ q.date_label }}</b><em>{{ q.slot_label }}</em>{% else %}<b>No time yet</b>{% endif %}</div>
         </div>
         {% if q.reason %}<p class="quote-box-note">{{ q.reason }}</p>{% endif %}
-        {% if q.status == 'countered' %}
-        <p class="muted ref-meta">You offered <b>{{ q.counter_amount_label }}</b>{% if q.counter_note %}: {{ q.counter_note }}{% endif %} &middot; waiting for {{ q.business }} to accept.</p>
-        {% else %}
         <form method="post" action="{{ url_for('status_confirm_booking', token=job.token) }}" class="confirm-booking-form">
           <input type="hidden" name="csrf" value="{{ csrf }}">
           <input type="hidden" name="referral_id" value="{{ q.id }}">
+          <input type="hidden" name="quote_seen" value="{{ q.amount_cents }}">
           <div class="quote-box-actions">
             <button class="btn" type="submit">Confirm booking</button>
-            <button class="btn quiet" type="button" data-change-booking="change-booking-{{ q.id }}" aria-expanded="false" aria-controls="change-booking-{{ q.id }}">Change</button>
+            <button class="btn quiet" type="button" data-change-booking="change-booking-{{ q.id }}" aria-expanded="false" aria-controls="change-booking-{{ q.id }}">Change time</button>
           </div>
           <div class="change-booking-fields" id="change-booking-{{ q.id }}" hidden data-hours="{{ q.work|tojson|forceescape }}" data-duration="{{ q.proposed_duration_mins }}">
-            <div class="field">
-              <label for="offer-{{ q.id }}">Your offer ($)</label>
-              <input id="offer-{{ q.id }}" type="number" name="counter_amount" min="1" step="1" inputmode="numeric" value="{{ q.amount_dollars }}">
-              <p class="help">Leave as quoted to accept it, or change the amount to make a counteroffer.</p>
-            </div>
-            <div class="field">
-              <label for="cnote-{{ q.id }}">Message to repairer (required if you change the amount)</label>
-              <textarea id="cnote-{{ q.id }}" name="counter_note" rows="2"></textarea>
-            </div>
             <div class="field">
               <label for="cdate-{{ q.id }}">Visit date (optional, leave blank to use the proposed date)</label>
               <input id="cdate-{{ q.id }}" type="date" name="appt_date" value="{{ q.proposed_date }}" min="{{ today_iso }}">
@@ -240,7 +229,6 @@
             </div>
           </div>
         </form>
-        {% endif %}
       </div>
       {% endfor %}
     </div>

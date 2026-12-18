@@ -1035,10 +1035,6 @@ def _sync_notices(job_id):
             _post_notice(job_id, rkey, "brief",
                          f"New repair brief: {owner}'s {van}{' in ' + _with_state(where) if where else ''}."
                          " Quote for it, or pass.", rep_url)
-        elif st == "countered":
-            _post_notice(job_id, rkey, f"counter:{r.get('counter_amount_cents')}",
-                         f"{owner} offered {_money_cents(r.get('counter_amount_cents'))} for the {van}."
-                         " Accept it, or reply.", rep_url + "#brief-actions")
         elif st == "quoted":
             _post_notice(job_id, "owner", f"quote:{rid}:{amount}",
                          f"{biz} quoted {amount or 'for the job'} for your {van}. Review it and book.",
@@ -1323,7 +1319,7 @@ def _admin_tasks():
 
 
 REPAIRER_GROUPS = {
-    "Answer a counter-offer": "counter-offers to answer", "Reply to a new brief": "new briefs to reply to",
+    "Reply to a new brief": "new briefs to reply to",
     "Answer a booking change": "booking changes to answer", "Mark the job done": "jobs to mark done",
     "Mark the job paid": "jobs to mark paid"}
 
@@ -1342,9 +1338,7 @@ def _repairer_tasks():
         first = _first_name(r.get("owner_name") or "")
         who = (f"{first}'s " if first else "") + (r.get("van") or r["job_id"])
         link = url_for("repairer_job", token=r["brief_token"]) if r.get("brief_token") else url_for("repairer_briefs")
-        if st == "countered":
-            t = (1, "Answer a counter-offer", f"The owner offered {q.get('counter_amount_label') or 'a different price'} for {who}.", link, "Respond", True)
-        elif st == "sent":
+        if st == "sent":
             t = (2, "Reply to a new brief", who + (" in " + _with_state(r["suburb"]) if r.get("suburb") else "") + ". Quote for it, or pass.", link, "Reply", True)
         elif st == "booked" and r["cta"][1] == "Reply":
             t = (1, "Answer a booking change", f"{first or 'The owner'} asked to move {r.get('van') or 'their booking'} to {_move_waiting(r, 'repairer')}.", link + "#booking-change", "Reply", True)
@@ -1409,7 +1403,7 @@ def _owner_tasks():
             for r in refs:
                 if r["status"] == "quoted":
                     q = _quote_view(r)
-                    add(3, "Accept or counter a quote", f"{q['business']} quoted {q.get('amount_label') or 'for the job'} for {van}.", link + "#quote", "Review", group="quotes to look at")
+                    add(3, "Answer a quote", f"{q['business']} quoted {q.get('amount_label') or 'for the job'} for {van}.", link + "#quote", "Review", group="quotes to look at")
         if j["report_ready"] and not refs and j["status"] != "closed" and j["paid"]:
             add(5, "Read your Pulse Check", f"Your answer for {van} is ready.", url_for("status_report", token=j["token"]), "Read", False, group="Pulse Checks to read")
     return out
@@ -1819,7 +1813,7 @@ def job_progress(job, refs, audience, ref=None):
                              else "The owner went with another repairer this time. Thanks for quoting.")}
         # Each step's name is (once it's done, until then).
         steps = [(("Brief received", "Brief to come"), True),
-                 (("Quote sent", "Quote to be sent"), st in ("quoted", "countered", "booked", "done")),
+                 (("Quote sent", "Quote to be sent"), st in ("quoted", "booked", "done")),
                  (("Booked", "To be booked"), st in ("booked", "done")),
                  (("Repaired", "To be repaired"), bool(ref.get("repairer_done_at")) or st == "done"),
                  (("Completed", "To be completed"), st == "done")]
@@ -1827,9 +1821,6 @@ def job_progress(job, refs, audience, ref=None):
         vd = _visit_date(ref)
         vlabel = (vd.strftime("%A ") + str(vd.day) + vd.strftime(" %B")) if vd else "the booked day"
         words = [None,
-                 (f"{who} has offered you a different price",
-                  "Accept their offer below, or message them about it.")
-                 if st == "countered" else
                  ("You've accepted this job. Send your quote" if st == "accepted" else "You've got a new job brief",
                   f"Send {who} a price and a time below, or pass if it isn't for you."),
                  (f"{who} is looking at your quote", "We'll let you know as soon as they accept it."),
@@ -1838,10 +1829,8 @@ def job_progress(job, refs, audience, ref=None):
                   else "You can mark the job done from the booked day."),
                  (f"Waiting for {who} to confirm",
                   "You've marked it done. They'll check the repair and confirm.")]
-        if st == "countered":
-            steps[1] = (("Offer answered", "Offer to be answered"), False)
     else:
-        quoted = any(r["status"] in ("quoted", "countered") for r in refs)
+        quoted = any(r["status"] == "quoted" for r in refs)
         sent = job["status"] == "sent" or bool(job.get("sent_at"))
         done = bool(booked) and booked["status"] == "done"
         repaired = bool(booked) and (bool(booked.get("repairer_done_at")) or done)
@@ -1862,7 +1851,7 @@ def job_progress(job, refs, audience, ref=None):
                      ("Your answer is nearly ready", "Ben is finishing it now."),
                      ("Read your answer", "When you are ready, Ben can send the job to a repairer for a quote."),
                      ("Waiting for quotes", "Repairers are looking at the job now."),
-                     ("Accept or counter a quote", "Review the quote below."),
+                     ("Answer a quote", "Review the quote below."),
                      ("You're booked in with " + name, name + " will mark the job done once it's repaired."),
                      ("Is your van fixed?", name + " has marked the job done. Check the repair and confirm below.")]
             words[0] = ("Pay to get started", "Your photos are saved. Ben starts on your Pulse Check once payment is through.")
@@ -1870,7 +1859,7 @@ def job_progress(job, refs, audience, ref=None):
             words[2] = ("Your answer is nearly ready", "Ben is just finishing it.")
             words[3] = ("Your Pulse Check is ready", "Have a read. When you're ready, Ben can send the job to a repairer for a quote.")
             words[4] = ("Ben has sent your job to repairers", "You'll see their quotes here as soon as they come in.")
-            words[5] = ("You've got a quote", "Have a look below, then accept it or make an offer.")
+            words[5] = ("You've got a quote", "Have a look below, then confirm the booking.")
         else:
             words = [("Waiting for payment", "Text the owner their payment link, or mark it paid if they paid another way."),
                      (f"Build {owner_first}'s Pulse Check", "Their photos and story are in. The draft saves as you build."),
@@ -1963,17 +1952,12 @@ def _progress_facts(job, refs, audience, ref, biz):
             passed = sum(1 for r in refs if r["status"] == "declined")
             out.append(f"You've sent {len(refs)} brief{'s' if len(refs) != 1 else ''}"
                        + (f" and {passed} passed" if passed else "") + ".")
-        quotes = [r for r in refs if r["status"] in ("quoted", "countered")]
+        quotes = [r for r in refs if r["status"] == "quoted"]
         amts = [_quote_amount(r) for r in quotes if _quote_amount(r)]
         if quotes:
             n = f"{len(quotes)} quote{'s' if len(quotes) != 1 else ''}"
             low = (", from " + _money_cents(min(amts))) if amts else ""
             out.append((f"You have {n}{low}." if you_owner else f"{owner} has {n}{low}."))
-        for r in refs:
-            if r["status"] == "countered" and r.get("counter_amount_cents"):
-                amt = _money_cents(r["counter_amount_cents"])
-                out.append(f"You offered {biz(r)} {amt}." if you_owner
-                           else f"{owner} offered {biz(r)} {amt}.")
     if ref:
         cents = _quote_amount(ref)
         st = ref["status"]
@@ -1986,17 +1970,10 @@ def _progress_facts(job, refs, audience, ref, biz):
             if appt["start_time"]:
                 when += ", " + _fmt_time(appt["start_time"]) + (
                     "\u2013" + _fmt_time(appt["end_time"]) if appt["end_time"] else "")
-        elif ref.get("quote_date") and st in ("quoted", "countered"):
+        elif ref.get("quote_date") and st == "quoted":
             when = _short_day(ref["quote_date"]) + (", " + _fmt_time(ref["quote_time"]) if ref.get("quote_time") else "")
         rep = biz(ref)
-        if st == "countered" and ref.get("counter_amount_cents"):
-            if ref.get("counter_date"):  # the time they asked for, not the one first quoted
-                when = _short_day(ref["counter_date"]) + (
-                    ", " + _window_label(ref["counter_time"], ref.get("counter_end_time") or "") if ref.get("counter_time") else "")
-            offer, mine = _money_cents(ref["counter_amount_cents"]), _money_cents(ref.get("quote_amount_cents") or 0)
-            out.append(f"They offered {offer} against your {mine}" + (f", for {when}." if when else ".") if you_rep
-                       else f"{owner} offered {offer} against {rep}'s {mine}.")
-        elif st in ("quoted",) and cents:
+        if st == "quoted" and cents:
             out.append(f"You quoted {_money_cents(cents)}" + (f" for {when}." if when else ".") if you_rep
                        else f"{rep} quoted {_money_cents(cents)}" + (f" for {when}." if when else "."))
         elif st in ("booked", "done") and appt:
@@ -2156,7 +2133,7 @@ def status(token):
     appointments = [_appt_view(r) for r in db.appointments_for_job(con, job["id"])
                     if r["status"] in ("scheduled", "done")]
     all_refs = db.referrals(con, job["id"])
-    quotes = [_quote_view(r) for r in all_refs if r["status"] in ("quoted", "countered")]
+    quotes = [_quote_view(r) for r in all_refs if r["status"] == "quoted"]
     booked_ref = next((_quote_view(r) for r in all_refs
                        if r["status"] in ("booked", "done")), None)
     raw_booked = next((r for r in all_refs if r["status"] in ("booked", "done")), None)
@@ -2208,6 +2185,11 @@ def status_confirm_booking(token):
     if ref["status"] != "quoted":
         flash("There's no quote to confirm yet.", "error")
         return redirect(url_for("status", token=token) + "#quote")
+    # They only ever book at the price on their screen, even if the repairer has
+    # changed the quote since the page was opened.
+    if request.form.get("quote_seen") != str(_quote_amount(ref) or ""):
+        flash(f"This page was out of date, so nothing is booked yet. Check {who}'s quote below, then confirm.", "error")
+        return redirect(url_for("status", token=token) + "#quote")
     appt_date = clean(request.form.get("appt_date"), 12)
     if appt_date:
         try:
@@ -2222,42 +2204,6 @@ def status_confirm_booking(token):
         if why:
             flash(why, "error")
             return redirect(url_for("status", token=token) + "#quote")
-    offer_raw = clean(request.form.get("counter_amount"), 20)
-    offer_cents = int(re.sub(r"\D", "", offer_raw) or 0) * 100 if offer_raw else None
-    quoted_cents = _quote_amount(ref)
-    if offer_cents and quoted_cents is not None and offer_cents != quoted_cents:
-        note = clean(request.form.get("counter_note"), 500)
-        if not note:
-            flash("Please add a message for the repairer about your changed quote.", "error")
-            return redirect(url_for("status", token=token) + "#quote")
-        qv = _quote_view(ref)
-        win = _form_window(qv["proposed_duration_mins"],
-                           slot_field="appt_slot")
-        if win is None:
-            win = _valid_window(qv["proposed_time"] or "09:00",
-                                qv["proposed_duration_mins"])
-        c_start = _mins_to_hhmm(win[0]) if win else (qv["proposed_time"] or "")
-        c_end = _mins_to_hhmm(win[1]) if win else (qv["proposed_end_time"] or "")
-        c_dur = win[2] if win else qv["proposed_duration_mins"]
-        slot = db.slot_for_start(win[0]) if win else (ref.get("quote_slot") or "am")
-        db.update_referral(con, ref["id"], "countered", ref["outcome"] or "",
-                           counter_amount_cents=offer_cents,
-                           counter_date=appt_date or (ref["quote_date"] or ""),
-                           counter_slot=slot, counter_note=note,
-                           counter_time=c_start, counter_end_time=c_end,
-                           counter_duration_mins=c_dur)
-        db.log_comm(con, job["id"], "counter",
-                    f"Owner offered {_money_cents(offer_cents)} to {who}.",
-                    channel="owner page")
-        db.log_comm(con, job["id"], "message",
-                    f"owner::Offered {_money_cents(offer_cents)}: {note}",
-                    channel="owner page")
-        notify_ben(job, "counteroffer",
-                   f"Owner counteroffer: {who}",
-                   (job["van"] or "Van") + " (" + job["id"] + ")\n"
-                   + f"Owner offered {_money_cents(offer_cents)} to {who}.")
-        flash(f"Offer sent to {who}. We'll confirm once they accept.", "ok")
-        return redirect(url_for("status", token=token) + "#quote")
     qv = _quote_view(ref)
     win = _form_window(qv["proposed_duration_mins"], slot_field="appt_slot")
     _apply_booking(job, ref, "owner", appt_date,
@@ -2538,7 +2484,7 @@ def repairer_job(token):
     if session.get("repairer_id"):
         mine = next((r for r in refs if r["repairer_id"] == session["repairer_id"]), None)
     if not mine:
-        mine = next((r for r in refs if r["status"] in ("sent", "accepted", "quoted", "countered", "booked", "done")), None) \
+        mine = next((r for r in refs if r["status"] in ("sent", "accepted", "quoted", "booked", "done")), None) \
             or (refs[0] if refs else None)
     if mine:
         _mark_messages_read(job["id"], "repairer:" + mine["repairer_id"])
@@ -2550,7 +2496,7 @@ def repairer_job(token):
     actions_html = render_report_page(job, readonly=True, only="repairer",
                                       brief_token=token, actions_only=True)
     prog_ref = mine
-    if mine and mine["status"] in ("sent", "quoted", "countered") \
+    if mine and mine["status"] in ("sent", "quoted") \
             and any(r["status"] in ("booked", "done") for r in refs):
         mine = dict(mine, lost=True)
     if mine and _booking_cancelled(mine):
@@ -2743,16 +2689,6 @@ def repairer_change_booking(token):
     return redirect(url_for("repairer_job", token=token))
 
 
-def _counter_passed(ref):
-    """True once the visit time in an owner's counteroffer has gone by."""
-    day = ref["counter_date"] or ""
-    if not day:
-        return False
-    rep = db.get_repairer(con, ref["repairer_id"])
-    now = datetime.datetime.now(_tz((rep["timezone"] or _tz_from_place(rep["area"] or "")) if rep else DEFAULT_TZ))
-    return (day, _hhmm_to_mins(ref["counter_time"] or "") or 24 * 60) < (now.date().isoformat(), now.hour * 60 + now.minute)
-
-
 @app.post("/repairer/jobs/<token>/respond")
 def brief_respond(token):
     """Repairer taps a button on their brief page; status updates itself."""
@@ -2808,11 +2744,7 @@ def brief_respond(token):
                        "quote_amount_cents": price_num * 100,
                        "quote_date": quote_date, "quote_slot": quote_slot,
                        "quote_time": q_start, "quote_end_time": q_end,
-                       "quote_duration_mins": q_dur,
-                       "counter_amount_cents": None, "counter_date": "",
-                       "counter_slot": "", "counter_note": "",
-                       "counter_time": "", "counter_end_time": "",
-                       "counter_duration_mins": q_dur}
+                       "quote_duration_mins": q_dur}
         if ref:
             existing = None
             if ref["appointment_id"]:
@@ -2835,33 +2767,6 @@ def brief_respond(token):
                     con, job["id"], ref["repairer_id"], quote_date, quote_slot,
                     created_by="repairer", status="proposed",
                     start_time=q_start, end_time=q_end, duration_mins=q_dur)
-    elif action == "accept-counter":
-        if not ref or ref["status"] != "countered":
-            abort(400)
-        if _counter_passed(ref):
-            flash("The time they asked for has passed. Send a new quote with another time.", "error")
-            return redirect(url_for("repairer_job", token=token) + "#brief-actions")
-        cents = ref["counter_amount_cents"] or 0
-        new_outcome = "Quote " + _money_cents(cents)
-        # The booking runs for exactly the hours the owner was shown.
-        c_dur = _quote_view(ref)["counter_duration_mins"]
-        db.update_referral(con, ref["id"], "quoted", new_outcome,
-                           quote_amount_cents=cents,
-                           quote_date=ref["counter_date"] or "",
-                           quote_slot=ref["counter_slot"] or "am",
-                           quote_time=ref.get("counter_time") or "",
-                           quote_end_time=ref.get("counter_end_time") or "",
-                           quote_duration_mins=c_dur)
-        fresh = next((r for r in db.referrals(con, job["id"]) if r["id"] == ref["id"]), ref)
-        db.log_comm(con, job["id"], "message",
-                    "repairer:" + ref["repairer_id"] + "::Accepted your "
-                    + _money_cents(cents) + " offer.",
-                    channel="brief page")
-        _apply_booking(job, fresh, "repairer",
-                       fresh["counter_date"] or "",
-                       fresh.get("counter_time") or "",
-                       c_dur)
-        return redirect(url_for("repairer_job", token=token) + "?r=booked#brief-actions")
     elif action == "complete":
         if not ref or ref["status"] != "booked":
             abort(400)
@@ -3157,7 +3062,6 @@ JOB_STAGES = {  # key: (colour, Concierge tile, {audience: words})
     "briefed": ("slate", "repairers", {"admin": "briefed", "owner": "getting quotes"}),
     "newbrief": ("cyan", "", {"repairer": "new brief"}),
     "quoted": ("orange", "repairers", {"admin": "quoted", "owner": "quote in", "repairer": "quoted"}),
-    "countered": ("orange", "repairers", {"admin": "counteroffer", "owner": "offer sent", "repairer": "counteroffer"}),
     "booked": ("blue", "booked", {"admin": "booked"}),
     "repaired": ("teal", "booked", {"admin": "repaired"}),
     "topay": ("red", "booked", {"admin": "awaiting payment", "owner": "pay repairer", "repairer": "unpaid"}),
@@ -3219,8 +3123,6 @@ def _job_stage(job, refs):
         return "repaired" if booked["repairer_done_at"] else "booked"
     if any(r["status"] == "quoted" for r in refs):
         return "quoted"
-    if any(r["status"] == "countered" for r in refs):
-        return "countered"
     if any(r["status"] == "sent" for r in refs):
         return "briefed"
     return "sent"
@@ -3249,7 +3151,7 @@ def _concierge_rank(job, refs):
         return 7, "Repaired, owner to confirm"
     if booked:
         return 7, "Booked, waiting for the repair"
-    if any(r["status"] in ("quoted", "countered") for r in refs):
+    if any(r["status"] == "quoted" for r in refs):
         return 6, "Owner deciding on a quote"
     if refs:
         return 6, "Waiting for a quote"
@@ -3427,7 +3329,7 @@ def _admin_job_cards():
     for a in con.execute("SELECT * FROM appointments"):
         appts[a["id"]] = a
     for c in con.execute("SELECT job_id, MAX(created_at) AS at FROM comms"
-                         " WHERE kind IN ('referral', 'counter', 'booking') GROUP BY job_id"):
+                         " WHERE kind IN ('referral', 'booking') GROUP BY job_id"):
         moved[c["job_id"]] = c["at"]
     biz = lambda r: r["repairer_business"] or r["repairer_name"] or "the repairer"
     out = []
@@ -3438,7 +3340,7 @@ def _admin_job_cards():
         first = _first_name(j["name"] or "") or "the owner"
         hired = next((r for r in refs if r["status"] in ("booked", "done")), None)
         price = _money_cents(_quote_amount(hired)) if hired else ""
-        quotes = [r for r in refs if r["status"] in ("quoted", "countered")]
+        quotes = [r for r in refs if r["status"] == "quoted"]
         asked = [r for r in refs if r["status"] in ("sent", "accepted")]
         ap = appts.get(hired["appointment_id"]) if hired and hired["appointment_id"] else None
         when = {"colour": stage_colour(stage), "date": "", "time": "", "sort": "", "tile": None, "head": "", "note": ""}
@@ -3476,11 +3378,8 @@ def _admin_job_cards():
             elif stage == "booked":
                 head = f"{biz(hired)} to set a day"
             elif quotes:
-                offer = next((r for r in quotes if r["status"] == "countered"), None)
                 amounts = [c for c in (_quote_amount(r) for r in quotes) if c]
-                if offer and len(quotes) == 1:
-                    head = f"{biz(offer)} to answer {first}'s {_money_cents(offer['counter_amount_cents'])} offer"
-                elif len(quotes) == 1:
+                if len(quotes) == 1:
                     head = f"{first} to answer a {_money_cents(amounts[0]) + ' ' if amounts else ''}quote"
                 else:
                     head = f"{first} to choose from {len(quotes)} quotes"
@@ -4894,27 +4793,9 @@ def _quote_view(ref):
     if not business:
         rep = db.get_repairer(con, ref["repairer_id"])
         business = (rep["business"] or rep["name"]) if rep else ""
-    counter_date = ref.get("counter_date") or appt_date
-    counter_slot = ref.get("counter_slot") or slot
-    c_time = ref.get("counter_time") or q_time
-    c_end = ref.get("counter_end_time") or q_end
-    c_dur = ref.get("counter_duration_mins") or q_dur
-    if not c_time:
-        win = _legacy_window(counter_slot, c_dur)
-        if win:
-            c_time, c_end, c_dur = _mins_to_hhmm(win[0]), _mins_to_hhmm(win[1]), win[2]
-    c_span = (_hhmm_to_mins(c_end) or 0) - (_hhmm_to_mins(c_time) or 0) if c_time and c_end else 0
-    if c_span > 0:
-        c_dur = c_span
-    try:
-        counter_label = datetime.date.fromisoformat(counter_date).strftime("%a " + DAY_FMT) if counter_date else ""
-    except ValueError:
-        counter_label = ""
     return {"id": ref["id"], "repairer_id": ref["repairer_id"],
             "business": business, "status": ref["status"],
-            "amount_label": _money_cents(cents),
-            "amount_dollars": (cents // 100 if cents is not None and cents % 100 == 0
-                               else (cents / 100 if cents is not None else "")),
+            "amount_label": _money_cents(cents), "amount_cents": cents or "",
             "reason": reason,
             "proposed_date": appt_date, "proposed_slot": slot,
             "proposed_time": q_time, "proposed_end_time": q_end,
@@ -4924,15 +4805,6 @@ def _quote_view(ref):
             "work": _work_minutes(ref["repairer_id"]),
             "date_label": date_label,
             "slot_label": time_label or SLOT_LABELS.get(slot, "All day"),
-            "counter_amount_label": _money_cents(ref.get("counter_amount_cents")),
-            "counter_note": ref.get("counter_note") or "",
-            "counter_date": counter_date, "counter_slot": counter_slot,
-            "counter_time": c_time, "counter_end_time": c_end,
-            "counter_duration_mins": c_dur,
-            "counter_time_label": _window_label(c_time, c_end),
-            "counter_start_options": _start_options(c_dur, c_time),
-            "counter_date_label": counter_label,
-            "counter_slot_label": _window_label(c_time, c_end) or SLOT_LABELS.get(counter_slot, "All day"),
             "repairer_done_at": ref.get("repairer_done_at") or "",
             "owner_done_at": ref.get("owner_done_at") or "",
             "review_at": ref.get("review_at") or "",
@@ -4998,7 +4870,7 @@ def _apply_booking(job, ref, actor, appt_date="", appt_time="",
         quote_duration_mins=duration_mins,
         booked_at=db.now(), booked_by=actor, appointment_id=appt_id)
     for other in db.referrals(con, job["id"]):
-        if other["id"] == ref["id"] or other["status"] not in ("sent", "accepted", "quoted", "countered"):
+        if other["id"] == ref["id"] or other["status"] not in ("sent", "accepted", "quoted"):
             continue
         db.update_referral(con, other["id"], "declined",
                            "Not selected: owner booked another repairer")
@@ -5313,7 +5185,7 @@ def _card_when(ref):
     q, stage = ref["quote"], ref_stage(ref)
     price = q["amount_label"] or ""
     was = f", you quoted {price}" if price else ""
-    out = {"colour": stage_colour(stage), "maybe": stage in ("quoted", "countered"), "date": "", "time": "", "sort": "", "note": ""}
+    out = {"colour": stage_colour(stage), "maybe": stage == "quoted", "date": "", "time": "", "sort": "", "note": ""}
     if stage == "newbrief":
         est = (ref.get("estimate") or "").split(" \u00b7 ")[0]
         out["head"] = ("New job" if ref["status"] == "sent" else "Ready to quote") + (f", estimate {est}" if est else "")
@@ -5322,25 +5194,20 @@ def _card_when(ref):
         return dict(out, head="You passed on this job")
     if stage == "lost":
         return dict(out, head="Not chosen" + was)
-    if stage == "countered":
-        out["head"] = f"Owner offered {q['counter_amount_label'] or price}"
-        out["note"] = f"You quoted {price}" if q["counter_amount_label"] and price else ""
-        date, time, sort = q["counter_date_label"], q["counter_slot_label"], (q["counter_date"] or "") + (q["counter_time"] or "")
-    else:
-        booked = f"ooked for {price}" if price else "ooked"
-        out["head"] = {"quoted": f"You quoted {price}", "booked": "B" + booked,
-                       "repaired": "Repair done, b" + booked, "topay": "Unpaid, b" + booked,
-                       "complete": "Paid, b" + booked, "cancelled": "Cancelled, was b" + booked}.get(stage, price)
-        date, time, sort = q["date_label"], q["slot_label"], (q["proposed_date"] or "") + (q["proposed_time"] or "")
-        ap = con.execute("SELECT * FROM appointments WHERE id = ?",
-                         (ref["appointment_id"],)).fetchone() if stage != "quoted" and ref.get("appointment_id") else None
-        if ap:  # the appointment itself, in case it was moved after the quote
-            v = _appt_view(ap)
-            date, time, sort = v["date_label"], v["slot_label"], ap["appt_date"] + (ap["start_time"] or "")
-            mv = _move_view(ref) if ref.get("move_date") else None
-            if mv and mv["by"]:
-                who = "You" if mv["by"] == "repairer" else _first_name(ref.get("owner_name") or "") or "The owner"
-                out["note"] = f"{who} asked to move it to {mv['new_label']}"
+    booked = f"ooked for {price}" if price else "ooked"
+    out["head"] = {"quoted": f"You quoted {price}", "booked": "B" + booked,
+                   "repaired": "Repair done, b" + booked, "topay": "Unpaid, b" + booked,
+                   "complete": "Paid, b" + booked, "cancelled": "Cancelled, was b" + booked}.get(stage, price)
+    date, time, sort = q["date_label"], q["slot_label"], (q["proposed_date"] or "") + (q["proposed_time"] or "")
+    ap = con.execute("SELECT * FROM appointments WHERE id = ?",
+                     (ref["appointment_id"],)).fetchone() if stage != "quoted" and ref.get("appointment_id") else None
+    if ap:  # the appointment itself, in case it was moved after the quote
+        v = _appt_view(ap)
+        date, time, sort = v["date_label"], v["slot_label"], ap["appt_date"] + (ap["start_time"] or "")
+        mv = _move_view(ref) if ref.get("move_date") else None
+        if mv and mv["by"]:
+            who = "You" if mv["by"] == "repairer" else _first_name(ref.get("owner_name") or "") or "The owner"
+            out["note"] = f"{who} asked to move it to {mv['new_label']}"
     if date:
         out.update(date=date, time=time, sort=sort)
     return out
@@ -5477,7 +5344,7 @@ def _ref_events():
         if r["status"] == "done":
             done = max([t for t in (_ts(r["repairer_done_at"]), _ts(r["owner_done_at"])) if t] or [None],
                        key=lambda t: t or datetime.datetime.min.replace(tzinfo=datetime.timezone.utc))
-        if quoted is None and r["status"] in ("quoted", "countered", "booked", "done") and r["quote_amount_cents"]:
+        if quoted is None and r["status"] in ("quoted", "booked", "done") and r["quote_amount_cents"]:
             quoted = _ts(r["sent_at"])
         job = jobs.get(r["job_id"])
         rep = reps.get(rid)
@@ -5493,9 +5360,6 @@ def _ref_events():
                                                                 (rep["timezone"] if rep else "") or DEFAULT_TZ)
                                                    if ap else None),
             "quote_cents": quote_c, "agreed_cents": _quote_amount(r),
-            "countered": bool(r["counter_amount_cents"]),
-            "counter_won": bool(r["counter_amount_cents"]) and r["status"] in ("booked", "done")
-                           and _quote_amount(r) == r["counter_amount_cents"],
             "lost": (r["outcome"] or "").startswith("Not selected"),
             "range": rng,
             "fee_billed": _ts(r["fee_billed_at"]), "fee_paid": _ts(r["fee_paid_at"]),
@@ -5552,8 +5416,6 @@ def _stats_for(events, period, tzname):
             ("Done to paid", _fmt_span(_median_mins((e["repairer_done"], e["paid"])
                                                    for e in events if inp(e["paid"])))),
         ],
-        "counters": sum(1 for e in q if e["countered"]),
-        "counters_won": sum(1 for e in q if e["counter_won"]),
         "estimate": pos,
         "reviews": sum(1 for e in events if inp(e["review"])),
         "categories": sorted(cats.items(), key=lambda kv: -kv[1]),
@@ -5569,8 +5431,6 @@ def _all_periods(events, tzname):
 def _repairer_cta(ref):
     """The step only the repairer can take on a job: (priority, button)."""
     st = ref["status"]
-    if st == "countered":
-        return (1, "Respond")
     if st == "sent":
         return (2, "Reply")
     if st == "accepted":
@@ -5598,7 +5458,7 @@ def repairer_briefs():
     extra = {}
     if calendar:
         feed_token, feed_url, feed_last = _repairer_feed_state(d)
-        extra = dict(_week_data("repairer", d, offers=[r for r in refs if r["status"] in ("quoted", "countered")]),
+        extra = dict(_week_data("repairer", d, offers=[r for r in refs if r["status"] == "quoted"]),
                      feed_url=feed_url, feed_last=feed_last, wk_query="&view=calendar",
                      undated=sum(1 for r in refs if not r["when"]["date"]))
     return render_template("repairer_briefs.html", repairer=d, refs=refs,
@@ -5829,7 +5689,7 @@ def _week_data(view, repairer=None, owner_email=None, offers=()):
         "SELECT a.*, j.van AS van, j.name AS owner_name, j.token AS job_token,"
         " j.brief_token AS brief_token, p.business AS business,"
         " r.quote_amount_cents AS quote_amount_cents, r.outcome AS outcome,"
-        " r.counter_amount_cents AS counter_amount_cents, r.status AS ref_status,"
+        " r.status AS ref_status,"
         " r.repairer_done_at AS repairer_done_at, r.paid_at AS paid_at"
         " FROM appointments a JOIN jobs j ON j.id = a.job_id"
         " LEFT JOIN repairers p ON p.id = a.repairer_id"
@@ -5864,16 +5724,16 @@ def _week_data(view, repairer=None, owner_email=None, offers=()):
             "business": r["business"] or "", "time": _fmt_time(st) + "\u2013" + _fmt_time(en)})
 
     for r in offers:
-        q, kind = r["quote"], "counter" if r["status"] == "countered" else "proposed"
-        st, en = _hhmm_to_mins(q[kind + "_time"]), _hhmm_to_mins(q[kind + "_end_time"])
-        if q[kind + "_date"] not in by_day or st is None or en is None or en <= st:
+        q = r["quote"]
+        st, en = _hhmm_to_mins(q["proposed_time"]), _hhmm_to_mins(q["proposed_end_time"])
+        if q["proposed_date"] not in by_day or st is None or en is None or en <= st:
             continue
         lo, hi = min(lo, st - st % 30), max(hi, en + (-en) % 30)
-        by_day[q[kind + "_date"]].append({
+        by_day[q["proposed_date"]].append({
             "st": st, "en": en, "stage": r["status"],
             "href": url_for("repairer_job", token=r["brief_token"]) if r["brief_token"] else "",
             "owner": r["owner_first"], "van": r["van"] or r["job_id"], "business": "",
-            "quote": q["counter_amount_label"] if kind == "counter" else q["amount_label"],
+            "quote": q["amount_label"],
             "time": _fmt_time(st) + "\u2013" + _fmt_time(en)})
 
     slots = list(range(lo, hi, 30))
@@ -6506,7 +6366,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
         rid = session.get("repairer_id")
         if not rid:
             own = next((x for x in db.referrals(con, job["id"])
-                        if x["status"] in ("sent", "accepted", "quoted", "countered")), None)
+                        if x["status"] in ("sent", "accepted", "quoted")), None)
             rid = own["repairer_id"] if own else None
         if rid:
             for a_ in con.execute(
@@ -6618,7 +6478,6 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
             progress_html = render_template(
                 "_job_progress.html", prog=job_progress(job, refs_p, "repairer", mine))
     page = page.replace("__JOB_PROGRESS__", progress_html)
-    counter_html = ""
     completion_html = ""
     if only == "repairer" and brief_token:
         refs = db.referrals(con, job["id"])
@@ -6630,12 +6489,6 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
             chosen_c = refs[0]
         if chosen_c and _booking_cancelled(chosen_c):
             chosen_c = None  # cancelled booking: nothing to complete
-        if chosen_c and chosen_c["status"] == "countered":
-            qv = _quote_view(chosen_c)
-            counter_html = render_template(
-                "_counter_offer.html", qv=qv, passed=_counter_passed(chosen_c),
-                owner=_first_name(job["name"] or "") or "The owner",
-                respond_url=url_for("brief_respond", token=brief_token), csrf=csrf_token())
         if chosen_c and chosen_c["status"] == "booked" and chosen_c["repairer_done_at"] and not chosen_c["owner_done_at"]:
             inner = ('<p class="muted" style="margin:0 0 8px">You have marked this completed. '
                      'Waiting for the owner to confirm.</p>')
@@ -6686,7 +6539,6 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
                                    + str(escape(url_for("brief_respond", token=brief_token)))
                                    + '"><input type="hidden" name="action" value="paid">'
                                    '<button type="submit" class="brief-btn ghost">Mark paid</button></form>')
-    page = page.replace("__COUNTER_HTML__", counter_html)
     page = page.replace("__COMPLETION_HTML__", completion_html)
     quoted_note = ""
     existing_quote = existing_date = existing_time = ""
@@ -6698,7 +6550,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
                              if x["repairer_id"] == session["repairer_id"]), None)
         if not chosen_q and refs:
             chosen_q = refs[0]
-        if chosen_q and chosen_q["status"] in ("quoted", "countered"):
+        if chosen_q and chosen_q["status"] == "quoted":
             qv = _quote_view(chosen_q)
             quoted_note = "Your quote: " + (qv["amount_label"] or "Quote")
             if qv["reason"]:

@@ -1,5 +1,5 @@
 {% set booked_ref = referrals|selectattr('status', 'in', ['booked', 'done'])|first %}
-{% set quoted_refs = referrals|selectattr('status', 'in', ['quoted', 'countered'])|list %}
+{% set quoted_refs = referrals|selectattr('status', 'equalto', 'quoted')|list %}
 {% set chosen = booked_ref or quoted_refs %}
 <div class="card">
           <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.7c2.3.2 4 1.6 4.6 4.3"/></svg>{{ 'Chosen repairer' if booked_ref else ('Chosen repairer' if quoted_refs|length == 1 else 'Chosen repairers') if quoted_refs else 'Pick a repairer' }}</h2>
@@ -56,7 +56,7 @@
           {% endif %}
           {% if referrals %}
           {% if not chosen %}<h3 class="brief-sent-title icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Sent so far</h3>{% endif %}
-          {% for ref in referrals if (booked_ref and ref.id == booked_ref.id) or (not booked_ref and quoted_refs and ref.status in ('quoted', 'countered')) or not chosen %}
+          {% for ref in referrals if (booked_ref and ref.id == booked_ref.id) or (not booked_ref and quoted_refs and ref.status == 'quoted') or not chosen %}
           <div class="ref-item" data-referral-id="{{ ref.id }}">
             <div class="ref-top">
               <b class="rep-title">{{ rep_logo(ref.repairer_id, true) }}{{ ref.repairer_business or ref.repairer_name }}</b>
