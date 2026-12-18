@@ -10,11 +10,11 @@
     <h1>You are in. I have got it.</h1>
     <p class="lede">
       Payment is through and your photos are with me. I will look at them and send the
-      assessment to the link below, usually the same day.
+      Pulse Check to the link below, usually the same day.
     </p>
     <div class="callout">
       <p style="margin-bottom:0"><strong>Save this link.</strong> It is your job, the
-      assessment and your photos: <a href="{{ url_for('status', token=job.token) }}">{{ base_url() }}{{ url_for('status', token=job.token) }}</a></p>
+      Pulse Check and your photos: <a href="{{ url_for('status', token=job.token) }}">{{ base_url() }}{{ url_for('status', token=job.token) }}</a></p>
     </div>
     {% else %}
     <p class="eyebrow">Job {{ job.id }}</p>

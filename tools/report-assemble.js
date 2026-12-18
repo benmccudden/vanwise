@@ -19,7 +19,7 @@
   "use strict";
 
   var COPY = {
-    kicker: "ASSESSMENT",
+    kicker: "PULSE CHECK",
     metaSuffix: "Prepared by Ben, one of our concierges",
     repairerMetaSuffix: "Prepared by Ben, one of our concierges",
     stopLine: "Stop after 10 minutes. Don't dismantle anything.",
@@ -971,8 +971,8 @@
         { n: 3, title: "Is it safe to use?", blocks: ownerSafety },
         { n: 4, title: "What I recommend doing next", blocks: ownerNext },
         { n: 5, title: "The VanPulse promise", blocks: [
-          { kind: "p", text: "What if I've got it wrong? Tell me and I'll reassess " +
-              "it free. If my diagnosis is wrong, your $39 is refunded. If I can't " +
+          { kind: "p", text: "What if I've got it wrong? Tell me and I'll look again " +
+              "for free. If my diagnosis is wrong, your $39 is refunded. If I can't " +
               "give you a clear next step, you don't pay." },
           { kind: "p", text: "Thanks for your " + (state.ownerVideo ? "photos and video" : "photos") + ". I hope it's a " +
               "straightforward fix and you're back on the road soon." },

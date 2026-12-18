@@ -235,6 +235,8 @@ def init(path):
             " WHERE start_time = '' OR start_time IS NULL")
     # A repairer can't accept a job without quoting: old 'accepted' briefs are new briefs.
     con.execute("UPDATE referrals SET status = 'sent' WHERE status = 'accepted'")
+    con.execute("UPDATE comms SET message = 'Pulse Check published.'"
+                " WHERE kind = 'assessment' AND message LIKE 'Assessment published%'")
     con.commit()
     return con
 

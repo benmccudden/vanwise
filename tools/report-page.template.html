@@ -2409,7 +2409,7 @@ __ASSEMBLE__
     var out = R.assemble(read());
     var lines = [out.header.kicker, out.header.vanLine, out.header.metaLine, ""];
     (out.pages || []).forEach(function (page) {
-      lines.push(page.audience === "owner" ? "=== ASSESSMENT ===" : "=== REPAIR BRIEF ===");
+      lines.push(page.audience === "owner" ? "=== PULSE CHECK ===" : "=== REPAIR BRIEF ===");
       lines.push("");
       page.sections.forEach(function (s) {
         lines.push(s.n + ". " + s.title);

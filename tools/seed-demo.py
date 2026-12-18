@@ -241,7 +241,7 @@ def job(name, email, suburb, van, category, story, age, status="sent", built=Tru
     log_at(job_id, "intake", f"Intake received · {category} · {suburb}", created, channel="system")
     log_at(job_id, "payment", "Paid via Stripe webhook · pi_demo_" + job_id.lower(), created, channel="stripe")
     if ready:
-        log_at(job_id, "assessment", "Assessment published.", at(max(age - 0.8, 0.05)), channel="admin")
+        log_at(job_id, "assessment", "Pulse Check published.", at(max(age - 0.8, 0.05)), channel="admin")
     if status in ("sent", "closed"):
         log_at(job_id, "texted", "owner: Text sent marked by Ben.", upd["sent_at"],
                channel="sms (your phone)", recipient=phone)

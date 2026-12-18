@@ -48,7 +48,7 @@ Sunshine Coast, Brisbane North, Wide Bay.
 ## Week 3: Soft launch
 
 - [ ] End-to-end test on your own phone: intake as a fake customer →
-      build assessment → record demo video from `triage/video-script.md` →
+      build Pulse Check → record demo video from `triage/video-script.md` →
       text owner link + video → pass brief to a bench repairer when published
 - [ ] First real jobs from word of mouth / park managers in launch areas
 - [ ] Handle at the dashboard daily: Needs your attention → Follow up
@@ -67,7 +67,7 @@ Sunshine Coast, Brisbane North, Wide Bay.
 - [ ] Review: build time median, % of jobs Ben-diagnosed correctly on
       re-diagnosis (free re-looks used), repairer conversion (briefs sent →
       quoted → booked). Reprice or re-scope if build median creeps > 30 min.
-- [ ] Kill/continue check (from the original strategy): 3 paid assessments
+- [ ] Kill/continue check (from the original strategy): 3 paid Pulse Checks
       in the first 10 days of selling = workable wedge, keep going;
       20 genuine asks with zero sales = change the offer framing, not the tech
 
@@ -77,6 +77,6 @@ Sunshine Coast, Brisbane North, Wide Bay.
    follow-ups due. Clear the list top-down.
 2. New jobs: open builder, Step 1 Customer rundown, work the wizard,
    record the text video, Publish.
-3. Text owner the assessment link + video (Mark Texted), then Step 2 in
+3. Text owner the Pulse Check link + video (Mark Texted), then Step 2 in
    Pass to a Repairer: Text the recommended repairer, Mark Texted.
 4. End of day: skim Activity timelines for anything awaiting a reply.

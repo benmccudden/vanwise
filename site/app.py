@@ -2646,8 +2646,7 @@ def _time_stats(all_jobs):
     build_times, send_times, reply_times = [], [], []
     for j in all_jobs:
         cs = comms_by_job.get(j["id"], [])
-        pub = next((c for c in cs if c["kind"] == "assessment"
-                    and c["message"].startswith("Assessment published")), None)
+        pub = next((c for c in cs if c["kind"] == "assessment"), None)
         if pub:
             created = datetime.datetime.fromisoformat(j["created_at"])
             published = datetime.datetime.fromisoformat(pub["created_at"])
@@ -2967,7 +2966,7 @@ def admin_job_post(job_id):
         new_status = job["status"] if job["status"] in ("sent", "closed") else "ready"
         db.update(con, job_id, report_ready=1, status=new_status)
         if not was_ready:
-            db.log_comm(con, job_id, "assessment", "Assessment published.",
+            db.log_comm(con, job_id, "assessment", "Pulse Check published.",
                         channel="admin")
             notify(db.get(con, job_id)["id"], "assessment-ready",
                    "Your VanPulse answer is ready",

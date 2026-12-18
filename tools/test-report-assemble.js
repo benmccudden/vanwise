@@ -142,7 +142,7 @@ check("fridge: no warnings", fridge.warnings.length === 0, fridge.warnings.join(
 check("tow: no warnings", tow.warnings.length === 0, tow.warnings.join("; "));
 check("ten sections", fridge.out.sections.length === 10 && tow.out.sections.length === 10);
 check("kickers name the two documents",
-  fridge.out.header.kicker === "ASSESSMENT" &&
+  fridge.out.header.kicker === "PULSE CHECK" &&
   fridge.out.pages[1].kicker === "REPAIR BRIEF");
 check("no em dash", !/\u2014/.test(fridge.text + tow.text));
 check("no placeholder left", !/\[[A-Za-z ]+\]/.test(fridge.text));

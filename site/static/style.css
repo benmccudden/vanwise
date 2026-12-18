@@ -1608,9 +1608,9 @@ a.owner-job-row { display: block; color: inherit; }
 .cta-sorted > .flash { order: -3; }
 .cta-sorted > .job-head2 { order: -2; }
 .cta-sorted > .job-progress-card, .cta-sorted > [aria-label="Job progress"] { order: -1; }
-.job-assessment .job-actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-.job-assessment .job-actions-grid form { margin: 0; }
-.job-assessment .job-actions-grid .btn { width: 100%; }
+.job-pulse-check .job-actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.job-pulse-check .job-actions-grid form { margin: 0; }
+.job-pulse-check .job-actions-grid .btn { width: 100%; }
 #finish-job .job-completion form { margin: 0; }
 #finish-job .job-completion .brief-btn { width: 100%; }
 #finish-job .job-completion form:last-of-type .brief-btn { background: var(--accent) !important; color: #fff !important; border-color: var(--accent) !important; }
