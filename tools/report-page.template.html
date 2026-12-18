@@ -1695,8 +1695,9 @@ __ASSEMBLE__
     }).map(function (p) {
       return { key: p.id,
                label: p.oem ? p.label + " · " + p.oem : p.label,
-               sub: !p.band ? "" : p.band.indexOf("$") < 0 ? "No set price, type one in"
-                 : "Typically " + p.band + ", supply only",
+               sub: p.id === "none" ? "" : (function (w) {
+                 return w.charAt(0).toUpperCase() + w.slice(1) + ", supply only";
+               })(R.partPriceWords(p, { device: DATA.device || "" })),
                level: partLevelFor(p.id) };
     });
     if (customState.part && customState.part.label.trim()) {
@@ -2132,6 +2133,7 @@ __ASSEMBLE__
       ref: $("f-ref").value,
       date: $("f-date").value,
       van: $("f-van").value,
+      device: DATA.device || "",  /* the owner's brand and model: it picks the part price */
       owner: $("f-owner").value,
       toldYou: $("f-told").value,
       cause: primaryCauseLabel(),

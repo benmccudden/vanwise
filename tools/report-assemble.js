@@ -296,11 +296,11 @@
     { id: "none", label: "No part \u2013 repair only", oem: "", band: "" },
     { id: "fuse", label: "Fuse, terminal or plug kit", oem: "", band: "under $20" },
     { id: "plug12", label: "12-pin plug pin and housing kit", oem: "", band: "$25\u2013$45" },
-    { id: "cable", label: "Cable or Anderson plug", oem: "", band: "trade price" },
+    { id: "cable", label: "Cable or Anderson plug", oem: "", band: "" },
     { id: "dcdc", label: "DC-DC / solar / charger (unit)", oem: "",
-      band: "quoted at the time" },
-    { id: "inverter", label: "Inverter (unit)", oem: "", band: "quoted at the time" },
-    { id: "battery", label: "Battery", oem: "", band: "quoted at the time" },
+      band: "" },
+    { id: "inverter", label: "Inverter (unit)", oem: "", band: "" },
+    { id: "battery", label: "Battery", oem: "", band: "" },
     { id: "dometic12", label: "Dometic 12V element, 170W", oem: "2890170521",
       band: "$150\u2013$200" },
     { id: "dometic-board", label: "Dometic main board or cooling unit", oem: "",
@@ -310,7 +310,7 @@
     { id: "thetford240", label: "Thetford 240V element, 300W", oem: "691193",
       band: "about $99", hazard: "240v" },
     { id: "thetford-board", label: "Thetford thermistor or power board",
-      oem: "692341 / 692248", band: "dealer order" },
+      oem: "692341 / 692248", band: "" },
     { id: "engel", label: "Engel thermal fuse or DC cord", oem: "12VFUSE / JCORD",
       band: "$12.50 / $74.99" },
     { id: "water-pump", label: "12V water pump unit", oem: "", band: "$140\u2013$220" },
@@ -320,6 +320,159 @@
     { id: "hws-element", label: "Hot water element or thermostat (licensed work)", oem: "",
       band: "$70\u2013$130", hazard: "240v" }
   ];
+
+  // What each part costs, supply only, checked 19 Dec 2026. avg is the average of
+  // the listings in triage/parts-prices.md; low and high are the usual spread. "brands"
+  // is the range for a brand, used when the owner named it (keys are matched as
+  // patterns). "say" replaces the average where one number would mislead.
+  // Strict JSON, one part a line: site/app.py reads it too. Change the two together.
+  var PART_PRICES = {
+    "fuse": {"avg": 12, "low": 5, "high": 20},
+    "plug12": {"avg": 35, "low": 25, "high": 45},
+    "cable": {"avg": 25, "low": 5, "high": 65},
+    "dcdc": {"avg": 405, "low": 229, "high": 570, "brands": {"victron": [229, 516], "redarc": [399, 679], "renogy": [279, 347], "enerdrive": [466, 570], "bmpro": [440, 525], "projecta": [239, 299]}},
+    "inverter": {"avg": 800, "low": 387, "high": 1250, "brands": {"victron": [950, 1300], "projecta": [411, 699], "enerdrive": [1049, 1649], "renogy": [387, 979], "bmpro": [1250, 1450]}},
+    "battery": {"avg": 555, "low": 199, "high": 1199, "brands": {"century": [415, 629], "victron": [395, 1100], "renogy": [548, 899], "enerdrive": [1349, 1349], "bmpro": [1199, 1199], "solar ?king": [779, 849]}},
+    "dometic12": {"avg": 159, "low": 159, "high": 159},
+    "dometic-board": {"avg": 320, "low": 198, "high": 469},
+    "thetford12": {"avg": 99, "low": 98, "high": 99},
+    "thetford240": {"avg": 99, "low": 99, "high": 99},
+    "thetford-board": {"avg": 135, "low": 51, "high": 174},
+    "engel": {"avg": 47, "low": 13, "high": 87, "say": "about $13 for the fuse, $75\u2013$87 for the cord"},
+    "water-pump": {"avg": 150, "low": 119, "high": 199, "brands": {"shurflo": [129, 189], "seaflo": [139, 147], "flojet": [179, 199]}},
+    "pressure-switch": {"avg": 55, "low": 40, "high": 70, "brands": {"shurflo": [40, 70]}},
+    "water-fittings": {"avg": 31, "low": 17, "high": 50},
+    "hws-element": {"avg": 95, "low": 55, "high": 133, "brands": {"suburban": [55, 133], "swift": [59, 129], "atwood": [68, 105], "truma": [370, 399]}},
+    "main-fuse": {"avg": 23, "low": 7, "high": 52, "brands": {"victron": [7, 20], "blue sea": [30, 30]}},
+    "isolator": {"avg": 60, "low": 45, "high": 70, "brands": {"narva": [45, 45], "blue sea": [60, 60], "victron": [70, 70]}},
+    "anderson": {"avg": 15, "low": 5, "high": 25},
+    "battery-agm": {"avg": 330, "low": 199, "high": 471, "brands": {"century": [415, 629], "victron": [395, 395]}},
+    "battery-lithium": {"avg": 745, "low": 249, "high": 1199, "brands": {"renogy": [548, 899], "victron": [1100, 1100], "enerdrive": [1349, 1349], "bmpro": [1199, 1199], "solar ?king": [779, 849]}},
+    "dcdc25": {"avg": 530, "low": 399, "high": 679, "brands": {"redarc": [399, 679], "victron": [229, 380], "projecta": [239, 299], "renogy": [279, 329], "enerdrive": [466, 570], "bmpro": [440, 525]}},
+    "mppt": {"avg": 155, "low": 80, "high": 309, "brands": {"victron": [80, 207], "renogy": [279, 297], "enerdrive": [309, 309], "solar ?king": [90, 120], "topray": [90, 104]}},
+    "solar-panel": {"avg": 240, "low": 99, "high": 360, "brands": {"victron": [249, 254], "exotronic": [279, 360], "enerdrive": [135, 270], "renogy": [341, 341], "camec": [99, 99], "topray": [130, 130], "solar ?king": [199, 225]}},
+    "charger240": {"avg": 315, "low": 118, "high": 689, "brands": {"projecta": [239, 299], "enerdrive": [359, 689], "oricom": [179, 179]}},
+    "control-panel": {"avg": 320, "low": 70, "high": 865, "brands": {"bmpro": [563, 886], "narva": [250, 250]}},
+    "led-light": {"avg": 49, "low": 29, "high": 85, "brands": {"narva": [45, 85], "supex": [31, 40]}},
+    "rcd": {"avg": 39, "low": 35, "high": 43},
+    "inlet": {"avg": 50, "low": 50, "high": 50},
+    "inlet-rcbo": {"avg": 175, "low": 129, "high": 220, "brands": {"cms": [129, 135]}},
+    "gpo": {"avg": 25, "low": 16, "high": 39, "brands": {"cms": [24, 50], "clipsal": [43, 120], "hpm": [19, 19]}},
+    "lead": {"avg": 60, "low": 44, "high": 76},
+    "changeover": {"avg": 525, "low": 525, "high": 525, "brands": {"victron": [525, 525]}},
+    "fridge-thermocouple": {"avg": 110, "low": 99, "high": 134, "brands": {"dometic": [99, 134], "electrolux": [99, 134], "thetford": [40, 40]}},
+    "fridge-igniter": {"avg": 46, "low": 23, "high": 65, "brands": {"dometic": [23, 51], "electrolux": [23, 51], "thetford": [40, 65]}},
+    "fridge-jet": {"avg": 50, "low": 45, "high": 59, "brands": {"dometic": [45, 59], "electrolux": [45, 59]}},
+    "fridge-fan": {"avg": 60, "low": 40, "high": 87, "brands": {"dometic": [40, 62], "valterra": [43, 79]}},
+    "fridge-seal": {"avg": 65, "low": 35, "high": 125, "brands": {"dometic": [40, 125], "electrolux": [40, 59], "waeco": [84, 86], "freucamp": [35, 47]}},
+    "fridge-latch": {"avg": 41, "low": 16, "high": 73, "brands": {"dometic": [23, 73], "electrolux": [23, 40], "thetford": [16, 99]}},
+    "fridge-thermistor": {"avg": 49, "low": 27, "high": 69, "brands": {"dometic": [36, 56], "waeco": [43, 43], "thetford": [51, 51], "engel": [27, 27], "evakool": [59, 69]}},
+    "compressor-board": {"avg": 320, "low": 97, "high": 429, "brands": {"dometic": [97, 429], "waeco": [105, 429], "nova kool": [338, 338]}},
+    "fridge-unit": {"avg": 1740, "low": 799, "high": 2899, "brands": {"dometic": [2899, 3399], "thetford": [2639, 2740], "vitrifrigo": [900, 1782], "bushman": [1400, 1495], "freucamp": [799, 1950], "evakool": [2399, 2399]}},
+    "tank-sender": {"avg": 75, "low": 45, "high": 145, "brands": {"bmpro": [62, 87], "topargee": [98, 145], "redarc": [149, 149], "rv electronics": [45, 115]}},
+    "water-tank": {"avg": 150, "low": 84, "high": 330, "brands": {"camec": [85, 145], "jayco": [150, 150]}},
+    "mixer": {"avg": 100, "low": 45, "high": 169, "brands": {"camec": [45, 190]}},
+    "mains-inlet": {"avg": 75, "low": 47, "high": 99, "brands": {"jayco": [90, 105], "seaflo": [60, 60]}},
+    "pressure-limiter": {"avg": 65, "low": 53, "high": 80, "brands": {"shurflo": [53, 80], "seaflo": [60, 60], "jayco": [62, 62]}},
+    "water-filter": {"avg": 48, "low": 18, "high": 139, "brands": {"best": [139, 155]}},
+    "drain-kit": {"avg": 37, "low": 19, "high": 50},
+    "truma-element": {"avg": 385, "low": 370, "high": 399},
+    "suburban-thermostat": {"avg": 125, "low": 119, "high": 133},
+    "hws-igniter": {"avg": 85, "low": 16, "high": 177, "brands": {"suburban": [69, 72], "swift": [16, 89], "atwood": [99, 99], "truma": [177, 177]}},
+    "hws-board": {"avg": 395, "low": 290, "high": 499, "brands": {"suburban": [359, 499], "atwood": [290, 290], "truma": [336, 487]}},
+    "hws-switch": {"avg": 60, "low": 60, "high": 63},
+    "hws-relief": {"avg": 95, "low": 20, "high": 150, "brands": {"suburban": [148, 150], "swift": [85, 85], "truma": [89, 89], "girard": [20, 20], "duoetto": [64, 64]}},
+    "hws-anode": {"avg": 25, "low": 18, "high": 30},
+    "hws-unit": {"avg": 925, "low": 849, "high": 999, "brands": {"truma": [849, 934], "suburban": [999, 999]}},
+    "gas-regulator": {"avg": 155, "low": 113, "high": 201},
+    "gas-pigtail": {"avg": 29, "low": 23, "high": 39},
+    "gas-hose": {"avg": 37, "low": 22, "high": 55},
+    "gas-tap": {"avg": 150, "low": 99, "high": 223, "brands": {"swift": [99, 99], "thetford": [134, 134], "dometic": [223, 223], "smev": [223, 223]}},
+    "gas-bayonet": {"avg": 45, "low": 30, "high": 80},
+    "thermocouple": {"avg": 65, "low": 39, "high": 90, "brands": {"swift": [39, 42], "thetford": [58, 83], "dometic": [62, 90], "smev": [89, 90]}},
+    "stove-igniter": {"avg": 75, "low": 32, "high": 131, "brands": {"swift": [32, 88], "thetford": [50, 131], "dometic": [64, 139], "smev": [64, 125]}},
+    "burner": {"avg": 85, "low": 59, "high": 119, "brands": {"dometic": [59, 90], "smev": [59, 90], "thetford": [80, 122]}},
+    "cooktop": {"avg": 790, "low": 390, "high": 1599, "brands": {"thetford": [390, 1450], "dometic": [465, 1599], "smev": [599, 599], "swift": [1179, 1797], "nce": [399, 399]}},
+    "gas-detector": {"avg": 65, "low": 35, "high": 99},
+    "co-alarm": {"avg": 55, "low": 40, "high": 95, "brands": {"quell": [40, 95]}},
+    "dh-service": {"avg": 70, "low": 57, "high": 109, "brands": {"eberspacher": [57, 109], "webasto": [57, 57]}},
+    "dh-glow": {"avg": 80, "low": 37, "high": 169, "brands": {"webasto": [37, 37], "autoterm": [169, 169]}},
+    "dh-pump": {"avg": 185, "low": 58, "high": 451, "brands": {"autoterm": [149, 149], "eberspacher": [58, 451]}},
+    "heater-parts": {"avg": 265, "low": 177, "high": 351, "brands": {"truma": [177, 351]}},
+    "aircon-filter": {"avg": 38, "low": 19, "high": 94, "brands": {"dometic": [19, 53], "coleman": [28, 39], "truma": [94, 129]}},
+    "aircon-capacitor": {"avg": 50, "low": 29, "high": 105, "brands": {"dometic": [29, 50], "aircommand": [29, 35], "furrion": [18, 55], "coleman": [105, 105]}},
+    "aircon-board": {"avg": 370, "low": 295, "high": 526, "brands": {"dometic": [299, 353], "furrion": [295, 295], "truma": [526, 1099]}},
+    "aircon-remote": {"avg": 115, "low": 58, "high": 199, "brands": {"dometic": [58, 135], "truma": [159, 279]}},
+    "aircon-sensor": {"avg": 95, "low": 62, "high": 129, "brands": {"dometic": [62, 62], "truma": [129, 129]}},
+    "aircon-fan": {"avg": 299, "low": 299, "high": 299, "brands": {"aircommand": [299, 299]}},
+    "aircon-seal": {"avg": 105, "low": 85, "high": 128, "brands": {"dometic": [85, 85], "truma": [128, 128]}},
+    "soft-start": {"avg": 355, "low": 102, "high": 635, "brands": {"coleman": [329, 635]}},
+    "aircon-unit": {"avg": 2155, "low": 1615, "high": 2800, "brands": {"dometic": [1999, 2800], "truma": [2249, 2249], "houghton": [1615, 1615], "mycoolman": [1900, 1940]}},
+    "brake-magnet": {"avg": 30, "low": 19, "high": 44, "per": "each"},
+    "brake-shoes": {"avg": 29, "low": 29, "high": 29, "per": "a pair"},
+    "brake-plate": {"avg": 180, "low": 139, "high": 225, "per": "a wheel"},
+    "brake-drum": {"avg": 170, "low": 149, "high": 193, "per": "each"},
+    "brake-controller": {"avg": 370, "low": 330, "high": 415, "brands": {"redarc": [330, 415], "elecbrakes": [699, 699]}},
+    "bearing-lm": {"avg": 43, "low": 25, "high": 79, "per": "a kit"},
+    "bearing-heavy": {"avg": 150, "low": 110, "high": 185, "per": "a kit"},
+    "handbrake-cable": {"avg": 60, "low": 34, "high": 87, "brands": {"cruisemaster": [43, 87], "al-?ko": [54, 54]}},
+    "breakaway-kit": {"avg": 105, "low": 72, "high": 138},
+    "breakaway-switch": {"avg": 20, "low": 20, "high": 20},
+    "tail-light": {"avg": 48, "low": 27, "high": 85, "brands": {"narva": [27, 85]}},
+    "tyre": {"avg": 230, "low": 105, "high": 350, "per": "each", "brands": {"kumho": [211, 211], "nankang": [213, 213], "hankook": [268, 268], "bridgestone": [350, 350], "bf ?goodrich": [330, 330]}},
+    "spring": {"avg": 90, "low": 70, "high": 116, "per": "each"},
+    "bushes": {"avg": 41, "low": 38, "high": 44, "per": "a kit"},
+    "shock": {"avg": 160, "low": 135, "high": 190, "per": "each", "brands": {"cruisemaster": [135, 190], "al-?ko": [140, 330]}},
+    "coupling": {"avg": 305, "low": 100, "high": 499, "brands": {"al-?ko": [100, 389], "ark": [249, 295], "cruisemaster": [439, 615]}},
+    "jockey": {"avg": 115, "low": 27, "high": 239, "brands": {"al-?ko": [27, 239], "ark": [65, 399]}},
+    "stabiliser": {"avg": 130, "low": 79, "high": 195, "per": "each", "brands": {"al-?ko": [79, 155], "ark": [169, 195]}},
+    "sealant": {"avg": 25, "low": 19, "high": 38, "per": "a tube"},
+    "hatch-seal": {"avg": 25, "low": 13, "high": 38, "per": "for 2 metres"},
+    "hatch": {"avg": 350, "low": 299, "high": 399},
+    "hatch-large": {"avg": 510, "low": 480, "high": 541},
+    "hatch-fan": {"avg": 50, "low": 28, "high": 129, "brands": {"jensen": [30, 30], "ventline": [28, 32], "fantastic": [129, 129]}},
+    "window-seal": {"avg": 70, "low": 34, "high": 100, "per": "for 4 metres"},
+    "window": {"avg": 275, "low": 165, "high": 512, "brands": {"camec": [165, 265], "coast": [200, 319], "dometic": [399, 679], "seitz": [399, 399], "eurovision": [350, 440]}},
+    "window-stay": {"avg": 55, "low": 17, "high": 109, "brands": {"camec": [17, 30], "dometic": [95, 114], "seitz": [95, 114], "wow": [29, 32], "coast": [66, 66], "ranger": [42, 42]}},
+    "moulding": {"avg": 18, "low": 18, "high": 18, "per": "a length"},
+    "panel": {"avg": 155, "low": 149, "high": 165, "per": "a sheet"},
+    "door-seal": {"avg": 35, "low": 25, "high": 43, "brands": {"camec": [25, 38]}},
+    "dust-vent": {"avg": 415, "low": 46, "high": 759, "say": "about $50 for a vent, $600\u2013$760 for a pressure hatch", "brands": {"dometic": [599, 759], "milenco": [689, 689], "ozvent": [49, 49]}},
+    "door-lock": {"avg": 140, "low": 99, "high": 225, "brands": {"camec": [99, 225], "milenco": [154, 160], "aussie traveller": [127, 127]}},
+    "latch": {"avg": 28, "low": 12, "high": 45, "brands": {"jayco": [12, 25]}},
+    "hinge": {"avg": 13, "low": 4, "high": 20, "brands": {"camec": [4, 20], "coast": [11, 11]}},
+    "screen": {"avg": 55, "low": 16, "high": 108, "say": "about $16 for mesh, $48\u2013$108 for a screen door lock"},
+    "blind": {"avg": 145, "low": 79, "high": 212, "brands": {"coast": [79, 133], "dometic": [109, 465], "seitz": [109, 465]}},
+    "awning-fabric": {"avg": 415, "low": 255, "high": 531, "brands": {"dometic": [255, 359]}},
+    "awning-track": {"avg": 44, "low": 25, "high": 60},
+    "awning-arm": {"avg": 75, "low": 46, "high": 188, "brands": {"dometic": [68, 619], "fiamma": [89, 188], "aussie traveller": [52, 52]}},
+    "awning-spring": {"avg": 265, "low": 191, "high": 389, "brands": {"dometic": [200, 244], "carefree": [191, 389]}},
+    "awning-catch": {"avg": 45, "low": 45, "high": 45},
+    "awning-bracket": {"avg": 90, "low": 90, "high": 90},
+    "awning-motor": {"avg": 255, "low": 90, "high": 419, "brands": {"carefree": [90, 419]}},
+    "step": {"avg": 270, "low": 76, "high": 480, "brands": {"thule": [603, 784], "aussie traveller": [371, 650]}},
+    "poptop-strut": {"avg": 44, "low": 27, "high": 80, "per": "each", "brands": {"jayco": [80, 80], "stabilus": [30, 50]}},
+    "fixings": {"avg": 21, "low": 7, "high": 49},
+    "wc-seal": {"avg": 30, "low": 27, "high": 35, "brands": {"thetford": [27, 35], "dometic": [33, 33]}},
+    "wc-blade": {"avg": 35, "low": 22, "high": 84, "brands": {"thetford": [22, 84], "dometic": [74, 195]}},
+    "wc-pump": {"avg": 80, "low": 80, "high": 81},
+    "wc-switch": {"avg": 85, "low": 54, "high": 120},
+    "wc-panel": {"avg": 80, "low": 50, "high": 105, "brands": {"thetford": [50, 105]}},
+    "wc-valve": {"avg": 100, "low": 69, "high": 195, "brands": {"thetford": [69, 70], "dometic": [195, 195]}},
+    "wc-cassette": {"avg": 230, "low": 205, "high": 240},
+    "wc-macerator": {"avg": 140, "low": 64, "high": 279, "brands": {"shurflo": [279, 279], "valterra": [64, 129]}},
+    "wc-unit": {"avg": 705, "low": 599, "high": 799, "brands": {"thetford": [599, 799]}},
+    "antenna": {"avg": 210, "low": 42, "high": 349, "brands": {"winegard": [279, 489], "cowfish": [349, 349], "aussievan": [23, 200], "glomex": [275, 275]}},
+    "fan12": {"avg": 90, "low": 39, "high": 149, "brands": {"caframo": [90, 115], "sirocco": [90, 115], "fantastic": [32, 48], "explore": [45, 59], "nce": [149, 149]}},
+    "socket12": {"avg": 34, "low": 9, "high": 55, "brands": {"narva": [30, 45], "enerdrive": [4, 26]}},
+    "stereo": {"avg": 105, "low": 30, "high": 300, "brands": {"aussie traveller": [119, 300], "rv media": [35, 45]}},
+    "camera": {"avg": 230, "low": 134, "high": 399, "brands": {"safety ?dave": [134, 195], "oricom": [225, 270]}},
+    "smoke-alarm": {"avg": 29, "low": 20, "high": 39, "brands": {"quell": [39, 39]}},
+    "washer-parts": {"avg": 110, "low": 80, "high": 147, "brands": {"dometic": [97, 147], "simpson": [80, 80]}},
+    "microwave": {"avg": 245, "low": 180, "high": 350, "brands": {"camec": [180, 345], "sphere": [219, 219], "nce": [240, 350], "aussie traveller": [240, 240], "dometic": [849, 849]}},
+    "rangehood": {"avg": 44, "low": 14, "high": 84, "brands": {"camec": [14, 14], "sphere": [34, 49], "swift": [84, 84]}},
+    "monitor": {"avg": 155, "low": 45, "high": 239, "brands": {"victron": [122, 229], "renogy": [179, 179], "oricom": [239, 389], "bmpro": [63, 280]}}
+  };
 
   // Typical labour for the primary part: the builder's suggested default.
   var PART_LABOUR = {
@@ -398,9 +551,43 @@
     "not applicable": [0, 0]
   };
 
-  function partPriceRange(part) {
+  // What a part costs. When the owner named a brand we have a price for, that
+  // brand's price; otherwise the average across brands, with the usual spread.
+  function partPrice(part, state) {
+    var e = part && PART_PRICES[part.id];
+    if (!e) return null;
+    var said = text((state || {}).device).toLowerCase(), b = e.brands || {};
+    var key = Object.keys(b).filter(function (k) {
+      return new RegExp("(^|[^a-z0-9])" + k + "([^a-z0-9]|$)").test(said);
+    })[0];
+    var r = key ? b[key] : [e.low, e.high];
+    return { low: r[0], high: r[1], avg: key ? 0 : e.avg, per: e.per || "", brand: key || "" };
+  }
+
+  function dollars(n) {
+    return "$" + (n % 1 ? n.toFixed(2) : String(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
+  // The price as words: "average $330, usually $200 to $470".
+  function partPriceWords(part, state) {
+    var p = partPrice(part, state);
+    if (!p) return part && part.band ? "typically " + part.band : "";
+    // A Pulse Check that went out with its own price keeps it (see partPriceRange).
+    if (state && state.device === undefined && /\$/.test(part.band)) return "typically " + part.band;
+    if (!p.brand && PART_PRICES[part.id].say) return PART_PRICES[part.id].say;
+    var per = p.per ? " " + p.per : "";
+    if (p.low === p.high) return "about " + dollars(p.low) + per;
+    var span = dollars(p.low) + "\u2013" + dollars(p.high);
+    return p.avg ? "average " + dollars(p.avg) + per + ", usually " + span : "typically " + span + per;
+  }
+
+  function partPriceRange(part, state) {
     if (!part || part.id === "__custom__") return null;
     if (part.id === "none") return [0, 0];
+    // Pulse Checks saved before every part had a price keep the estimate they went
+    // out with. Saving one in the builder (which adds "device") moves it over.
+    var p = (!state || state.device !== undefined) && partPrice(part, state);
+    if (p) return [p.low, p.high];
     var nums = [], m, re = /\$(\d[\d,]*(?:\.\d+)?)/g;
     while ((m = re.exec(part.band || ""))) {
       nums.push(parseFloat(m[1].replace(/,/g, "")));
@@ -417,7 +604,7 @@
   function autoBand(state) {
     state = state || {};
     var part = rankedPartObjects(state)[0];
-    var pr = partPriceRange(part);
+    var pr = partPriceRange(part, state);
     if (!pr) return null;
     var hrs = LABOUR_HOURS[text(state.labour)];
     if (!hrs) return null;
@@ -904,7 +1091,8 @@
 
   // [id, label, supply-only price, labour, hazard, part number]
   // labour: 0 under 30 min, 1 half to 1 hr, 2 1 to 1.5 hrs, 3 2 to 3 hrs,
-  // 4 half a day or more. A blank price prints "quoted at the time".
+  // 4 half a day or more. The price here is what older Pulse Checks went out with;
+  // new ones use PART_PRICES, so a new part needs a line there, not a price here.
   var MORE_PARTS = [
     ["main-fuse", "Main battery fuse or breaker", "", 1],
     ["isolator", "Battery isolator switch", "", 1],
@@ -1042,7 +1230,7 @@
   var CAUSE_WORDS = {};
 
   MORE_PARTS.forEach(function (p) {
-    var part = { id: p[0], label: p[1], oem: p[5] || "", band: p[2] || "quoted at the time" };
+    var part = { id: p[0], label: p[1], oem: p[5] || "", band: p[2] };
     if (p[4]) part.hazard = p[4];
     PARTS.push(part);
     PART_LABOUR[p[0]] = ["under 30 minutes", "0.5\u20131 hour", "1\u20131.5 hours",
@@ -1335,7 +1523,8 @@
       }
       var out = "Likely part: " + label;
       if (part.oem) out += " \u00b7 " + part.oem;
-      if (part.band) out += " \u00b7 typically " + part.band + ", supply only";
+      var price = partPriceWords(part, state);
+      if (price) out += " \u00b7 " + price + ", supply only";
       return out + ".";
     }
 
@@ -1348,7 +1537,8 @@
         ? (text(state.partOther) || part.label) : part.label;
       var out = "Also check: " + label;
       if (part.oem) out += " \u00b7 " + part.oem;
-      if (part.band) out += " \u00b7 typically " + part.band + ", supply only";
+      var price = partPriceWords(part, state);
+      if (price) out += " \u00b7 " + price + ", supply only";
       return out + ".";
     }
 
@@ -1840,6 +2030,8 @@
     PART_LABOUR: PART_LABOUR,
     CAUSE_CHECKS: CAUSE_CHECKS,
     autoBand: autoBand,
+    partPriceWords: partPriceWords,
+    PART_PRICES: PART_PRICES,
     assemble: assemble,
     validate: validate
   };

@@ -4497,6 +4497,20 @@ def _part_bands():
     return _PART_BANDS
 
 
+_PART_PRICES = None
+
+
+def _part_prices():
+    """PART_PRICES from report-assemble.js: the one list of part prices."""
+    global _PART_PRICES
+    if _PART_PRICES is None:
+        with open(os.path.join(TOOLS, "report-assemble.js"), encoding="utf-8") as f:
+            js = f.read()
+        block = js[js.index("var PART_PRICES = ") + len("var PART_PRICES = "):]
+        _PART_PRICES = json.loads(block[:block.index("\n  };")] + "}")
+    return _PART_PRICES
+
+
 def _part_price(state):
     """(low, high) price of the main part, (0, 0) for none, or None if unknown."""
     ranked = [x for x in (state.get("rankedParts") or []) if x]
@@ -4504,6 +4518,14 @@ def _part_price(state):
                                     else (state.get("part") or "none"))
     if pid == "none":
         return (0, 0)
+    # As in partPriceRange: the brand's price if the owner named it, else the usual
+    # spread. Pulse Checks saved before this keep the price they went out with.
+    entry = _part_prices().get(pid) if "device" in state else None
+    if entry:
+        said = (state.get("device") or "").lower()
+        brand = next((k for k in entry.get("brands", {})
+                      if re.search(r"(^|[^a-z0-9])" + k + r"([^a-z0-9]|$)", said)), None)
+        return tuple(float(x) for x in (entry["brands"][brand] if brand else (entry["low"], entry["high"])))
     band = _part_bands().get(pid)
     if not band:
         return None
