@@ -1421,11 +1421,12 @@ def job_progress(job, refs, audience, ref=None):
             return {"stages": [], "title": "Nothing more for you to do",
                     "text": ("You passed on this job." if st == "declined"
                              else "The owner went with another repairer this time. Thanks for quoting.")}
-        steps = [("Brief received", True),
-                 ("Quote sent", st in ("quoted", "countered", "booked", "done")),
-                 ("Booked", st in ("booked", "done")),
-                 ("Repaired", bool(ref.get("repairer_done_at")) or st == "done"),
-                 ("Complete", st == "done")]
+        # Each step's name is (once it's done, until then).
+        steps = [(("Brief received", "Brief to come"), True),
+                 (("Quote sent", "Quote to be sent"), st in ("quoted", "countered", "booked", "done")),
+                 (("Booked", "To be booked"), st in ("booked", "done")),
+                 (("Repaired", "To be repaired"), bool(ref.get("repairer_done_at")) or st == "done"),
+                 (("Completed", "To be completed"), st == "done")]
         who = _first_name(job.get("name") or "") or "The owner"
         vd = _visit_date(ref)
         vlabel = (vd.strftime("%A ") + str(vd.day) + vd.strftime(" %B")) if vd else "the booked day"
@@ -1442,21 +1443,21 @@ def job_progress(job, refs, audience, ref=None):
                  (f"Waiting for {who} to confirm",
                   "You've marked it done. They'll check the repair and confirm.")]
         if st == "countered":
-            steps[1] = ("Quote sent", False)
+            steps[1] = (("Offer answered", "Offer to be answered"), False)
     else:
         quoted = any(r["status"] in ("quoted", "countered") for r in refs)
         sent = job["status"] == "sent" or bool(job.get("sent_at"))
         done = bool(booked) and booked["status"] == "done"
         repaired = bool(booked) and (bool(booked.get("repairer_done_at")) or done)
         owner = audience == "owner"
-        steps = [("Paid", bool(job["paid"]) or not job["amount_cents"]),
-                 ("Pulse Check ready" if owner else "Pulse Check built", bool(job["report_ready"])),
-                 ("Sent to you" if owner else "Sent to owner", sent),
-                 ("Sent to repairers" if owner else "Brief sent", bool(refs)),
-                 ("Quote in", quoted or bool(booked)),
-                 ("Booked", bool(booked)),
-                 ("Repaired", repaired),
-                 ("Complete", done)]
+        steps = [(("Paid", "To be paid"), bool(job["paid"]) or not job["amount_cents"]),
+                 (("Pulse Check built", "Pulse Check to be built"), bool(job["report_ready"])),
+                 (("Sent to owner", "To be sent to owner"), sent),
+                 (("Brief sent", "Brief to be sent"), bool(refs)),
+                 (("Quote received", "Quote to come"), quoted or bool(booked)),
+                 (("Booked", "To be booked"), bool(booked)),
+                 (("Repaired", "To be repaired"), repaired),
+                 (("Completed", "To be completed"), done)]
         name = biz(booked) if booked else ""
         owner_first = _first_name(job.get("name") or "") or "The owner"
         if owner:
@@ -1492,14 +1493,28 @@ def job_progress(job, refs, audience, ref=None):
             if booked and booked.get("review_at"):
                 words[7] = ("Check the finished job", name + " has asked you to review the work. Read their note below, then close out the job.")
     now = next((i for i, (_, ok) in enumerate(steps) if not ok), len(steps))
-    stages = [{"label": lab, "state": "done" if i < now else ("now" if i == now else "")}
-              for i, (lab, _) in enumerate(steps)]
+    # Finished steps read in the past tense, steps still ahead in the future.
+    # After a cancelled booking nothing more is coming, so those read "Not ...".
+    focus0 = ref if (audience == "repairer" and ref is not None) else booked
+    cancelled = bool(focus0) and focus0["status"] == "booked" and _booking_cancelled(focus0)
+
+    def name_step(names, ok):
+        if ok:
+            return names[0]
+        return "Not " + names[0].lower() if cancelled else names[1]
+
+    stages = [{"label": name_step(names, ok), "state": "done" if i < now else ("now" if i == now else "")}
+              for i, (names, ok) in enumerate(steps)]
     if audience == "owner" and len(steps) == 8:
         # The owner sees 5 steps; the 8 internal ones fold into them.
-        groups = [("Paid", [0]), ("Pulse Check", [1, 2]), ("Quotes", [3, 4]),
-                  ("Booked", [5]), ("Repaired", [6, 7])]
-        stages = [{"label": lab, "state": "done" if max(ix) < now else ("now" if now in ix else "")}
-                  for lab, ix in groups]
+        groups = [(("Paid", "To be paid"), [0]),
+                  (("Pulse Check sent", "Pulse Check to come"), [1, 2]),
+                  (("Quote received", "Quote to come"), [3, 4]),
+                  (("Booked", "To be booked"), [5]),
+                  (("Repaired", "Repair to be confirmed" if repaired else "To be repaired"), [6, 7])]
+        stages = [{"label": name_step(names, max(ix) < now),
+                   "state": "done" if max(ix) < now else ("now" if now in ix else "")}
+                  for names, ix in groups]
     if now >= len(steps) and booked and not booked.get("paid_at"):
         amount = _money_cents(_quote_amount(booked)) or "for the job"
         payer = _first_name(job.get("name") or "") or "the owner"
@@ -1522,14 +1537,10 @@ def job_progress(job, refs, audience, ref=None):
                 "text": ("There's nothing more you need to do. Message Ben any time if something changes."
                          if audience == "owner" else "There's nothing more to do on this job."),
                 "facts": _progress_facts(job, refs, audience, None, biz)}
-    focus0 = ref if (audience == "repairer" and ref is not None) else booked
-    if focus0 and focus0.get("appointment_id") and focus0["status"] == "booked":
-        ap = con.execute("SELECT status FROM appointments WHERE id = ?",
-                         (focus0["appointment_id"],)).fetchone()
-        if ap and ap["status"] == "cancelled":
-            other = (_first_name(job.get("name") or "") or "the owner") if audience == "repairer" else biz(focus0)
-            title = "Your booking was cancelled" if audience != "admin" else "This booking was cancelled"
-            text = f"The booking with {other} was cancelled, so there's nothing more to do."
+    if cancelled:
+        other = (_first_name(job.get("name") or "") or "the owner") if audience == "repairer" else biz(focus0)
+        title = "Your booking was cancelled" if audience != "admin" else "This booking was cancelled"
+        text = f"The booking with {other} was cancelled, so there's nothing more to do."
     focus = ref if (audience == "repairer" and ref is not None) else booked
     return {"stages": stages, "title": title, "text": text,
             "facts": _progress_facts(job, refs, audience, focus, biz)}
@@ -1589,24 +1600,25 @@ def _progress_facts(job, refs, audience, ref, biz):
         elif st in ("booked", "done") and appt:
             cancelled = appt["status"] == "cancelled"
             price = f" for {_money_cents(cents)}" if cents else ""
-            past = appt["appt_date"] < datetime.date.today().isoformat()
+            past = (st == "done" or bool(ref.get("repairer_done_at"))
+                    or appt["appt_date"] < datetime.date.today().isoformat())
             if cancelled:
                 out.append(f"It was booked for {when}" + (f", at {_money_cents(cents)}." if cents else "."))
             else:
                 mode = _job_mode(ref)
                 if mode == "mobile":
-                    out.append(f"Your visit {'was' if past else 'is'} {when}{price}." if you_rep else
-                               f"{rep} {'came' if past else 'is coming'} to your van {when}{price}." if you_owner else
-                               f"{rep} {'visited' if past else 'visits'} {owner}'s van {when}{price}.")
+                    out.append(f"Your visit {'was' if past else 'will be'} {when}{price}." if you_rep else
+                               f"{rep} {'came' if past else 'will come'} to your van {when}{price}." if you_owner else
+                               f"{rep} {'visited' if past else 'will visit'} {owner}'s van {when}{price}.")
                 elif mode == "workshop":
-                    out.append(f"{owner} {'dropped' if past else 'drops'} the van at your workshop {when}{price}." if you_rep else
+                    out.append(f"{owner} {'dropped' if past else 'will drop'} the van at your workshop {when}{price}." if you_rep else
                                (f"You dropped your van at {rep} {when}{price}." if past
-                                else f"Drop your van at {rep} {when}{price}.") if you_owner else
-                               f"{owner} {'dropped' if past else 'drops'} the van at {rep} {when}{price}.")
+                                else f"You'll drop your van at {rep} {when}{price}.") if you_owner else
+                               f"{owner} {'dropped' if past else 'will drop'} the van at {rep} {when}{price}.")
                 else:
-                    out.append(f"The job {'was' if past else 'is'} booked on {when}{price}." if you_rep else
-                               f"You {'were' if past else 'are'} booked with {rep} on {when}{price}." if you_owner else
-                               f"{owner} {'was' if past else 'is'} booked with {rep} on {when}{price}.")
+                    out.append(f"The job {'was' if past else 'will be'} on {when}{price}." if you_rep else
+                               f"Your booking with {rep} {'was' if past else 'will be'} on {when}{price}." if you_owner else
+                               f"{owner}'s booking with {rep} {'was' if past else 'will be'} on {when}{price}.")
         if ref.get("review_at") and st != "done" and not admin:
             out.append(("You asked Ben to review it " if you_rep else
                         ("It went to Ben to review " if you_owner else "They asked you to review it "))
@@ -1628,7 +1640,7 @@ def _progress_facts(job, refs, audience, ref, biz):
             elif st in ("booked", "done"):
                 due = _short_date(_next_invoice_day(datetime.datetime.now(_tz(DEFAULT_TZ)).date()))
                 amount = _money_cents(FEE_PER_JOB_CENTS)
-                out.append(f"{fee} of {amount} goes on the {due} invoice." if _fees_mode()
+                out.append(f"{fee} of {amount} will go on the {due} invoice." if _fees_mode()
                            else f"{fee} is {amount}, not invoiced yet.")
     return out
 
