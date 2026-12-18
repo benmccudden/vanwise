@@ -311,6 +311,7 @@ def main():
                               ("GC", 5, "sent"), ("BN", 3, "sent"), ("IP", 0.3, "new")):
         new_job(key, DOES[key][0][0], NOW - datetime.timedelta(days=back), status)
     waiting(R, diary)
+    D.settle()
     total = con.execute("SELECT count(*) FROM jobs").fetchone()[0]
     print(f"done: {past} past, {recent} just finished, {future} future, {total - before - past - recent - future} others;"
           f" {total} jobs now")

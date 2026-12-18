@@ -470,6 +470,29 @@ def build(R):
                channel="sms (your phone)", recipient=row["phone"])
 
 
+def settle():
+    """Every past booking is completed, and owners have paid for every completed one."""
+    n = 0
+    for r in con.execute(
+            "SELECT r.id, r.job_id, r.status, r.repairer_done_at, r.owner_done_at, r.quote_amount_cents,"
+            " a.id AS appt, a.appt_date, a.end_time, p.business FROM referrals r"
+            " JOIN appointments a ON a.id = r.appointment_id JOIN repairers p ON p.id = r.repairer_id"
+            " WHERE a.status != 'cancelled' AND (r.status = 'done' AND r.paid_at = ''"
+            " OR r.status = 'booked' AND a.appt_date < ?)", (TODAY.isoformat(),)).fetchall():
+        ended = datetime.datetime.fromisoformat(f"{r['appt_date']}T{r['end_time'] or '12:00'}:00+10:00")
+        done = r["repairer_done_at"] or ended.astimezone(UTC).isoformat(timespec="seconds")
+        owner = r["owner_done_at"] or done
+        paid = min(datetime.datetime.fromisoformat(owner) + datetime.timedelta(hours=3), datetime.datetime.now(UTC))
+        paid = paid.astimezone(UTC).isoformat(timespec="seconds")
+        set_ref(r["id"], "done", repairer_done_at=done, owner_done_at=owner, paid_at=paid)
+        con.execute("UPDATE appointments SET status = 'done' WHERE id = ?", (r["appt"],))
+        con.commit()
+        log_at(r["job_id"], "booking", f"{r['business']} marked the job paid: ${(r['quote_amount_cents'] or 0) // 100:,}.",
+               paid, channel="job page")
+        n += 1
+    return n
+
+
 def main():
     real = os.path.abspath(con.execute("PRAGMA database_list").fetchone()["file"])
     if real != DB_PATH:
@@ -480,6 +503,7 @@ def main():
     for r in R.values():
         print("  ", r["business"])
     build(R)
+    settle()
     counts = {t: con.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
               for t in ("repairers", "jobs", "referrals", "appointments", "comms", "uploads")}
     print("done:", counts)
