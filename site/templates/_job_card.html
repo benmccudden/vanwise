@@ -9,6 +9,12 @@
             </span>
             {% if ref.owner_first %}<span class="brief-owner">{{ ref.owner_first }}</span>{% endif %}
             <span class="brief-meta">{% if aggregate %}{{ ref.repairer_business or ref.repairer_name }} &middot; {% endif %}{{ ref.category }}{% if ref.suburb %} &middot; {{ ref.suburb|with_state }}{% endif %}</span>
+            {% if ref.when %}
+            <span class="job-when{{ ' is-booked p-blue' if ref.status == 'booked' }}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+              <span><span class="brief-label">{{ ref.when.label }}</span><b><span>{{ ref.when.date }},</span> <span>{{ ref.when.time }}</span></b></span>
+            </span>
+            {% endif %}
             {% if ref.fix %}<span class="brief-line"><span class="brief-label">Likely fix</span>{{ ref.fix }}</span>{% endif %}
           </a>
           <div class="job-card-row">
@@ -42,7 +48,7 @@
             <span class="brief-cta">Open job &rarr;</span>
             {% endif %}
           </div>
-          {% if ref.quote and ref.quote.amount_label and (ref.quote.reason or ref.quote.proposed_date) %}
-          <span class="job-price-note">{% if ref.quote.reason %}{{ ref.quote.reason }}{% endif %}{% if ref.quote.reason and ref.quote.proposed_date %} &middot; {% endif %}{% if ref.quote.proposed_date %}Visit {{ ref.quote.date_label }} ({{ ref.quote.slot_label }}){% endif %}</span>
+          {% if ref.quote and ref.quote.amount_label and ref.quote.reason %}
+          <span class="job-price-note">{{ ref.quote.reason }}</span>
           {% endif %}
         </div>

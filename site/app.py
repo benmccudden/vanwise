@@ -4657,6 +4657,30 @@ def _split_repairer_refs(refs):
     return active, completed
 
 
+def _card_when(ref):
+    """The visit line on a job card: {label, date, time, sort}, or None."""
+    q, st = ref["quote"], ref["status"]
+    if st in ("booked", "done", "cancelled"):
+        label = "Was booked for" if st == "cancelled" else "Booked for"
+        ap = con.execute("SELECT * FROM appointments WHERE id = ?",
+                         (ref["appointment_id"],)).fetchone() if ref.get("appointment_id") else None
+        if ap:  # the appointment itself, in case it was moved after the quote
+            v = _appt_view(ap)
+            return {"label": label, "date": v["date_label"], "time": v["slot_label"],
+                    "sort": ap["appt_date"] + (ap["start_time"] or "")}
+    elif st == "countered":
+        return {"label": "Owner asked for", "date": q["counter_date_label"], "time": q["counter_slot_label"],
+                "sort": (q["counter_date"] or "") + (q["counter_time"] or "")} if q["counter_date_label"] else None
+    elif st == "quoted":
+        label = "You offered"
+    else:
+        return None
+    if not q["date_label"]:
+        return None
+    return {"label": label, "date": q["date_label"], "time": q["slot_label"],
+            "sort": (q["proposed_date"] or "") + (q["proposed_time"] or "")}
+
+
 def _job_mode(ref):
     """mobile, workshop or '' (does both, or not set) for the repairer on a job."""
     get = ref.get if hasattr(ref, "get") else (lambda k, d=None: ref[k] if k in ref.keys() else d)
@@ -4911,6 +4935,11 @@ def repairer_briefs():
         ref["owner_first"] = _first_name(ref.get("owner_name") or "")
         ref["cta"] = _repairer_cta(ref)
     refs, completed_refs = _split_repairer_refs(refs)
+    for ref in refs + completed_refs:
+        ref["when"] = _card_when(ref)
+    # Within the same next step, soonest visit first; finished jobs newest first.
+    refs.sort(key=lambda r: (r["cta"][0], (r["when"] or {}).get("sort") or "9999"))
+    completed_refs.sort(key=lambda r: (r["when"] or {}).get("sort") or "", reverse=True)
     return render_template("repairer_briefs.html", repairer=d, refs=refs,
                            completed_refs=completed_refs, aggregate=aggregate,
                            pretty=pretty, csrf=csrf_token())

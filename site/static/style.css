@@ -1504,6 +1504,13 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
 .job-price.est .job-price-amt { font-size: 1.05em; }
 .job-price-offer { background: #fff7e8; border-color: #f2d49b; }
 .job-price-offer .job-price-label { color: #9a6200; }
+.job-when { display: flex; align-items: center; gap: 11px; margin-top: 11px; padding: 10px 13px; border-radius: 10px;
+  background: #f1f3f5; color: var(--ink-soft); }
+.job-when svg { width: 22px; height: 22px; flex: 0 0 auto; }
+.job-when b { display: block; font-size: 1.15em; line-height: 1.25; color: var(--ink); }
+.job-when b span { white-space: nowrap; }
+.job-when.is-booked { background: var(--p-bg); color: var(--p-ink); }
+.job-when.is-booked b, .job-when.is-booked .brief-label { color: var(--p-ink); }
 .job-price-note { display: block; font-size: .88em; color: var(--ink-soft); margin-top: 8px; }
 .job-card-row { flex-wrap: nowrap; }
 .job-price { flex-wrap: nowrap; min-width: 0; }
