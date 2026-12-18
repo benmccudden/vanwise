@@ -176,7 +176,7 @@
                   <label><input type="radio" name="cancelled_by" value="{{ key }}" data-fee="{{ reason[1] }}" required onchange="this.form.fee.value=this.dataset.fee"> {{ reason[0] }}</label>
                   {% endfor %}
                 </fieldset>
-                <label class="cancel-fee">Repairer's $30 fee
+                <label class="cancel-fee">Repairer's VanPulse fee
                   <select name="fee" required>
                     <option value="">Choose what happened first</option>
                     <option value="credit">Credit it</option>
@@ -189,11 +189,11 @@
               {% set c = cancels.get(a.id) %}
               {% if c %}
               <div class="cancel-note">
-                <p class="muted ref-meta">{% if c.why %}{{ c.why }}. {% endif %}{{ 'The $30 fee still applies.' if c.fee_on_cancel == 'charge' else 'The $30 fee was credited.' }}</p>
-                {% if c.fee_credit != 'used' %}
+                <p class="muted ref-meta">{% if c.why %}{{ c.why }}. {% endif %}{{ 'The VanPulse fee still applies.' if c.fee_on_cancel == 'charge' else 'The VanPulse fee was credited.' }}</p>
+                {% if c.fee_credit != 'used' and not c.fee_credit_used %}
                 <form method="post">
                   <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="cancel-fee"><input type="hidden" name="referral_id" value="{{ c.id }}">
-                  <button class="btn quiet small" type="submit" name="fee" value="{{ 'credit' if c.fee_on_cancel == 'charge' else 'charge' }}">{{ 'Credit the $30' if c.fee_on_cancel == 'charge' else 'Charge the $30' }}</button>
+                  <button class="btn quiet small" type="submit" name="fee" value="{{ 'credit' if c.fee_on_cancel == 'charge' else 'charge' }}">{{ 'Credit the fee' if c.fee_on_cancel == 'charge' else 'Charge the fee' }}</button>
                 </form>
                 {% endif %}
               </div>

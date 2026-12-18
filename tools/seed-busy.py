@@ -145,7 +145,7 @@ def tidy(R, first_new):
     con.execute("UPDATE referrals SET cancelled_by = 'owner', fee_on_cancel = 'credit', cancelled_at = fee_waived_at"
                 " WHERE fee_waived_at != '' AND cancelled_by = '' AND rowid > ?", (first_new,))
     con.execute("UPDATE comms SET message = replace(message, 'was cancelled. Nothing more to do.',"
-                " 'was cancelled. You won''t be charged the $30 VanPulse fee.')"
+                " 'was cancelled. You won''t be charged the VanPulse fee.')"
                 " WHERE kind = 'notice' AND message LIKE '%was cancelled. Nothing more to do.'")
     # Demo numbers stay in the 0412 555 xxx range.
     for j in con.execute("SELECT id, phone, intake_json FROM jobs WHERE length(phone) > 12").fetchall():

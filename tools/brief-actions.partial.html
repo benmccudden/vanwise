@@ -15,6 +15,7 @@
     border-radius: 10px; padding: 8px 10px; font: inherit; font-weight: 800; color: var(--ink); background: #fff;
   }
   #brief-slider-wrap { margin-top: 4px; }
+  .brief-fee { margin: 8px 0; font-size: .94em; color: #5d6770; }
   /* A 24px handle, so the $5 marks (inset 12px each side) sit under its centre. */
   #brief-quote-range { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 36px; margin: 4px 0 0; background: none; cursor: pointer; }
   #brief-quote-range::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: #c9d4df; }
@@ -132,6 +133,7 @@
           <input type="range" id="brief-quote-range" min="__QUOTE_RANGE_LOW__" max="__QUOTE_RANGE_HIGH__" step="5" aria-label="Quote amount slider">
           <div class="brief-ticks" id="brief-ticks" aria-hidden="true"></div>
         </div>
+        <p class="brief-fee" id="brief-fee" hidden></p>
         <div id="brief-reason-wrap" hidden>
           <label for="brief-quote-reason" id="brief-reason-label">Why is it outside the estimated range?</label>
           <textarea id="brief-quote-reason" name="quote_note" rows="2"></textarea>
@@ -274,6 +276,12 @@
           var inRange = hasRange && !isNaN(amt) && amt >= lo && amt <= hi;
           if (inRange) rangeEl.value = amt;
           marks.forEach(function (m) { m.classList.toggle("on", inRange && m.getAttribute("data-v") === rangeEl.value); });
+          var feeEl = document.getElementById("brief-fee"), fee = __FEE_JSON__;  /* same sum as _fee_for in app.py */
+          feeEl.hidden = !(amt > 0);
+          if (amt > 0) {
+            var cost = Math.min(Math.max(Math.floor((amt * fee.rate + 50) / 100), fee.min), fee.max);
+            feeEl.textContent = "VanPulse fee if they book: $" + cost + ". Nothing to pay if they don't.";
+          }
           var needsReason = !hasRange || !inRange;
           reasonWrap.hidden = !needsReason;
           reasonEl.required = needsReason;

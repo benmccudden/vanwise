@@ -8,7 +8,7 @@
     <div class="card">
       <p class="eyebrow">{{ brand }}</p>
       <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>Join as a repairer</h1>
-      <p class="muted" style="font-size:.94em">Apply to join the VanPulse bench. Concierge reviews every application and will text you login details if approved. VanPulse charges $30 per booked job accepted from a brief.</p>
+      <p class="muted" style="font-size:.94em">Apply to join the VanPulse bench. Concierge reviews every application and will text you login details if approved. Quoting is free. You only pay VanPulse a fee when an owner books you.</p>
 
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}
@@ -75,7 +75,7 @@
         </div>
         <label class="pay-check" style="display:block;margin:14px 0">
           <input type="checkbox" name="agree"{% if form.agree %} checked{% endif %}>
-          I understand VanPulse charges $30 per owner-confirmed booking, invoiced monthly and due within 7 days. If the owner cancels before the visit, the $30 is credited. If I cancel, it still applies. Unpaid fees pause new briefs.
+          I understand VanPulse charges a fee when an owner confirms a booking: {{ fee_deal() }}. It's invoiced monthly and due within 7 days. If the owner cancels before the visit, the fee is credited. If I cancel, it still applies. Unpaid fees pause new briefs.
         </label>
         <button class="btn wide" type="submit">Send application</button>
       </form>

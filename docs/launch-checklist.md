@@ -19,7 +19,7 @@ Hervey Bay corridor, then widen.
 - [ ] Repairer fees: set `STRIPE_SECRET_KEY` (restricted key, Checkout Sessions
       write only). Fees are then billed on the 1st of each month, paid by card
       from the repairer's dashboard and marked paid by the same webhook. Make
-      one real $30 payment to test it
+      one real fee payment to test it
 - [ ] Optional alerts: `BEN_NOTIFY_EMAIL` + SMTP, or `NOTIFY_WEBHOOK_URL`
       (ntfy works well). Without them, alerts are logged on the job only.
 - [ ] Public liability insurance bound; ABN on site footer/terms
@@ -27,7 +27,7 @@ Hervey Bay corridor, then widen.
       database and fills it with made-up repairers and jobs.
       Real repairers go in during Week 2
 
-## Week 2: Repairer bench ($30 per booked job)
+## Week 2: Repairer bench (a share of each booked quote)
 
 Goal: at least one responsive repairer per category per launch area
 (Fridge / Power & battery / Water / General). Suggested first areas:
@@ -36,9 +36,10 @@ Sunshine Coast, Brisbane North, Wide Bay.
 - [ ] List 3–5 candidates per area (Google, caravan parks, parts suppliers)
 - [ ] Call script: "I send owners a paid remote diagnosis first. You get the
       repair brief with the likely part and price band already worked out.
-      $30 per job you book from it, invoiced monthly, no fee for quotes
-      that don't convert. If the owner cancels before you go out, you
-      don't pay. If you pull out, the $30 still stands. Fair?"
+      If they book you, I take 12% of your quote: never under $30, never
+      over $150. After 10 bookings in a month it drops to 10%, and after 20
+      to 8%. Invoiced monthly, no fee for quotes that don't convert. If the owner cancels before you go out, you
+      don't pay. If you pull out, the fee still stands. Fair?"
 - [ ] Agree terms in writing (text/email is fine): fee trigger = booked job,
       payment terms (e.g. 14 days), response-time expectation (same day)
 - [ ] Enter real details on `/concierge/repairers` (start from an empty list),
@@ -60,8 +61,7 @@ Sunshine Coast, Brisbane North, Wide Bay.
 
 ## Week 4: Steady state + money
 
-- [ ] Invoice repairers monthly: $30 × booked jobs (from each job's
-      Sent So Far → booked statuses). Chase at 14 days.
+- [ ] Invoice repairers monthly: done for you on the 1st. Chase at 14 days.
 - [ ] Replace indicative part bands with your invoice prices in
       `triage/parts-prices.md` (and `tools/report-assemble.js`) as real
       jobs teach you the true numbers

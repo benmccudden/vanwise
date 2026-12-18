@@ -198,11 +198,11 @@
           {% if r.fee_unbilled or r.fee_billed_unpaid or r.fee_paid_n or r.fee_waived_n %}
           <div class="job-rowline"><dt>VanPulse fees</dt><dd>
             {% if r.fee_overdue %}<b style="color:#8c3a22">Overdue</b> &middot; {% endif %}
-            ${{ r.fee_billed_unpaid|length * 30 }} owed
-            {% if r.fee_unbilled %} &middot; ${{ r.fee_unbilled|length * 30 }} on the next invoice{% if fees_mode %} ({{ next_invoice }}){% endif %}{% endif %}
+            {{ money(r.fees.owed_cents) }} owed
+            {% if r.fee_unbilled %} &middot; {{ money(r.fees.unbilled_cents) }} on the next invoice{% if fees_mode %} ({{ next_invoice }}){% endif %}{% endif %}
             {% if r.fee_paid_n %} &middot; Paid {{ r.fee_paid_n }}{% endif %}
             {% if r.fee_waived_n %} &middot; Credited {{ r.fee_waived_n }}{% endif %}
-            {% if r.fee_credits %} &middot; ${{ r.fee_credits * 30 }} credit to come off the next bill{% endif %}
+            {% if r.fee_credits %} &middot; {{ money(r.fees.credit_cents) }} credit to come off the next bill{% endif %}
           </dd></div>
           {% endif %}
         </dl>

@@ -245,7 +245,7 @@ def booked_job(R, diary, key, date, outcome):
                     D.message(j, "owner", rnd.choice(["All working perfectly, thank you!", "Great job, very happy.",
                                                       "Back on the road. Thanks for sorting it so quickly."]),
                               iso(paid + datetime.timedelta(minutes=10)))
-    if outcome not in ("cancelled",):  # the $30 fee: billed on the 1st, paid within the week
+    if outcome not in ("cancelled",):  # the booking fee: billed on the 1st, paid within the week
         bill = (booked.date().replace(day=1) + datetime.timedelta(days=32)).replace(day=1)
         if bill <= TODAY:
             billed = clock(bill, 5)

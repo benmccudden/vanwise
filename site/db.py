@@ -222,6 +222,12 @@ def init(path):
                 "part_fitted", "part_name", "part_model", "part_at"):
         if fcols and col not in fcols:
             con.execute(f"ALTER TABLE referrals ADD COLUMN {col} TEXT DEFAULT ''")
+    # The booking fee, locked in when the owner confirms. Empty on bookings made
+    # when the fee was a flat $30.
+    for col in ("fee_cents INTEGER", "fee_rate INTEGER",
+                "fee_off_cents INTEGER DEFAULT 0", "fee_credit_used INTEGER DEFAULT 0"):
+        if fcols and col.split()[0] not in fcols:
+            con.execute("ALTER TABLE referrals ADD COLUMN " + col)
     for col in ("quote_duration_mins",):
         if fcols and col not in fcols:
             con.execute(f"ALTER TABLE referrals ADD COLUMN {col} INTEGER DEFAULT 120")
@@ -637,7 +643,7 @@ def update_referral(con, referral_id, status, outcome, **extra):
                "booked_at", "booked_by", "appointment_id",
                "repairer_done_at", "owner_done_at", "paid_at",
                "review_at", "review_by", "review_note",
-               "fee_billed_at", "fee_paid_at", "fee_waived_at",
+               "fee_billed_at", "fee_paid_at", "fee_waived_at", "fee_cents", "fee_rate",
                "move_date", "move_time", "move_by", "move_at", "move_note",
                "cancelled_by", "cancelled_at", "fee_on_cancel", "fee_credit", "fee_covered_by",
                "part_fitted", "part_name", "part_model", "part_at"}

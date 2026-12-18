@@ -13,7 +13,7 @@ in one conversation.
 - **Platform** – the business that triages and routes. You.
 - **Repairer** – the vetted business that attends and invoices.
 - **Triage fee** – $39, paid by the customer to the platform.
-- **Booking fee** – $30, paid by the repairer to the platform, only on completed jobs, only
+- **Booking fee** – a share of the quote (see section 4), paid by the repairer to the platform, only on confirmed bookings, only
   once the concierge phase has coverage. Nothing until then.
 
 ---
@@ -46,13 +46,18 @@ Clause 12 (suspension) can end it immediately.
 
 ## 4. The booking fee
 
-- **$30 per completed job.** Flat, published, identical for every repairer.
-- Charged on **completion**, not on acceptance or quote. A job that doesn't proceed, is
-  declined at quote, or is cancelled by the customer costs the repairer nothing.
+- **12% of the quote on the first 10 bookings each calendar month, 10% on bookings 11 to 20,
+  then 8%.** Never less than $30 or more than $150 a booking. Published, and the same scale
+  for every repairer.
+- Worked out and locked in when the owner confirms the booking, on the quoted price. Extra
+  work found on the day doesn't change it.
+- Charged when the customer **confirms the booking**, not for quoting. A quote that isn't taken
+  costs nothing, and if the customer cancels before the visit the fee is credited. If the
+  repairer cancels, it still applies.
 - Invoiced monthly, seven-day terms.
 - No fee while the platform has fewer than two active repairers covering an area. Until
   then the work is free: the platform is buying distribution, not selling it.
-- Never a percentage of the repair, never a bid, never a charge for a lead.
+- Never a bid, never a charge for a lead.
 
 ## 5. The customer's $39 is not a discount
 
@@ -176,7 +181,7 @@ Entire agreement. Variations in writing. Governed by Queensland law.
 
 ## Before the first signature
 
-- [ ] Booking fee confirmed at $30 (or whatever you settle on) and the same on every copy.
+- [ ] Booking fee scale confirmed and the same on every copy.
 - [ ] Lawyer reads clauses 7, 13 and 14.
 - [ ] Public liability insurance in place.
 - [ ] ABN and business name active.
