@@ -1805,3 +1805,20 @@ a.owner-job-row { display: block; color: inherit; }
 .part-fitted .part-line { margin: 0 0 10px; }
 .part-fitted summary { cursor: pointer; color: var(--accent); font-weight: 700; }
 .part-fitted details form { margin-top: 12px; }
+
+/* Dashboard: tasks gathered by kind, and the New messages card */
+.todo-group { border-top: 1px solid var(--line-soft); }
+.todo-group summary { display: flex; align-items: center; gap: 12px; padding: 14px 18px; cursor: pointer; list-style: none; }
+.todo-group summary::-webkit-details-marker { display: none; }
+.todo-group summary b { flex: 1; }
+.todo-group summary svg { width: 20px; height: 20px; color: var(--muted); transition: transform .15s; }
+.todo-group details[open] summary svg { transform: rotate(180deg); }
+.todo-group .todo-list { background: #f7f9fb; }
+.dash-msgs { display: flex; align-items: center; gap: 12px; padding: 14px 18px; }
+.dash-msgs > svg { flex: none; width: 24px; height: 24px; color: var(--accent); }
+.dash-msgs h2 { margin: 0; }
+.dash-msgs > .btn { flex: none; min-width: 84px; }
+@media (max-width: 640px) {
+  .todo-group summary { padding: 14px; }
+  .dash-msgs { padding: 14px; }
+}

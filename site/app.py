@@ -1202,29 +1202,44 @@ def _unread_messages(job_id, actor):
 def _attention():
     """Everything waiting on the signed-in account, most urgent first. The
     "Needs your attention" list shows these rows and the bell counts them, so
-    the two always agree: add any new kind of task here and nowhere else."""
+    the two always agree: add any new kind of task here and nowhere else.
+    New messages are not tasks: they have the envelope and their own card."""
     if "attention" not in g:
         actor = _message_actor(local_only=True)
         if not actor:
             return []
         tasks = {"admin": _admin_tasks, "repairer": _repairer_tasks,
                  "owner": _owner_tasks}[actor[0]]()
-        # All new messages share one row that opens the inbox. Its number is the
-        # same one the envelope in the header shows.
-        unread = [(j, n) for j in _scoped_jobs(actor) if (n := _unread_messages(j["id"], actor))]
-        if unread:
-            n = sum(x[1] for x in unread)
-            tasks.append(_task(9, f"{n} new message{'' if n == 1 else 's'}",
-                               "About " + _van_words(unread[0][0], actor[0]) + "." if len(unread) == 1
-                               else f"Across {len(unread)} jobs.",
-                               url_for("messages_inbox"), "Open", False))
         g.attention = sorted(tasks, key=lambda t: t["p"])
     return g.attention
 
 
-def _task(p, title, text, href, btn, main=True, job_id="", contact=None):
+def _task(p, title, text, href, btn, main=True, job_id="", contact=None, group=""):
+    """group: what several of these are called together, e.g. "Pulse Checks to build"."""
     return {"p": p, "title": title, "text": text, "href": href, "btn": btn,
-            "main": main, "job_id": job_id, "contact": contact}
+            "main": main, "job_id": job_id, "contact": contact, "group": group}
+
+
+def _task_groups(tasks):
+    """The same tasks, gathered by kind, for the dashboard list. Kinds stay in
+    order of their most urgent task, and a kind with one task is just its row."""
+    kinds = {}
+    for i, t in enumerate(tasks):
+        kinds.setdefault(t["group"] or i, []).append(t)
+    return [{"title": f"{len(k)} {k[0]['group']}", "key": k[0]["group"], "tasks": k,
+             # Rows that all say the same thing don't repeat it under the heading.
+             "same": len({t["title"] for t in k}) == 1} for k in kinds.values()]
+
+
+def _unread_note():
+    """The line on the dashboard's New messages card."""
+    actor = _message_actor(local_only=True)
+    jobs = [j for j in _scoped_jobs(actor) if _unread_messages(j["id"], actor)] if actor else []
+    return ("About " + _van_words(jobs[0], actor[0]) + "." if len(jobs) == 1
+            else f"Across {len(jobs)} jobs.")
+
+
+app.jinja_env.globals.update(task_groups=_task_groups, unread_note=_unread_note)
 
 
 def _van_words(job, audience):
@@ -1244,14 +1259,14 @@ def _admin_tasks():
         rank = _concierge_rank(j, refs_by.get(j["id"], []))[0]
         link, who, van = url_for("admin_job", job_id=j["id"]), _first_name(j["name"] or "") or "the owner", _van_words(j, "admin")
         if rank == 1:
-            out.append(_task(1, "Check a finished job", f"A repairer has asked you to review the work on {van}.", link, "Review", True, j["id"]))
+            out.append(_task(1, "Check a finished job", f"A repairer has asked you to review the work on {van}.", link, "Review", True, j["id"], group="finished jobs to check"))
         elif rank == 2:
-            out.append(_task(2, f"Send {who} their Pulse Check", f"The one for {van} is built and ready.", link, "Send", True, j["id"]))
+            out.append(_task(2, f"Send {who} their Pulse Check", f"The one for {van} is built and ready.", link, "Send", True, j["id"], group="Pulse Checks to send"))
         elif rank == 3:
             started = j["status"] == "building"
             out.append(_task(3, f"{'Finish' if started else 'Build'} {who}'s Pulse Check",
                              f"{j['van'] or 'Van not given'}, paid and waiting. Answer due within 24 hours.",
-                             link, "Finish" if started else "Build", True, j["id"]))
+                             link, "Finish" if started else "Build", True, j["id"], group="Pulse Checks to build"))
         elif rank == 4:
             finding.add(j["id"])
             passed = bool(refs_by.get(j["id"]))
@@ -1259,10 +1274,10 @@ def _admin_tasks():
             out.append(_task(4, f"Find {'another' if passed else 'a'} repairer for {who}",
                              ("Every repairer so far has passed on the " + (j["van"] or "job") + "." if passed
                               else f"{j['van'] or 'The van'} has no repairer yet." + (f" Pulse Check sent {sent}." if sent else "")),
-                             link, "Find", True, j["id"]))
+                             link, "Find", True, j["id"], group="jobs that need a repairer"))
     for r in con.execute("SELECT id, name, business FROM repairers WHERE approval_status = 'pending' ORDER BY created_at"):
         out.append(_task(5, f"Approve {r['business'] or r['name'] or 'a new repairer'}",
-                         "New repairer. Check their licences, then approve or decline.", url_for("repairer_admin"), "Review"))
+                         "New repairer. Check their licences, then approve or decline.", url_for("repairer_admin"), "Review", group="repairers to approve"))
     fu = db.followups(con)
     for r in fu["briefs"]:
         job = db.get(con, r["job_id"])
@@ -1282,7 +1297,7 @@ def _admin_tasks():
                          url_for("admin_job", job_id=r["job_id"]), "Open", True, r["job_id"],
                          {"sms": sms_href(r["repairer_phone"], reminder) if r["repairer_phone"] else "",
                           "phone": r["repairer_phone"], "job_id": r["job_id"],
-                          "audience": f"repairer:{r['repairer_id']}"}))
+                          "audience": f"repairer:{r['repairer_id']}"}, group="repairers to chase for a reply"))
     for j in fu["owners"]:
         if j["id"] in finding:  # already listed above
             continue
@@ -1297,14 +1312,20 @@ def _admin_tasks():
                          + (f", checked in {_days_since(last)}" if last else "") + ".",
                          url_for("admin_job", job_id=j["id"]), "Open", True, j["id"],
                          {"sms": sms_href(j["phone"], check_in) if j["phone"] else "",
-                          "phone": j["phone"], "job_id": j["id"], "audience": "owner"}))
+                          "phone": j["phone"], "job_id": j["id"], "audience": "owner"}, group="owners to check in with"))
     for rid, f in _fee_summaries().items():
         if f["overdue"]:
             rep = db.get_repairer(con, rid)
             out.append(_task(8, "Overdue fees: " + ((rep["business"] or rep["name"]) if rep else "a repairer"),
                              f"{_money_cents(len(f['billed_unpaid']) * FEE_PER_JOB_CENTS)} not paid on time. VanPulse has reminded them.",
-                             url_for("repairer_admin"), "View", False))
+                             url_for("repairer_admin"), "View", False, group="repairers with overdue fees"))
     return out
+
+
+REPAIRER_GROUPS = {
+    "Answer a counter-offer": "counter-offers to answer", "Reply to a new brief": "new briefs to reply to",
+    "Answer a booking change": "booking changes to answer", "Mark the job done": "jobs to mark done",
+    "Mark the job paid": "jobs to mark paid"}
 
 
 def _repairer_tasks():
@@ -1333,7 +1354,7 @@ def _repairer_tasks():
             t = (7, "Mark the job paid", f"{who} is done. Mark it paid once {q.get('amount_label') or 'the money'} arrives.", link + "#finish-job", "Open", False)
         else:
             t = (3, r["cta"][1], who + ".", link, r["cta"][1], True)
-        out.append(_task(*t, job_id=r["job_id"]))
+        out.append(_task(*t, job_id=r["job_id"], group=REPAIRER_GROUPS.get(t[1], "")))
     fees = _fee_summaries().get(rid)
     if fees and fees["billed_unpaid"]:
         tz = d.get("timezone") or _tz_from_place(d.get("area") or "")
@@ -1365,10 +1386,10 @@ def _owner_tasks():
         refs = [dict(r) for r in db.referrals(con, j["id"])]
         van = j["van"] or j["category"] or "your van"
         link = url_for("status", token=j["token"])
-        add = lambda p, title, text, href, btn, main=True: out.append(_task(p, title, text, href, btn, main, j["id"]))
+        add = lambda p, title, text, href, btn, main=True, group="": out.append(_task(p, title, text, href, btn, main, j["id"], group=group))
         if not j["paid"] and j["status"] != "closed":
             add(1, "Pay for your Pulse Check", f"For {van}. "
-                + ("It's ready to read." if j["report_ready"] else "Ben starts once payment is through."), link + "#payment", "Pay")
+                + ("It's ready to read." if j["report_ready"] else "Ben starts once payment is through."), link + "#payment", "Pay", group="Pulse Checks to pay for")
         b = next((r for r in refs if r["status"] in ("booked", "done")), None)
         if b and not _booking_cancelled(b):
             q = _quote_view(b)
@@ -1388,9 +1409,9 @@ def _owner_tasks():
             for r in refs:
                 if r["status"] == "quoted":
                     q = _quote_view(r)
-                    add(3, "Accept or counter a quote", f"{q['business']} quoted {q.get('amount_label') or 'for the job'} for {van}.", link + "#quote", "Review")
+                    add(3, "Accept or counter a quote", f"{q['business']} quoted {q.get('amount_label') or 'for the job'} for {van}.", link + "#quote", "Review", group="quotes to look at")
         if j["report_ready"] and not refs and j["status"] != "closed" and j["paid"]:
-            add(5, "Read your Pulse Check", f"Your answer for {van} is ready.", url_for("status_report", token=j["token"]), "Read", False)
+            add(5, "Read your Pulse Check", f"Your answer for {van} is ready.", url_for("status_report", token=j["token"]), "Read", False, group="Pulse Checks to read")
     return out
 
 
@@ -3306,7 +3327,7 @@ def _admin_job_cards():
     Needs your attention list), "others", "booked" (has a visit) or "done"."""
     todo = {}
     for t in _attention():  # the one list of what's waiting on Concierge
-        if t["job_id"] and t["p"] < 9:  # 9 is only new messages
+        if t["job_id"]:
             todo.setdefault(t["job_id"], []).append(t)
     refs_by, appts, moved = {}, {}, {}
     for r in con.execute("SELECT r.*, p.business AS repairer_business, p.name AS repairer_name"
