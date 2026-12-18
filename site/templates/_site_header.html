@@ -20,13 +20,13 @@
           </span>
           <span class="acct-links">
             {% if local_account.type == 'Concierge' %}
-            <a href="{{ url_for('logout') }}">Sign out</a>
+            <a href="{{ url_for('logout') }}">Log out</a>
             {% elif local_account.type == 'Repairer' %}
             <a href="{{ url_for('repairer_profile') }}">Profile</a>
             <a href="{{ url_for('repairer_licences') }}">Licences</a>
-            <a href="{{ url_for('repairer_logout') }}">Sign out</a>
+            <a href="{{ url_for('repairer_logout') }}">Log out</a>
             {% else %}
-            <a href="{{ url_for('account_logout') }}">Sign out</a>
+            <a href="{{ url_for('account_logout') }}">Log out</a>
             {% endif %}
           </span>
           {% endif %}
@@ -39,7 +39,7 @@
             </span>
             <span class="acct-links">
               <span id="clerk-user-button"></span>
-              <a href="#" id="clerk-signout">Sign out</a>
+              <a href="#" id="clerk-signout">Log out</a>
             </span>
             <span class="acct-note">Signed in with Clerk. Manage account opens your Clerk profile and security settings.</span>
           </span>

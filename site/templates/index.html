@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ brand }}: caravan diagnosis from photos, ${{ price }}{% endblock %}
-{% block description %}Send photos and a short video of your caravan fault. Get a plain-English assessment and a repair brief for your repairer, with what it is, what it will cost and whether you can fix it yourself. ${{ price }}, South East Queensland.{% endblock %}
+{% block description %}Send photos and a short video of your caravan fault. Get a plain-English Pulse Check and a repair brief for your repairer, with what it is, what it will cost and whether you can fix it yourself. ${{ price }}, South East Queensland.{% endblock %}
 {% block head %}<link rel="preload" as="image" href="{{ url_for('static', filename='img/hero-coast-mobile.webp') }}" media="(max-width: 760px)"><link rel="preload" as="image" href="{{ url_for('static', filename='img/hero-coast-2400.webp') }}" media="(min-width: 761px)">{% endblock %}
 {% block bodyclass %}home{% endblock %}
 

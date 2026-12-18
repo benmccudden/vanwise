@@ -477,7 +477,7 @@
   .sec li { margin-bottom: .18em; }
   .sec .small { font-size: .8em; color: #5b646c; }
   .sec .mono {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: inherit;
     font-size: .85em; line-height: 1.42; background: var(--tint);
     border-left: 3px solid #cfd6d4; padding: 7px 9px; white-space: pre-wrap;
   }
@@ -699,7 +699,7 @@ __SITE_CHROME__
 <div class="app" data-view="edit">
 
   <div class="pane">
-    <h1 id="pane-title">Assessment Builder</h1>
+    <h1 id="pane-title">Pulse Check builder</h1>
     <div class="sub" id="pane-sub"></div>
 
     <div class="toolbar">
@@ -730,7 +730,7 @@ __SITE_CHROME__
         <div id="intro-media" class="intro-media"></div>
         <div id="intro-story" class="intro-story"></div>
         <div class="hidden-field"><textarea id="f-told" rows="3"></textarea></div>
-        <p class="hint">Have a good look through their photos, video and words, then tap &rarr; to start the assessment.</p>
+        <p class="hint">Have a good look through their photos, video and words, then tap &rarr; to start the Pulse Check.</p>
       </fieldset>
     </div>
 
@@ -742,7 +742,7 @@ __SITE_CHROME__
         <div class="rank-summary" id="cause-rank-summary" aria-live="polite"></div>
         <button type="button" class="ghost add-btn icon-btn" id="cause-add-btn" aria-label="Add another cause" title="Add another cause">+</button>
         <div class="add-box" id="cause-add-box" hidden>
-          <label for="cause-custom-text">Your cause, in assessment words</label>
+          <label for="cause-custom-text">Your cause, in Pulse Check words</label>
           <textarea id="cause-custom-text" rows="2" placeholder="e.g. The fridge running light circuit is dropping under load."></textarea>
           <div class="add-row"><span>Likelihood</span>
             <span class="match">
@@ -762,7 +762,7 @@ __SITE_CHROME__
           <label for="f-settle">What would settle it between your top picks</label>
           <input id="f-settle" type="text"
                  placeholder="e.g. Voltage at the fridge terminal with the engine running">
-          <p class="hint">Leave blank if your top pick is already clear from the photos. Confidence in the assessment follows your #1 pick's likelihood.</p>
+          <p class="hint">Leave blank if your top pick is already clear from the photos. Confidence in the Pulse Check follows your #1 pick's likelihood.</p>
         </div>
       </fieldset>
     </div>
@@ -841,7 +841,7 @@ __SITE_CHROME__
         <div class="opt-list" id="diy-list"></div>
         <button type="button" class="ghost add-btn icon-btn" id="diy-add-btn" aria-label="Add another verdict" title="Add another verdict">+</button>
         <div class="add-box" id="diy-add-box" hidden>
-          <label for="diy-custom-text">Your verdict, in assessment words</label>
+          <label for="diy-custom-text">Your verdict, in Pulse Check words</label>
           <input id="diy-custom-text" type="text" placeholder="e.g. Guided, but only with the isolator off">
           <div class="add-row"><span>Likelihood</span>
             <span class="match">
@@ -895,7 +895,7 @@ __SITE_CHROME__
       <div id="warns"></div>
     </div>
     <div class="publish-row">
-      <button type="button" id="publish-btn">Publish Assessment</button>
+      <button type="button" id="publish-btn">Publish Pulse Check</button>
       <p class="hint">Saves the draft and marks the job ready for the owner. Send the video as usual.</p>
     </div>
     </div>
@@ -910,14 +910,14 @@ __SITE_CHROME__
   <div class="stage">
     <div class="report-bar">
       <div class="report-tabs" role="tablist" aria-label="Documents">
-        <button type="button" class="rtab on" data-page="owner" role="tab" aria-selected="true">Assessment</button>
+        <button type="button" class="rtab on" data-page="owner" role="tab" aria-selected="true">Pulse Check</button>
         <button type="button" class="rtab" data-page="repairer" role="tab" aria-selected="false">Repair Brief</button>
       </div>
-      <button id="print-float" type="button" class="icon-btn" aria-label="Print assessment" title="Print assessment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg></button>
+      <button id="print-float" type="button" class="icon-btn" aria-label="Print Pulse Check" title="Print Pulse Check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg></button>
     </div>
     <div class="sheet-wrap" id="sheets"></div>
     <noscript><p style="max-width:600px;margin:20px auto;text-align:center">
-      Please enable JavaScript to view the assessment, or ring Concierge on 0490 828 476.
+      Please enable JavaScript to view the Pulse Check, or ring Concierge on 0490 828 476.
     </p></noscript>
   </div>
 </div>
@@ -938,7 +938,7 @@ __ASSEMBLE__
     var s = document.getElementById("sheets");
     if (s && s.textContent.trim().length < 50) {
       s.innerHTML = "<p style=\"max-width:600px;margin:24px auto;text-align:center\">" +
-        "The assessment could not be displayed. Please ring Concierge on 0490 828 476.</p>";
+        "The Pulse Check could not be displayed. Please ring Concierge on 0490 828 476.</p>";
     }
   });
   var pageKey = "report-draft:" + (DATA.meta.id || "draft");
@@ -1708,7 +1708,7 @@ __ASSEMBLE__
       c.style.display = c.classList.contains(name) ? "" : "none";
     });
     document.body.dataset.activePage = name;
-    var printLabel = name === "owner" ? "Print assessment" : "Print repair brief";
+    var printLabel = name === "owner" ? "Print Pulse Check" : "Print repair brief";
     var pf = $("print-float");
     if (pf) { pf.setAttribute("aria-label", printLabel); pf.title = printLabel; }
     var pb2 = $("print");
@@ -1897,12 +1897,12 @@ __ASSEMBLE__
             $("saved").textContent = "published";
           } else {
             pb.disabled = false;
-            pb.textContent = "Publish Assessment";
+            pb.textContent = "Publish Pulse Check";
             $("saved").textContent = "publish failed";
           }
         }).catch(function () {
           pb.disabled = false;
-          pb.textContent = "Publish Assessment";
+          pb.textContent = "Publish Pulse Check";
         });
       });
     }
@@ -2406,7 +2406,7 @@ __ASSEMBLE__
 
     var tb = $("top-brand");
     if (tb && location.protocol.indexOf("http") === 0) tb.href = "/";
-    $("pane-title").textContent = "Assessment Builder";
+    $("pane-title").textContent = "Pulse Check builder";
     $("pane-sub").textContent = DATA.meta.label || "";
     $("f-answers").innerHTML = "";
     (DATA.answers || []).forEach(function (a) {

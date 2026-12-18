@@ -1809,7 +1809,7 @@ def status_request_review(token):
         flash("Please add a short note with your proof.", "error")
         return redirect(url_for("status", token=token) + "#quote")
     _request_review(job, ref, "owner", note)
-    flash("Review requested. Concierge will look at your proof and sort it.", "ok")
+    flash("Review requested. Ben will look at your proof and sort it.", "ok")
     return redirect(url_for("status", token=token) + "#quote")
 
 
@@ -2360,7 +2360,7 @@ def _unified_login():
             new, again = request.form.get("new_password", ""), request.form.get("new_password2", "")
             owner = db.get_owner(con, email)
             if not jobs or (owner and owner["password_hash"]):
-                flash("Sign in with your email and password.", "error")
+                flash("Log in with your email and password.", "error")
                 step = "signin"
             elif not mobile_ok:
                 flash("That mobile number doesn't match the one on your job.", "error")
@@ -2604,7 +2604,7 @@ def admin_job(job_id):
     )
     brief_link = brief_url(job)
     brief_message = (
-        "Hi, Ben at VanPulse here. A remote assessment for a "
+        "Hi, Ben at VanPulse here. A Pulse Check for a "
         + (job["van"] or "caravan") + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "")
         + " (" + job["id"] + ").\n\n"
         "Repair brief: " + brief_link + "\n\n"
@@ -2633,13 +2633,13 @@ def admin_job(job_id):
                       "your photos through. I've got them safe and sound.\n\n"
                       "The next step is the $39 payment, which you can do here: "
                       + status_url
-                      + "\nOnce that's done, I'll get straight on to your assessment. "
+                      + "\nOnce that's done, I'll get straight on to your Pulse Check. "
                       "If the link gives you any trouble, just reply to this text or "
                       "give me a ring.\n\nThanks, Ben")
     else:
         owner_text = ("Hi " + first + ", it's Ben from VanPulse. I've received your "
                       "photos for the " + (job["van"] or "van") + ", thank you. I'm "
-                      "looking through them now and I'll have your assessment ready "
+                      "looking through them now and I'll have your Pulse Check ready "
                       "for you soon. No need to do anything else just now; I'll be in "
                       "touch.\n\nBen")
     location_label = _with_state(job["suburb"])
@@ -2824,7 +2824,7 @@ def admin_job_post(job_id):
         # Sharing is covered by the purchase agreement (intake/terms/privacy);
         # there is no per-send permission step.
         if not job["report_ready"]:
-            flash("Publish the assessment first, then send the repair brief.", "error")
+            flash("Publish the Pulse Check first, then send the repair brief.", "error")
         elif not repairer:
             flash("Pick a repairer first.", "error")
         else:
@@ -3048,7 +3048,7 @@ def dashboard():
         d = dict(j)
         first = (d["name"] or "there").split()[0]
         check_in = ("Hi " + first + ", it's Ben from VanPulse just checking in. "
-                    "How did you get on after your assessment? Is the van sorted, "
+                    "How did you get on after your Pulse Check? Is the van sorted, "
                     "or has anything not matched what I described? Just reply here "
                     "and I'll happily take another look.\n\nThanks, Ben")
         d["sms_href"] = sms_href(d["phone"], check_in) if d["phone"] else ""
@@ -4217,7 +4217,7 @@ def _repairer_cta(ref):
     if st == "accepted":
         return (3, "Quote")
     if st == "booked" and not ref.get("repairer_done_at") and _visit_due(ref):
-        return (4, "Mark done")
+        return (4, "Mark job done")
     return ({"quoted": 5, "booked": 6, "done": 7}.get(st, 8), "")
 
 
@@ -5321,7 +5321,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
                 + '<form method="post" action="'
                 + str(escape(url_for("brief_respond", token=brief_token)))
                 + '"><input type="hidden" name="action" value="complete">'
-                + '<button type="submit" class="brief-btn ghost">Mark job completed</button></form>')
+                + '<button type="submit" class="brief-btn ghost">Mark job done</button></form>')
         elif chosen_c and chosen_c["status"] == "done":
             completion_html = '<p class="brief-thanks" style="margin:0">Job completed ✓</p>'
             if chosen_c["paid_at"]:
@@ -5382,7 +5382,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
         page = page.replace('href="/admin/logout"', 'href="/account/logout"')
     elif not acct:
         page = page.replace('href="/admin/logout"', 'href="/admin/login"')
-        page = page.replace(">Sign out<", ">Log in<")
+        page = page.replace(">Log out<", ">Log in<")
     if not readonly:
         hook = ("<script>window.REPORT_SAVE_URL = "
                 + json.dumps(url_for("admin_report_save", job_id=job["id"]))

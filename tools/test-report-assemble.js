@@ -249,7 +249,7 @@ check(
   check("repairer page opens with a handover intro",
     /thanks for picking this up/.test(pages[1].sections[0].blocks[0].text) &&
     pages[1].sections[0].blocks[0].text.includes("repair brief") &&
-    pages[1].sections[0].blocks[0].text.includes("the assessment"));
+    pages[1].sections[0].blocks[0].text.includes("the Pulse Check"));
   check("repairer page carries brief and diagnosis",
     pages[1].sections[0].blocks.some((b) => b.label === "Fault:" && /cools on 240V/.test(b.value)) &&
     /12V element/.test(repairer));

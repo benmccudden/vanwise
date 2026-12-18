@@ -471,7 +471,7 @@ body.admin-page .flash.toast-out, body.login .flash.toast-out, body.owner-page .
 }
 .attention-row-item:first-of-type { border-top: 0; }
 .ai-n {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: inherit; font-variant-numeric: tabular-nums;
   font-size: 1.25em; font-weight: 700; min-width: 2ch; text-align: right;
   color: var(--accent);
 }
@@ -506,7 +506,7 @@ body.admin-page .flash.toast-out, body.login .flash.toast-out, body.owner-page .
 .dash-tile.on { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 -4px 0 var(--accent); }
 .dash-tile.warn.on { background: var(--warn-soft); color: var(--warn); box-shadow: inset 0 -4px 0 var(--warn); }
 .tile-n {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: inherit; font-variant-numeric: tabular-nums;
   font-size: 1.45em; font-weight: 700; line-height: 1.1;
 }
 .tile-l { font-size: .72em; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
@@ -534,7 +534,7 @@ body.admin-page .flash.toast-out, body.login .flash.toast-out, body.owner-page .
 .job-row:hover { background: #faf7f1; color: var(--ink); }
 .job-list .pill { border-radius: 4px; }
 .job-row .top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
-.job-row .id { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+.job-row .id { font-family: inherit; font-variant-numeric: tabular-nums;
                font-size: .86em; color: var(--muted); }
 .job-row .van { font-weight: 700; }
 .job-row .meta { font-size: .87em; color: var(--muted); }
@@ -1006,7 +1006,7 @@ details.opt-note[open] > summary:not(.rep-edit-btn)::after { transform: rotate(1
 @keyframes pulse-ring { to { box-shadow: 0 0 0 10px rgba(0, 207, 232, 0); } }
 @media (prefers-reduced-motion: reduce) { .pulse-dot { animation: none; } }
 .home-hero h1 {
-  font-family: var(--brand-font); font-size: 2.05em; line-height: 1.08;
+  font-size: 2.05em; line-height: 1.08;
   letter-spacing: -.01em; color: var(--accent); margin: 0 0 .4em;
 }
 .home-lede { font-size: 1.08em; color: var(--ink-soft); margin: 0 0 18px; }
@@ -1025,7 +1025,7 @@ details.opt-note[open] > summary:not(.rep-edit-btn)::after { transform: rotate(1
 .home-section { padding: 30px 0; }
 .home-section + .home-section .wrap { border-top: 1px solid var(--line-soft); padding-top: 30px; }
 .home-section + .home-section { padding-top: 0; }
-.home-h2 { font-family: var(--brand-font); font-size: 1.4em; color: var(--accent); margin: 0 0 16px; }
+.home-h2 { font-size: 1.4em; color: var(--accent); margin: 0 0 16px; }
 
 .home-steps { list-style: none; padding: 0; margin: 0; }
 .home-steps li { display: flex; gap: 14px; position: relative; padding-bottom: 18px; }
@@ -1060,7 +1060,7 @@ details.opt-note[open] > summary:not(.rep-edit-btn)::after { transform: rotate(1
   margin-bottom: 22px;
 }
 .home-price-row { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; font-size: .95em; }
-.home-amount { font-family: var(--brand-font); font-size: 2.6em; font-weight: 700; line-height: 1; color: var(--brand-blue); }
+.home-amount { font-size: 2.6em; font-weight: 700; line-height: 1; color: var(--brand-blue); }
 .home-price-card .btn { background: var(--brand-blue); color: var(--accent); }
 .home-price-card .btn:hover { background: #33daee; color: var(--accent); }
 
@@ -1654,3 +1654,7 @@ a.owner-job-row { display: block; color: inherit; }
 .job-price-main.tone-paid .job-price-label { color: var(--ok); }
 .job-price-main.tone-unpaid { background: var(--warn-soft); border-color: #f0ddba; }
 .job-price-main.tone-unpaid .job-price-label { color: var(--warn); }
+
+/* One type scale: every signed-in page matches (15px base, 30/26px titles,
+   17px card headings, the same buttons). The brand font is the wordmark only. */
+.brief-btn { border-radius: 999px !important; font-size: .95em !important; font-weight: 700 !important; min-height: 44px !important; }

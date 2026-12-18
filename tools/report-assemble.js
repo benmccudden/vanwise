@@ -871,7 +871,7 @@
         text: "Hi, thanks for picking this up. This repair brief is the technical " +
               "copy for you: what the owner reported, what I found from their photos " +
               "and video, what's worth checking first, and the likely part to " +
-              "bring. The owner has the assessment, the plain-English version. " +
+              "bring. The owner has the Pulse Check, the plain-English version. " +
               "Shout if you need the photos or video resent. Thanks, Ben" },
       { kind: "kv", label: "Van:", value: text(state.van) || "to confirm" },
       { kind: "kv", label: "Fault:",
