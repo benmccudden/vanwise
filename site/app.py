@@ -1209,19 +1209,15 @@ def _attention():
             return []
         tasks = {"admin": _admin_tasks, "repairer": _repairer_tasks,
                  "owner": _owner_tasks}[actor[0]]()
-        # New messages join the job's own row, or get one if it has none.
-        for j in _scoped_jobs(actor):
-            n = _unread_messages(j["id"], actor)
-            if not n:
-                continue
-            words = f"{n} new message{'' if n == 1 else 's'}"
-            row = next((t for t in tasks if t["job_id"] == j["id"]), None)
-            if row:
-                row["text"] += f" {words}."
-                continue
-            href = url_for("message_thread", job_id=j["id"])
-            tasks.append(_task(9, f"Read {words}", "About " + _van_words(j, actor[0]) + ".",
-                               href, "Read", False, j["id"]))
+        # All new messages share one row that opens the inbox. Its number is the
+        # same one the envelope in the header shows.
+        unread = [(j, n) for j in _scoped_jobs(actor) if (n := _unread_messages(j["id"], actor))]
+        if unread:
+            n = sum(x[1] for x in unread)
+            tasks.append(_task(9, f"{n} new message{'' if n == 1 else 's'}",
+                               "About " + _van_words(unread[0][0], actor[0]) + "." if len(unread) == 1
+                               else f"Across {len(unread)} jobs.",
+                               url_for("messages_inbox"), "Open", False))
         g.attention = sorted(tasks, key=lambda t: t["p"])
     return g.attention
 
