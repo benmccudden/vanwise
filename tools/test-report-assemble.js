@@ -317,7 +317,7 @@ check(
   const s6text = rankedParts.out.sections[5].blocks.map((b) => b.text || "").join(" ");
   check("ranked parts print primary then alternatives",
     /Likely part: Cable or Anderson plug/.test(s6text) &&
-    /Also check: 12-pin plug pin and housing kit/.test(s6text));
+    /Also check: 12-pin flat trailer plug/.test(s6text));
   const settled = render(Object.assign({}, TOW, {
     confidence: "Possible", settle: "Voltage at the device under load",
     rankedCauses: [TOW.cause, "The battery is at the end of its life."]
@@ -508,6 +508,9 @@ want(words("brake-magnet", "") === "average $30 each, usually $19\u2013$44", "ea
 want(words("jockey", "ALKO 8 inch") === words("jockey", "al-ko"), "AL-KO spelling");
 const pump = { rankedParts: ["water-pump"], labour: "0.5\u20131 hour", rateType: "mobile" };
 want(R.autoBand(pump).partLow === 140 && R.autoBand(Object.assign({ device: "" }, pump)).partLow === 119, "a saved Pulse Check keeps its price");
+["plug12", "plug7", "plug7-large", "plug7-small", "plug13", "plug-combo"].forEach((id) =>
+  [["12v", "feed"], ["fridge", "feed"], ["brakes", "plug"], ["brakes", "lights"]].forEach((c) =>
+    want(R.PART_MATCH[c[0]][c[1]][id] && R.partsFor(c[0]).some((p) => p.id === id), id + ": not offered for " + c.join(" "))));
 draftFails.slice(0, 20).forEach((f) => console.log("DRAFT FAIL " + f));
 if (draftFails.length) process.exit(1);
 

@@ -188,7 +188,7 @@ One page when printed. If it runs to two, cut something.
 > → Stop after 10 minutes. Don't pull the fridge out.
 >
 > **6. What it'll take to fix**
-> Likely part: 12-pin plug pin and housing kit – about $25–$45 retail, supply only.
+> Likely part: 12-pin flat trailer plug – about $25–$45 retail, supply only.
 > Labour: 0.5–1 hour, including a voltage-drop test after
 > **Price band: $120–$180** fitted
 > Could go higher if: the cable has also rubbed through behind the plug, which is another

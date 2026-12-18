@@ -74,7 +74,7 @@ unit price at the time, and this table stays mostly empty on purpose.
 | MIDI / MR fuse | DC-DC output, inverter feed | – | Trade price – fill from your invoice | Your supplier | – |
 | Blade fuse assortment | Fridge, DC-DC ignition, monitor | – | Trade price | Your supplier | – |
 | Anderson plug, 50A | Tow charge, portable panels | – | Trade price | Your supplier | – |
-| 12-pin plug, pin and housing kit | Fridge feed at the tow plug | – | Trade price | Your supplier | – |
+| 12-pin flat trailer plug (other kinds in section 4) | Fridge feed at the tow plug | – | Trade price | Your supplier | – |
 | Crimp lugs, heatshrink, cable | All 12V work | – | Trade price | Your supplier | – |
 | Replacement inverter / DC-DC / charger | Unit swap | Model-specific | Quote at time of job | Distributor | – |
 
@@ -90,7 +90,7 @@ Sourced prices are in section 4. Replace each with your invoice price as water j
 |---|---|---|---|---|---|
 | 12V water pump unit | Seaflo/Shurflo-type diaphragm pumps | – | See section 4 | – | 19 Dec 2026 |
 | Pump pressure switch | Pressure pumps | – | See section 4 | – | 19 Dec 2026 |
-| Hose and fitting kit (strainer, clamps, joins) | All water systems | – | **$25–$50 indicative** | – | Not sourced |
+| Water pipe repair parts (joiners, clamps, hose, pump strainer) | All water systems | – | **$25–$50 indicative** | – | Not sourced |
 | Hot water element or thermostat | Suburban/Swift-type HWS (240V, licensed) | – | See section 4 | – | 19 Dec 2026 |
 
 ---
@@ -113,19 +113,25 @@ public price lists of Award RV, Everything Caravans, Suncoast Caravan Service, C
 Builders and CaravanMods; the rest from retailer listings in search results, so open the
 page before relying on one for a big job.
 
-**Thin evidence, check these first:** edge moulding, changeover switch, air-conditioner fan
-motor and gas heater parts rest on one or two listings. The soft starter has no caravan
-shop price in Australia. Window and hatch seals are Clark Rubber's price by the metre,
+**Thin evidence, check these first:** edge moulding, changeover switch, 13-pin plug and
+gas heater parts rest on one or two listings. Air-conditioner fan motors and soft starters
+vary a lot by model, so confirm the model first. Coleman-Mach fan motors on Amazon are left
+out because many are 115V, which is wrong for Australian vans. Window and hatch seals are Clark Rubber's price by the metre,
 multiplied out. "Earlier working range" means no listing was found.
 
 | Part | Average | Usual range | Listings |
 |---|---|---|---|
-| A fuse or circuit breaker has blown or tripped, or the isolator/main switch is off. | $12 | $5 to $20 | Award RV $5; Award RV $6.95; Award RV $8.95; Award RV $16.95; Campervan Builders $19.95 |
-| 12-pin plug pin and housing kit | $35 | $25 to $45 | Everything Caravans $25; Earlier working range $45 |
+| Fuse, terminal or plug kit | $12 | $5 to $20 | Award RV $5; Award RV $6.95; Award RV $8.95; Award RV $16.95; Campervan Builders $19.95 |
+| 12-pin flat trailer plug | $31 | $25 to $40 | Everything Caravans $25; Supercheap $25; HardKorr $29.99; KT Cables $35; Repco $40 |
+| 7-pin flat trailer plug | $23 | $15 to $40 | Bunnings $15.39; Repco $18; Supercheap $18.99; KT Cables $20; Repco $22; OEX metal $30; HardKorr $39.99 |
+| 7-pin large round trailer plug | $23 | $17 to $35 | Supercheap $16.99; OEX metal $18; Supercheap metal $22.99; HardKorr $34.99 |
+| 7-pin small round trailer plug | $22 | $15 to $32 | TAG $15; Supercheap $15.99; Supercheap metal $22.99; OEX $23; HardKorr $31.99 |
+| 13-pin Euro trailer plug | $39 | $25 to $54 | Cheapest seen $25; MaxiPARTS $53.71 |
+| Trailer plug with built-in 50A Anderson | $65 | $40 to $79 | Ark $40; Ark $62.30; Hulk $69; Hulk 12-pin $79 |
 | Cable or Anderson plug | $25 | $5 to $65 | Award RV $5; Award RV $7; Award RV $12; Award RV $18; Everything Caravans $21; Award RV $24.95; Award RV $29.95; Everything Caravans $43; Everything Caravans $65 |
 | DC-DC / solar / charger (unit) | $405 | $229 to $570 | Award RV $229; Outback $299; Campervan Builders $329; Everything Caravans $344; Award RV $330; Campervan Builders $380; Kogan $398.88; Everything Caravans $439.95; Suncoast Caravan Service $466; Everything Caravans $525; Award RV $549; Everything Caravans $570 |
-| The inverter is cutting out on voltage sag, not on its own limit. | $800 | $387 to $1250 | Campervan Builders $387.12; Award RV $411; Award RV $549; Campervan Builders $689; Award RV $699; Award RV $950; Suncoast Caravan Service $1049; My Generator $1209; Suncoast Caravan Service $1250 |
-| The battery is at the end of its life. | $555 | $199 to $1199 | Jaycar $199; BCF $219.99; Award RV $249; Wiltronics $269; MyDeal $359.25; Award RV $395; Award RV $414.77; BCF $449; Award RV $629; Altronics $725; Bunnings $749.25; Award RV $779; Award RV $1100; Everything Caravans $1199 |
+| Inverter (unit) | $800 | $387 to $1250 | Campervan Builders $387.12; Award RV $411; Award RV $549; Campervan Builders $689; Award RV $699; Award RV $950; Suncoast Caravan Service $1049; My Generator $1209; Suncoast Caravan Service $1250 |
+| Battery | $555 | $199 to $1199 | Jaycar $199; BCF $219.99; Award RV $249; Wiltronics $269; MyDeal $359.25; Award RV $395; Award RV $414.77; BCF $449; Award RV $629; Altronics $725; Bunnings $749.25; Award RV $779; Award RV $1100; Everything Caravans $1199 |
 | Dometic 12V element, 170W | about $159 | one price | Everything Caravans $159 |
 | Dometic main board or cooling unit | $320 | $198 to $469 | Everything Caravans $197.50; Everything Caravans $209; Everything Caravans $317.90; Everything Caravans $399; Everything Caravans $469 |
 | Thetford 12V element, 205W | $99 | $98 to $99 | Suncoast Caravan Service $98; Caravan Repair Specialists $98.95 |
@@ -134,11 +140,11 @@ multiplied out. "Earlier working range" means no listing was found.
 | Engel thermal fuse or DC cord | $47 | $13 to $87 | Everything Caravans $12.70; Engel $12.50; 12 Volt $74.99; Everything Caravans $86.70 |
 | 12V water pump unit | $150 | $119 to $199 | Award RV $119; Award RV $129; Everything Caravans $129; Suncoast Caravan Service $139; CaravanMods $139.86; Everything Caravans $146.50; Award RV $179; Award RV $199 |
 | Pump pressure switch | $55 | $40 to $70 | Award RV $39.95; Everything Caravans $55.50; Award RV $69.95 |
-| Hose and fitting kit (strainer, clamps, joins) | $31 | $17 to $50 | Award RV $16.95; Earlier working range $25; Earlier working range $50 |
+| Water pipe repair parts (joiners, clamps, hose, pump strainer) | $31 | $17 to $50 | Award RV $16.95; Earlier working range $25; Earlier working range $50 |
 | Hot water element or thermostat (licensed work) | $95 | $55 to $133 | Award RV $55; Everything Caravans $58.90; Everything Caravans $69.90; Suncoast Caravan Service $73.95; Everything Caravans $94.45; Everything Caravans $104.95; Everything Caravans $119; Everything Caravans $129; Everything Caravans $133 |
 | Main battery fuse or breaker | $23 | $7 to $52 | Award RV $6.95; Award RV $8.95; Award RV $12.95; Award RV $16.95; Campervan Builders $19.95; Award RV $29.95; Campervan Builders $39.95; Everything Caravans $52 |
 | Battery isolator switch | $60 | $45 to $70 | Award RV $44.95; Award RV $59.95; Award RV $69.95 |
-| Anderson plug, 50A | $15 | $5 to $25 | Award RV $5; Award RV $7; Everything Caravans $13.50; Everything Caravans $17.90; Award RV $21.95; Award RV $24.95 |
+| Anderson plug, 50A | $15 | $5 to $25 | Award RV $5; Award RV $7; Everything Caravans $13.50; Narva $15; Everything Caravans $17.90; Narva $18; Award RV $21.95; Award RV $24.95 |
 | AGM battery, 100Ah | $330 | $199 to $471 | Jaycar $199; BCF $219.99; Jaycar $239; Wiltronics $269; Award RV $395; Award RV $414.77; Wiltronics $429; Solar 4 RVs $471.27 |
 | Lithium battery, 100Ah | $745 | $249 to $1199 | Award RV $249; MyDeal $359.25; BCF $449; Campervan Builders $548.35; Altronics $725; Bunnings $749.25; Award RV $779; Campervan Builders $899; Award RV $1100; Everything Caravans $1149; Everything Caravans $1199 |
 | DC-DC charger, 25A (Redarc BCDC1225D or similar) | $530 | $399 to $679 | Kogan $398.88; Autocave $467.50; AutoPro $543.20; Award RV $549; AutoPro $679 |
@@ -197,9 +203,9 @@ multiplied out. "Earlier working range" means no listing was found.
 | Air-conditioner control board | $370 | $295 to $526 | Everything Caravans $295; Everything Caravans $299; Everything Caravans $353; Everything Caravans $526.46 |
 | Air-conditioner remote | $115 | $58 to $199 | Everything Caravans $57.50; Everything Caravans $59.90; Award RV $69.95; Everything Caravans $135; Suncoast Caravan Service $159; Suncoast Caravan Service $199 |
 | Air-conditioner temperature sensor | $95 | $62 to $129 | Everything Caravans $62; Everything Caravans $129 |
-| Air-conditioner fan motor | about $299 | one price | Everything Caravans $298.95 |
+| Air-conditioner fan motor | $360 | $158 to $661 | The Caravan Shop $158; Everything Caravans $298.95; Caravans Plus $315; Caravans Plus $347.35; Caravans Plus $370; Furrion $661 |
 | Air-conditioner roof seal | $105 | $85 to $128 | Everything Caravans $84.50; Everything Caravans $128 |
-| Air-conditioner soft starter | $355 | $102 to $635 | eBay $101.73; eBay $328.57; Everything Caravans $635 |
+| Air-conditioner soft starter | $405 | $135 to $680 | Caravan RV Camping $135; eBay $299; eBay $328.57; eBay $350; Everything Caravans $635; Air Repairs $680 |
 | Roof air-conditioner (whole unit) | $2155 | $1615 to $2800 | Award RV $1615; Carac $1745; Award RV $1899.95; Award RV $1999; Everything Caravans $2249; Award RV $2299.95; Award RV $2629; BCF $2800 |
 | Brake magnet, 10 inch | $30 | $19 to $44 | Couplemate $18.50; Couplemate $29.50; Award RV $29.95; Supercheap Auto $43.99 |
 | Brake shoes, 10 inch | about $29 | one price | Couplemate $28.95 |
@@ -274,9 +280,14 @@ axles, two batteries), type your own price.
 
 | Part | Brand ranges |
 |---|---|
+| 12-pin flat trailer plug | Narva $25 to $40; Hardkorr $30 |
+| 7-pin flat trailer plug | Narva $15 to $22; Oex $18 to $30; Hardkorr $40 |
+| 7-pin large round trailer plug | Oex $18; Hardkorr $35 |
+| 7-pin small round trailer plug | Oex $23; Hardkorr $32 |
+| Trailer plug with built-in 50A Anderson | Hulk $69 to $79 |
 | DC-DC / solar / charger (unit) | Victron $229 to $516; Redarc $399 to $679; Renogy $279 to $347; Enerdrive $466 to $570; Bmpro $440 to $525; Projecta $239 to $299 |
-| The inverter is cutting out on voltage sag, not on its own limit. | Victron $950 to $1300; Projecta $411 to $699; Enerdrive $1049 to $1649; Renogy $387 to $979; Bmpro $1250 to $1450 |
-| The battery is at the end of its life. | Century $415 to $629; Victron $395 to $1100; Renogy $548 to $899; Enerdrive $1349; Bmpro $1199; Solar King $779 to $849 |
+| Inverter (unit) | Victron $950 to $1300; Projecta $411 to $699; Enerdrive $1049 to $1649; Renogy $387 to $979; Bmpro $1250 to $1450 |
+| Battery | Century $415 to $629; Victron $395 to $1100; Renogy $548 to $899; Enerdrive $1349; Bmpro $1199; Solar King $779 to $849 |
 | 12V water pump unit | Shurflo $129 to $189; Seaflo $139 to $147; Flojet $179 to $199 |
 | Pump pressure switch | Shurflo $40 to $70 |
 | Hot water element or thermostat (licensed work) | Suburban $55 to $133; Swift $59 to $129; Atwood $68 to $105; Truma $370 to $399 |
@@ -327,9 +338,9 @@ axles, two batteries), type your own price.
 | Air-conditioner control board | Dometic $299 to $353; Furrion $295; Truma $526 to $1099 |
 | Air-conditioner remote | Dometic $58 to $135; Truma $159 to $279 |
 | Air-conditioner temperature sensor | Dometic $62; Truma $129 |
-| Air-conditioner fan motor | Aircommand $299 |
+| Air-conditioner fan motor | Dometic $158 to $370; Aircommand $299 to $315; Ibis $299 to $315; Furrion $661 |
 | Air-conditioner roof seal | Dometic $85; Truma $128 |
-| Air-conditioner soft starter | Coleman $329 to $635 |
+| Air-conditioner soft starter | Dometic $135; Coleman $635 |
 | Roof air-conditioner (whole unit) | Dometic $1999 to $2800; Truma $2249; Houghton $1615; Mycoolman $1900 to $1940 |
 | Brake controller (Redarc Tow-Pro Elite) | Redarc $330 to $415; Elecbrakes $699 |
 | Handbrake cable or lever | Cruisemaster $43 to $87; Al-Ko $54 |

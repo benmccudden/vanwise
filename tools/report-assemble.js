@@ -295,7 +295,7 @@
   var PARTS = [
     { id: "none", label: "No part \u2013 repair only", oem: "", band: "" },
     { id: "fuse", label: "Fuse, terminal or plug kit", oem: "", band: "under $20" },
-    { id: "plug12", label: "12-pin plug pin and housing kit", oem: "", band: "$25\u2013$45" },
+    { id: "plug12", label: "12-pin flat trailer plug", oem: "", band: "$25\u2013$45" },
     { id: "cable", label: "Cable or Anderson plug", oem: "", band: "" },
     { id: "dcdc", label: "DC-DC / solar / charger (unit)", oem: "",
       band: "" },
@@ -315,7 +315,7 @@
       band: "$12.50 / $74.99" },
     { id: "water-pump", label: "12V water pump unit", oem: "", band: "$140\u2013$220" },
     { id: "pressure-switch", label: "Pump pressure switch", oem: "", band: "$40\u2013$70" },
-    { id: "water-fittings", label: "Hose and fitting kit (strainer, clamps, joins)", oem: "",
+    { id: "water-fittings", label: "Water pipe repair parts (joiners, clamps, hose, pump strainer)", oem: "",
       band: "$25\u2013$50" },
     { id: "hws-element", label: "Hot water element or thermostat (licensed work)", oem: "",
       band: "$70\u2013$130", hazard: "240v" }
@@ -328,7 +328,12 @@
   // Strict JSON, one part a line: site/app.py reads it too. Change the two together.
   var PART_PRICES = {
     "fuse": {"avg": 12, "low": 5, "high": 20},
-    "plug12": {"avg": 35, "low": 25, "high": 45},
+    "plug12": {"avg": 31, "low": 25, "high": 40, "brands": {"narva": [25, 40], "hardkorr": [30, 30]}},
+    "plug7": {"avg": 23, "low": 15, "high": 40, "brands": {"narva": [15, 22], "oex": [18, 30], "hardkorr": [40, 40]}},
+    "plug7-large": {"avg": 23, "low": 17, "high": 35, "brands": {"oex": [18, 18], "hardkorr": [35, 35]}},
+    "plug7-small": {"avg": 22, "low": 15, "high": 32, "brands": {"oex": [23, 23], "hardkorr": [32, 32]}},
+    "plug13": {"avg": 39, "low": 25, "high": 54},
+    "plug-combo": {"avg": 65, "low": 40, "high": 79, "brands": {"hulk": [69, 79]}},
     "cable": {"avg": 25, "low": 5, "high": 65},
     "dcdc": {"avg": 405, "low": 229, "high": 570, "brands": {"victron": [229, 516], "redarc": [399, 679], "renogy": [279, 347], "enerdrive": [466, 570], "bmpro": [440, 525], "projecta": [239, 299]}},
     "inverter": {"avg": 800, "low": 387, "high": 1250, "brands": {"victron": [950, 1300], "projecta": [411, 699], "enerdrive": [1049, 1649], "renogy": [387, 979], "bmpro": [1250, 1450]}},
@@ -404,9 +409,9 @@
     "aircon-board": {"avg": 370, "low": 295, "high": 526, "brands": {"dometic": [299, 353], "furrion": [295, 295], "truma": [526, 1099]}},
     "aircon-remote": {"avg": 115, "low": 58, "high": 199, "brands": {"dometic": [58, 135], "truma": [159, 279]}},
     "aircon-sensor": {"avg": 95, "low": 62, "high": 129, "brands": {"dometic": [62, 62], "truma": [129, 129]}},
-    "aircon-fan": {"avg": 299, "low": 299, "high": 299, "brands": {"aircommand": [299, 299]}},
+    "aircon-fan": {"avg": 360, "low": 158, "high": 661, "brands": {"dometic": [158, 370], "aircommand": [299, 315], "ibis": [299, 315], "furrion": [661, 661]}},
     "aircon-seal": {"avg": 105, "low": 85, "high": 128, "brands": {"dometic": [85, 85], "truma": [128, 128]}},
-    "soft-start": {"avg": 355, "low": 102, "high": 635, "brands": {"coleman": [329, 635]}},
+    "soft-start": {"avg": 405, "low": 135, "high": 680, "brands": {"dometic": [135, 135], "coleman": [635, 635]}},
     "aircon-unit": {"avg": 2155, "low": 1615, "high": 2800, "brands": {"dometic": [1999, 2800], "truma": [2249, 2249], "houghton": [1615, 1615], "mycoolman": [1900, 1940]}},
     "brake-magnet": {"avg": 30, "low": 19, "high": 44, "per": "each"},
     "brake-shoes": {"avg": 29, "low": 29, "high": 29, "per": "a pair"},
@@ -717,7 +722,7 @@
       causes: [
         ["isolator", "The battery isolator or main switch is off, or has failed inside.", "possible", "Everything 12V is dead at once, battery posts read fine", "isolator volts", "isolator|none fuse", "", "everything dead,no 12v at all,nothing works,isolator"],
         ["main-fuse", "The main battery fuse or breaker has blown, so nothing downstream gets power.", "possible", "Good volts on the battery side of the fuse, none on the other", "fuse volts", "main-fuse|cable", "", "everything dead,no power,nothing works"],
-        ["anderson", "The Anderson plug between the car and van is burnt, loose or corroded.", "possible", "Plug housing browned, or one contact pushed back", "wiggle heat charger", "anderson|cable fuse", "", "anderson,plug melted,not charging when driving"],
+        ["anderson", "The Anderson plug between the car and van is burnt, loose or corroded.", "possible", "Plug housing browned, or one contact pushed back", "wiggle heat charger", "anderson|plug-combo cable fuse", "", "anderson,plug melted,not charging when driving"],
         ["smart-alternator", "The car has a smart alternator, so its voltage drops too low to charge the van without a DC-DC charger.", "possible", "Newer tow vehicle, charges for a few minutes then stops", "charger volts", "dcdc25|dcdc cable", "", "new car,new ute,stops charging"],
         ["ignition", "The DC-DC charger is not getting its ignition signal, so it never switches on.", "possible", "Charger has input volts but no lights with the engine running", "charger", "fuse cable|dcdc", "", "no lights on the charger"],
         ["ac-charger", "The 240V battery charger has failed, so the battery does not charge on mains power.", "possible", "On mains, battery volts stay under 13V", "ac-charger volts", "charger240|battery", "T", "plugged in,on mains,on 240"],
@@ -926,8 +931,8 @@
     brakes: {
       label: "Brakes, wheels and towing",
       causes: [
-        ["plug", "A pin in the trailer plug or socket is corroded, bent or loose.", "highly", "Fault comes and goes when the plug is moved", "br-plug br-controller", "plug12|fuse cable", "S", "plug,comes and goes,intermittent,connection"],
-        ["earth", "The brake or light circuit has a poor earth between the car and van.", "likely", "Lights glow dimly or flash together", "br-lights br-plug", "plug12 cable|none", "S", "dim,flash together,all the lights"],
+        ["plug", "A pin in the trailer plug or socket is corroded, bent or loose.", "highly", "Fault comes and goes when the plug is moved", "br-plug br-controller", "plug7 plug12|fuse cable", "S", "plug,comes and goes,intermittent,connection"],
+        ["earth", "The brake or light circuit has a poor earth between the car and van.", "likely", "Lights glow dimly or flash together", "br-lights br-plug", "plug7 plug12 cable|none", "S", "dim,flash together,all the lights"],
         ["magnets", "The brake magnets are worn out.", "likely", "Brakes weak or grabbing on one side, wiring tests fine", "br-controller br-pull", "brake-magnet brake-plate|brake-shoes", "S", "weak,grab,pulls,one side,not braking"],
         ["shoes", "The brake shoes are worn or contaminated with grease.", "likely", "Weak brakes after a bearing job, or a burning smell", "br-pull br-heat", "brake-shoes brake-plate|brake-drum", "S", "burning smell,grease,after service"],
         ["adjust", "The brakes are out of adjustment.", "likely", "Controller needs turning up further than it used to", "br-controller br-pull", "none|brake-shoes", "S", "turned up,not enough,soft"],
@@ -1097,6 +1102,11 @@
     ["main-fuse", "Main battery fuse or breaker", "", 1],
     ["isolator", "Battery isolator switch", "", 1],
     ["anderson", "Anderson plug, 50A", "", 1],
+    ["plug7", "7-pin flat trailer plug", "", 1],
+    ["plug7-large", "7-pin large round trailer plug", "", 1],
+    ["plug7-small", "7-pin small round trailer plug", "", 1],
+    ["plug13", "13-pin Euro trailer plug", "", 1],
+    ["plug-combo", "Trailer plug with built-in 50A Anderson", "", 1],
     ["battery-agm", "AGM battery, 100Ah", "$200\u2013$470", 1],
     ["battery-lithium", "Lithium battery, 100Ah", "$360\u2013$750", 2],
     ["dcdc25", "DC-DC charger, 25A (Redarc BCDC1225D or similar)", "$400\u2013$680", 3],
@@ -1258,6 +1268,18 @@
     lib.checks.forEach(function (c) { CHECKS[b].push({ id: c[0], label: c[1], line: c[2] }); });
     CHANGES[b] = CHANGES[b].concat(lib.changes);
     CAUSES[b] = CAUSE_OPTIONS[b].map(function (o) { return o.label; });
+  });
+
+  // The trailer plug comes in several kinds and only a photo tells them apart, so
+  // wherever one kind can be the part, offer the others too.
+  var PLUGS = ["plug12", "plug7", "plug7-large", "plug7-small", "plug13", "plug-combo"];
+  function offerPlugs(match) {
+    if (!match.plug12) return;
+    PLUGS.forEach(function (id) { match[id] = match[id] || "likely"; });
+  }
+  Object.keys(PART_MATCH).forEach(function (b) {
+    offerPlugs(PART_DEFAULT[b] || {});
+    Object.keys(PART_MATCH[b]).forEach(function (c) { offerPlugs(PART_MATCH[b][c]); });
   });
 
   // Parts worth showing for a branch: anything one of its causes can need.
