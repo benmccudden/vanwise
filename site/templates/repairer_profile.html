@@ -12,10 +12,9 @@
       {% endfor %}
     {% endwith %}
 
-    {% include "_repairer_header.html" %}
+    <div class="dash-head"><h1>Profile</h1></div>
 
     <div class="card" id="profile">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>Your Profile</h2>
       <p class="muted" style="margin-top:0">Keep these up to date. Ben uses them to match briefs and pass on your details.</p>
       <form method="post" action="{{ url_for('repairer_profile_update') }}" enctype="multipart/form-data">
         <input type="hidden" name="csrf" value="{{ csrf }}">

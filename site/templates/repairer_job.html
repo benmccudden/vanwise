@@ -52,11 +52,33 @@
     </section>
     {% endif %}
 
-    <section class="card" aria-label="Repair brief" style="order:10">
+    <section class="card repair-brief-card" id="repair-brief" aria-label="Repair brief" style="order:10">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>Repair brief</h2>
-      <p style="margin:0 0 12px">The fault, the likely fix and the photos for this job.</p>
-      <a class="btn quiet" href="{{ url_for('brief_page', token=token) }}">Open repair brief</a>
+      <div id="repair-brief-body"><p class="muted">Loading the brief&hellip;</p></div>
     </section>
+    <script>{{ brief_js }}</script>
+    <script>
+    (function () {
+      var R = window.ReportAssemble, box = document.getElementById("repair-brief-body");
+      if (!R || !box) return;
+      var out = R.assemble({{ brief_state }});
+      var page = (out.pages || []).filter(function (p) { return p.audience === "repairer"; })[0];
+      if (!page) { box.innerHTML = '<p class="muted">The brief is not ready yet.</p>'; return; }
+      function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+      box.innerHTML = "";
+      page.sections.forEach(function (s) {
+        if (s.title) box.appendChild(el("h3", "rb-title", s.title));
+        s.blocks.forEach(function (b) {
+          if (b.kind === "p" || b.kind === "cause" || b.kind === "small") box.appendChild(el("p", b.kind === "small" ? "rb-small" : (b.cls || ""), b.text));
+          else if (b.kind === "kv") { var p = el("p", "rb-kv"); p.appendChild(document.createTextNode(b.label + " ")); p.appendChild(el("b", "", b.value)); box.appendChild(p); }
+          else if (b.kind === "band") { var q = el("p", "rb-band", b.text); q.appendChild(el("span", "", b.note)); box.appendChild(q); }
+          else if (b.kind === "ol") { var ol = el("ol"); b.items.forEach(function (x) { ol.appendChild(el("li", "", x)); }); box.appendChild(ol); }
+          else if (b.kind === "checks") { var ul = el("ul"); b.items.forEach(function (x) { ul.appendChild(el("li", "", (x.label ? x.label + ": " : "") + x.text)); }); box.appendChild(ul); }
+          else if (b.kind === "mono") { box.appendChild(el("pre", "rb-mono", b.lines.join("\n"))); }
+        });
+      });
+    })();
+    </script>
 
 
     {% if finished %}

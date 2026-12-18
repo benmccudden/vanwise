@@ -13,4 +13,5 @@
   {% endif %}
   <h2>{{ prog.title }}</h2>
   {% if prog.text or prog.facts %}<p class="step-text">{% if prog.facts %}{{ prog.facts|join(' ') }} {% endif %}{{ prog.text }}</p>{% endif %}
+  {% if progress_calendar %}<a class="btn quiet" style="margin-top:12px" href="{{ progress_calendar }}">Add to calendar</a>{% endif %}
 </section>

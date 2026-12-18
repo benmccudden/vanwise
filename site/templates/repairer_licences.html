@@ -12,10 +12,9 @@
       {% endfor %}
     {% endwith %}
 
-    {% include "_repairer_header.html" %}
+    <div class="dash-head"><h1>Licences</h1></div>
 
     <div class="card" id="licences">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z"/><path d="m8.8 11.8 2.2 2.2 4.2-4.4"/></svg>Your Licences</h2>
       <p class="muted" style="margin-top:0">Upload a photo or PDF of each licence you hold. Concierge can see what is on file and when it expires.</p>
       {% if license_docs %}
         {% for doc in license_docs %}

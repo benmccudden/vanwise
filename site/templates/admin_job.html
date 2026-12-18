@@ -252,16 +252,7 @@
           {% else %}
           <p class="muted" style="margin:12px 0 0">Nothing logged yet.</p>
           {% endif %}
-          <form method="post" class="activity-note">
-            <input type="hidden" name="csrf" value="{{ csrf }}">
-            <input type="hidden" name="action" value="message">
-            <div class="field">
-              <label for="message_text">Message on this job</label>
-              <textarea id="message_text" name="message_text" rows="2" placeholder="e.g. Owner booked in for Friday. Van is fine to tow."></textarea>
-              <p class="help">The owner and the assigned repairer can see and reply to this message.</p>
-            </div>
-            <button class="btn quiet" type="submit">Send Message</button>
-          </form>
+          <p style="margin:12px 0"><a class="btn quiet" href="{{ url_for('message_thread', job_id=job.id) }}">Open conversation</a></p>
           <form method="post" class="note-form activity-note">
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <input type="hidden" name="action" value="note">

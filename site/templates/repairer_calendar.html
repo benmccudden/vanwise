@@ -6,7 +6,7 @@
 <section class="section-tight type-repairer-page">
   <div class="wrap-wide job-page-wrap">
 
-    {% include "_repairer_header.html" %}
+    <div class="dash-head"><h1>Calendar</h1></div>
     {% set feed_action = url_for('repairer_feed_token') %}{% include "_calendar_sync.html" %}
     {% include "_calendar_week.html" %}
 

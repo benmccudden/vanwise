@@ -18,16 +18,18 @@
         <span class="pill {{ 'unpaid' if unpaid else 'ready' if booked_ref else 'building' if quotes else job.status }}">{{ 'unpaid' if unpaid else (booked_ref.status if booked_ref else ('quote in' if quotes else 'answer ready' if job.report_ready else job.status)) }}</span>
       </div>
       <p class="job-subline">{{ job.category or 'Category not given' }} &middot; {{ job.id }} &middot; Sent {{ pretty(job.created_at) }}</p>
-      {% if job.name or job.suburb %}
+      {% if booked_ref or job.suburb %}
       <div class="job-contact">
         <div class="jc-row">
-          {% if job.name %}<span class="jc-name">{{ job.name }}</span>{% endif %}
+          {% if booked_ref %}<span class="jc-name">{{ booked_ref.business }}</span>{% endif %}
           {% if job.suburb %}<span class="jc-where">{{ job.suburb|with_state }}</span>{% endif %}
         </div>
       </div>
       {% endif %}
     </div>
 
+    {% set next_appt = appointments|selectattr('status', 'equalto', 'scheduled')|first %}
+    {% set progress_calendar = url_for('appointment_ics', appointment_id=next_appt.id, t=job.token) if (next_appt and not finished) else '' %}
     {% include "_job_progress.html" %}
 
 
@@ -142,7 +144,8 @@
       </p>
     </div>
 
-    {% if booked_ref and not finished %}
+    {% set plain_booked = booked_ref and booked_ref.status == 'booked' and not booked_ref.repairer_done_at and not booked_ref.owner_done_at %}
+    {% if booked_ref and not finished and not plain_booked %}
     {% set owner_turn = (booked_ref.status == 'booked' and booked_ref.repairer_done_at and not booked_ref.owner_done_at) or (booked_ref.status == 'done' and not booked_ref.paid_at) %}
     <div class="card" id="quote" style="order:{{ 1 if owner_turn else 10 }}">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Booked</h2>
@@ -175,8 +178,7 @@
         </form>
         {% else %}
         <p class="muted" style="margin:10px 0 0">Booked in. The repairer will mark it done once the work is finished, then you can confirm.</p>
-        {% set next_appt = appointments|selectattr('status', 'equalto', 'scheduled')|first %}
-        {% if next_appt %}<a class="btn quiet" style="margin-top:12px" href="{{ url_for('appointment_ics', appointment_id=next_appt.id, t=job.token) }}">Add to calendar</a>{% endif %}
+
         {% endif %}
       {% elif booked_ref.status == 'done' %}
         {% if booked_ref.paid_at %}
@@ -249,25 +251,14 @@
 
     <div class="card" id="messages" style="order:35">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Messages</h2>
-      {% if messages %}
-      <ul class="comm-list">
-        {% for m in messages %}
-        <li class="comm-item tone-msg-{{ m.role }}"><span class="comm-dot" aria-hidden="true"></span><span class="comm-body"><span class="comm-msg"><b>{{ 'You' if m.role == 'owner' else m.label }}:</b> {{ m.body }}</span><span class="comm-when">{{ m.when }}</span></span></li>
-        {% endfor %}
-      </ul>
+      {% set last = messages[-1] if messages else None %}
+      {% if last %}
+      <p class="msg-preview"><b>{{ 'You' if last.role == 'owner' else last.label }}:</b> {{ last.body }}</p>
+      <p class="muted" style="margin:2px 0 12px;font-size:.88em">{{ last.when }}</p>
       {% else %}
-      <p class="muted">No messages yet. Concierge and your repairer can message you here.</p>
+      <p class="muted" style="margin:0 0 12px">No messages yet. Message Ben or your repairer any time.</p>
       {% endif %}
-{% if not finished %}
-      <form method="post" action="{{ url_for('status_message', token=job.token) }}" style="margin-top:14px">
-        <input type="hidden" name="csrf" value="{{ csrf }}">
-        <div class="field">
-          <label for="owner_message">Message Concierge</label>
-          <textarea id="owner_message" name="message_text" rows="2" required placeholder="e.g. That helped. The fridge is booked in for Friday."></textarea>
-        </div>
-        <button class="btn quiet" type="submit">Send Message</button>
-      </form>
-      {% endif %}
+      <a class="btn quiet" href="{{ url_for('message_thread', job_id=job.id, t=job.token) }}">Open conversation</a>
     </div>
 
     {% if not booked_ref %}

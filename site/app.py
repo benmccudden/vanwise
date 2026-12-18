@@ -1640,7 +1640,7 @@ def status(token):
     _mark_messages_read(job["id"], "owner")
     files = db.uploads(con, job["id"])
     names = {x["id"]: (x["business"] or x["name"]) for x in db.repairers(con)}
-    messages = _job_messages(job["id"], names, job["name"] or "Owner")
+    messages = _job_messages(job["id"], names, job["name"] or "Owner", ("owner", "owner", ""))
     appointments = [_appt_view(r) for r in db.appointments_for_job(con, job["id"])
                     if r["status"] in ("scheduled", "done")]
     all_refs = db.referrals(con, job["id"])
@@ -1930,20 +1930,34 @@ def messages_inbox():
                            pretty=pretty, csrf=csrf_token())
 
 
-@app.get("/messages/<job_id>")
-def message_thread(job_id):
+def _thread_actor(job_id):
+    """(actor, job) for a conversation: the signed-in account, or an owner
+    holding this job's private link (?t=<token>)."""
+    job = db.get(con, job_id)
+    if not job:
+        abort(404)
+    t = request.values.get("t") or ""
+    if t and hmac.compare_digest(t, job["token"] or ""):
+        return ("owner", "owner", ""), job
     actor = _message_actor()
     if not actor:
-        return redirect(url_for("login"))
-    job = db.get(con, job_id)
-    if not job or job_id not in {j["id"] for j in _scoped_jobs(actor)}:
+        return None, job
+    if job_id not in {j["id"] for j in _scoped_jobs(actor)}:
         abort(404)
+    return actor, job
+
+
+@app.get("/messages/<job_id>")
+def message_thread(job_id):
+    actor, job = _thread_actor(job_id)
+    if not actor:
+        return redirect(url_for("login"))
     _mark_messages_read(job_id, actor[1])
     names = {x["id"]: (x["business"] or x["name"]) for x in db.repairers(con)}
     owner_label = _first_name(job["name"] or "") if actor[0] == "repairer" else (job["name"] or "Owner")
     thread = _job_messages(job_id, names, owner_label, actor)
     return render_template("messages.html", actor=actor, conversation=dict(job),
-                           job=dict(job), thread=thread, conversations=[],
+                           job=dict(job), thread=thread, conversations=[], link_token=request.args.get("t") or "",
                            pretty=pretty, csrf=csrf_token())
 
 
@@ -1951,12 +1965,9 @@ def message_thread(job_id):
 def message_send(job_id):
     if not check_csrf():
         abort(400, "Bad form token. Go back and try again.")
-    actor = _message_actor()
+    actor, job = _thread_actor(job_id)
     if not actor:
         return redirect(url_for("login"))
-    job = db.get(con, job_id)
-    if not job or job_id not in {j["id"] for j in _scoped_jobs(actor)}:
-        abort(404)
     text = clean(request.form.get("message_text"), 1000)
     if text:
         role, _key, rid = actor
@@ -1971,7 +1982,7 @@ def message_send(job_id):
             db.log_comm(con, job_id, "message", "owner::" + text, channel="messages page")
             notify_ben(job, "message", "Owner message on job " + job_id,
                        text + "\n\nJob: " + (job["van"] or job_id))
-    return redirect(url_for("message_thread", job_id=job_id))
+    return redirect(url_for("message_thread", job_id=job_id, t=request.values.get("t") or None))
 
 
 @app.get("/brief/<token>")
@@ -1994,7 +2005,7 @@ def brief_page(token):
             db.log_comm(con, job["id"], "referral",
                         "repairer:" + rid + ": Brief opened by repairer.",
                         channel="brief page")
-    return render_report_page(job, readonly=True, only="repairer", brief_token=token)
+    return redirect(url_for("repairer_job", token=token) + "#repair-brief")
 
 
 @app.get("/brief/<token>/job")
@@ -2035,7 +2046,10 @@ def repairer_job(token):
         status_label=status_label, owner_first=_first_name(job["name"] or ""),
         prog=job_progress(job, refs, "repairer", prog_ref) if mine else None,
         where=_where_view(job, prog_ref, "repairer") if mine else None,
-        actions_html=Markup(actions_html), pretty=pretty, csrf=csrf_token())
+        actions_html=Markup(actions_html), pretty=pretty, csrf=csrf_token(),
+        brief_js=Markup(open(os.path.join(TOOLS, "report-assemble.js"), encoding="utf-8").read()),
+        brief_state=Markup(json.dumps(dict(db.report_state(job), owner=_first_name(job["name"] or "")),
+                                      ensure_ascii=False).replace("</", "<\\/")))
 
 
 @app.post("/brief/<token>/respond")
@@ -4100,7 +4114,12 @@ def repairer_dashboard():
         ref["fix"], ref["estimate"] = _brief_info(ref["job_id"])
         ref["cta"] = _repairer_cta(ref)
     refs, completed_refs = _split_repairer_refs(refs)
-    return render_template("repairer_dash.html", repairer=d, refs=refs,
+    today = datetime.date.today()
+    week_end = (today + datetime.timedelta(days=7)).isoformat()
+    week_refs = sorted((r for r in refs if r["status"] == "booked"
+                        and today.isoformat() <= (r["quote"].get("proposed_date") or "") <= week_end),
+                       key=lambda r: (r["quote"]["proposed_date"], r["quote"].get("proposed_time") or ""))
+    return render_template("repairer_dash.html", repairer=d, refs=refs, week_refs=week_refs,
                            completed_refs=completed_refs, aggregate=aggregate,
                            action_pending=sum(1 for x in refs if x["status"] == "sent"),
                            action_docs_expired=sum(1 for x in docs if x["status"] == "expired"),
@@ -4473,7 +4492,8 @@ def _week_data(view, repairer=None, owner_email=None):
             href = url_for("admin_job", job_id=r["job_id"])
         by_day[r["appt_date"]].append({
             "st": st, "en": en, "href": href, "done": r["status"] == "done",
-            "owner": _first_name(r["owner_name"] or ""), "van": r["van"] or r["job_id"],
+            "owner": ((r["business"] or "Your repairer") if view == "owner"
+                      else _first_name(r["owner_name"] or "")), "van": r["van"] or r["job_id"],
             "quote": _money_cents(cents) if cents else "",
             "business": r["business"] or "", "time": _fmt_time(st) + "\u2013" + _fmt_time(en)})
 
@@ -5158,26 +5178,19 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
             chosen = refs[0]
         if chosen:
             names = {x["id"]: (x["business"] or x["name"]) for x in db.repairers(con)}
+            rkey = "repairer:" + chosen["repairer_id"]
+            msgs = _job_messages(job["id"], names, _first_name(job["name"]) or "Owner",
+                                 ("repairer", rkey, chosen["repairer_id"]))
             parts = []
-            for m in _job_messages(job["id"], names,
-                                   _first_name(job["name"]) or "Owner"):
-                label = "You" if (m["role"] == "repairer"
-                                  and m["rid"] == session.get("repairer_id")) else m["label"]
-                parts.append(
-                    f'<p class="brief-msg role-{m["role"]}"><b>{escape(label)}:</b> {escape(m["body"])} '
-                    f'<span>{escape(m["when"])}</span></p>')
-            if not parts:
+            if msgs:
+                m = msgs[-1]
+                label = "You" if (m["role"] == "repairer" and m["rid"] == chosen["repairer_id"]) else m["label"]
+                parts.append(f'<p class="brief-msg role-{m["role"]}"><b>{escape(label)}:</b> {escape(m["body"])} '
+                             f'<span>{escape(m["when"])}</span></p>')
+            else:
                 parts.append('<p class="brief-msgs-empty">No messages yet.</p>')
-            form_action = url_for("brief_message_send", token=brief_token)
-            parts.append(
-                '<form method="post" action="' + str(escape(form_action))
-                + '" class="brief-message-form">'
-                '<label for="brief-message-text">Message about this job</label>'
-                '<div class="brief-message-row">'
-                '<input type="text" id="brief-message-text" name="message_text" required '
-                'placeholder="Message Concierge / the owner">'
-                '<button type="submit" class="brief-btn ghost brief-message-send">Send</button>'
-                '</div></form>')
+            parts.append(f'<a class="brief-btn ghost brief-open-thread" href="{escape(url_for("message_thread", job_id=job["id"]))}">'
+                         'Open conversation</a>')
             messages_html = "".join(parts)
     page = page.replace("__BRIEF_MESSAGES_HTML__", messages_html)
     booked_note = ""
