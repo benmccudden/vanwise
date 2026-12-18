@@ -1505,11 +1505,14 @@ def job_progress(job, refs, audience, ref=None):
 
     stages = [{"label": name_step(names, ok), "state": "done" if i < now else ("now" if i == now else "")}
               for i, (names, ok) in enumerate(steps)]
-    if audience == "owner" and len(steps) == 8:
-        # The owner sees 5 steps; the 8 internal ones fold into them.
+    if len(steps) == 8:
+        # Owner and Concierge see 5 steps; the 8 internal ones fold into them.
+        # Concierge's current step names the exact thing to do next.
+        admin = audience == "admin"
         groups = [(("Paid", "To be paid"), [0]),
-                  (("Pulse Check sent", "Pulse Check to come"), [1, 2]),
-                  (("Quote received", "Quote to come"), [3, 4]),
+                  (("Pulse Check sent", "Pulse Check to come" if not admin else
+                    "Pulse Check to be built" if now < 2 else "Pulse Check to be sent"), [1, 2]),
+                  (("Quote received", "Brief to be sent" if admin and now == 3 else "Quote to come"), [3, 4]),
                   (("Booked", "To be booked"), [5]),
                   (("Repaired", "Repair to be confirmed" if repaired else "To be repaired"), [6, 7])]
         stages = [{"label": name_step(names, max(ix) < now),
