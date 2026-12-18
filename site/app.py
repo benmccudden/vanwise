@@ -3149,8 +3149,15 @@ def admin():
     reps = [r for r in db.repairers(con, active_only=True) if _repairer_approved(r)]
     picked = next((r for r in reps if r["id"] == request.args.get("r", "")), None)
     calendar = request.args.get("view") == "calendar"
-    page = dict(reps=reps, picked=picked, calendar=calendar, csrf=csrf_token())
+    page = dict(reps=reps, calendar=calendar, csrf=csrf_token(),
+                list_rid=picked["id"] if picked else None)
     if calendar:
+        # One repairer at a time: several diaries in one week can't be read.
+        # Opens on the last one looked at.
+        if picked:
+            session["cal_repairer"] = picked["id"]
+        elif reps:
+            picked = next((r for r in reps if r["id"] == session.get("cal_repairer")), reps[0])
         week = _week_data("admin", picked)
         # How busy each repairer is in the week on screen, for the menu.
         busy = {r["repairer_id"]: r["n"] for r in con.execute(
@@ -3158,7 +3165,7 @@ def admin():
             " AND status IN ('scheduled', 'done') GROUP BY repairer_id",
             (week["week_cols"][0]["date"], week["week_cols"][-1]["date"]))}
         _, feed_url, feed_last = _concierge_feed_state()
-        return render_template("admin_list.html", busy=busy, busy_all=sum(busy.values()), busy_word="booking",
+        return render_template("admin_list.html", picked=picked, busy=busy, busy_word="booking",
                                wk_query="&view=calendar" + ("&r=" + picked["id"] if picked else ""),
                                pick_query={"view": "calendar", "w": week["week_cols"][0]["date"]},
                                feed_url=feed_url, feed_last=feed_last, **page, **week)
@@ -3178,7 +3185,7 @@ def admin():
           "booked": _timeline_groups(sorted(at("booked"), key=lambda j: j["when"]["sort"]), today),
           "done": _timeline_groups([j for j in done if j["when"]["date"]], today, True),
           "no_visit": [j for j in done if not j["when"]["date"]]}
-    return render_template("admin_list.html", tl=tl, total=len(jobs), done_n=len(done), busy=busy,
+    return render_template("admin_list.html", picked=picked, tl=tl, total=len(jobs), done_n=len(done), busy=busy,
                            busy_all=busy_all, busy_word="open job", pick_query={}, **page)
 
 
