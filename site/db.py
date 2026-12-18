@@ -88,6 +88,12 @@ CREATE TABLE IF NOT EXISTS appointments (
     created_by   TEXT DEFAULT '',
     created_at   TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS owners (
+    email         TEXT PRIMARY KEY,
+    password_hash TEXT DEFAULT '',
+    timezone      TEXT DEFAULT '',
+    created_at    TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS app_settings (
     key        TEXT PRIMARY KEY,
     value      TEXT DEFAULT ''
@@ -175,7 +181,7 @@ def init(path):
     if rcols and "payments" not in rcols:
         con.execute("ALTER TABLE repairers ADD COLUMN payments TEXT DEFAULT ''")
     for col in ("service_type", "licenses", "password_hash", "hourly_rate",
-                "calendar_feed_token_hash", "calendar_last_sync_at"):
+                "calendar_feed_token_hash", "calendar_last_sync_at", "timezone"):
         if rcols and col not in rcols:
             con.execute(f"ALTER TABLE repairers ADD COLUMN {col} TEXT DEFAULT ''")
     if rcols and "approval_status" not in rcols:
@@ -401,13 +407,28 @@ def update_repairer(con, rid, **fields):
     allowed = {"name", "business", "phone", "email", "area", "categories",
                "payments", "hourly_rate", "service_type", "licenses",
                "password_hash", "notes", "active", "logo_path", "approval_status",
-               "agreed_at", "hours", "workshop_address"}
+               "agreed_at", "hours", "workshop_address", "timezone"}
     fields = {k: v for k, v in fields.items() if k in allowed}
     if not fields:
         return
     sets = ", ".join(k + " = ?" for k in fields)
     con.execute(f"UPDATE repairers SET {sets} WHERE id = ?",
                 list(fields.values()) + [rid])
+    con.commit()
+
+
+def get_owner(con, email):
+    return con.execute("SELECT * FROM owners WHERE email = ?",
+                       ((email or "").strip().lower(),)).fetchone()
+
+
+def save_owner(con, email, **fields):
+    email = (email or "").strip().lower()
+    if not get_owner(con, email):
+        con.execute("INSERT INTO owners (email, created_at) VALUES (?, ?)", (email, now()))
+    for k in ("password_hash", "timezone"):
+        if k in fields:
+            con.execute(f"UPDATE owners SET {k} = ? WHERE email = ?", (fields[k], email))
     con.commit()
 
 

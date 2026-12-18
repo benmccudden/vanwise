@@ -48,6 +48,13 @@
 {% block bottomnav %}{% if local_account %}{% include "_loggedin_bottomnav.html" %}{% endif %}{% endblock %}
 
 {% block footer %}
+{% if local_account %}
+<footer class="site-foot site-foot-slim">
+  <div class="wrap">
+    <p class="foot-links"><a href="{{ url_for('terms') }}">Terms</a> &middot; <a href="{{ url_for('privacy') }}">Privacy</a>{% if email %} &middot; <a href="mailto:{{ email }}">{{ email }}</a>{% endif %}</p>
+  </div>
+</footer>
+{% else %}
 <footer class="site-foot">
   <div class="wrap">
     <div class="foot-row">
@@ -60,8 +67,8 @@
         <a href="mailto:{{ email }}">{{ email }}</a>{% endif %} &middot;
         <a href="{{ url_for('terms') }}">Terms</a> &middot;
         <a href="{{ url_for('privacy') }}">Privacy</a> &middot;
-        <a href="{{ url_for('login') }}">Concierge Login</a> &middot;
-        <a href="{{ url_for('repairer_signup') }}">Join as a Repairer</a>
+        <a href="{{ url_for('account_login') }}">Log in</a> &middot;
+        <a href="{{ url_for('repairer_signup') }}">Join as a repairer</a>
       </p>
     </div>
     <div class="fine">
@@ -72,6 +79,7 @@
     </div>
   </div>
 </footer>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}{% endblock %}

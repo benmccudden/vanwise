@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Concierge Login &middot; {{ brand }}{% endblock %}
+{% block title %}{{ 'Set your password' if step == 'set' else 'Log in' }} &middot; {{ brand }}{% endblock %}
 {% block bodyclass %}login{% endblock %}
 {% block footer %}{% endblock %}
 
@@ -8,8 +8,7 @@
   <div class="wrap form-wrap">
     <div class="card">
       <p class="eyebrow">{{ brand }}</p>
-      <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Concierge Login</h1>
-      <p class="muted" style="font-size:.94em">Jobs, photos and assessments.</p>
+      <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{{ 'Set your password' if step == 'set' else 'Log in' }}</h1>
 
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}
@@ -17,14 +16,45 @@
         {% endfor %}
       {% endwith %}
 
-      <form method="post">
+      {% if step == 'set' %}
+      <p class="muted" style="font-size:.94em">First time here. Confirm the mobile number on your job, then choose a password.</p>
+      <form method="post" action="{{ url_for('account_login') }}">
+        <input type="hidden" name="step" value="set">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" name="email" value="{{ email }}" autocomplete="username" required readonly>
+        </div>
+        <div class="field">
+          <label for="mobile">Mobile number on your job</label>
+          <input id="mobile" type="tel" name="mobile" inputmode="tel" autocomplete="tel" required autofocus>
+        </div>
+        <div class="field">
+          <label for="new_password">New password</label>
+          <input id="new_password" type="password" name="new_password" minlength="8" autocomplete="new-password" required>
+          <p class="help">At least 8 characters.</p>
+        </div>
+        <div class="field">
+          <label for="new_password2">New password again</label>
+          <input id="new_password2" type="password" name="new_password2" minlength="8" autocomplete="new-password" required>
+        </div>
+        <button class="btn wide" type="submit">Set password and log in</button>
+      </form>
+      <p class="muted" style="font-size:.88em;margin:12px 0 0"><a href="{{ url_for('account_login') }}">Use a different email</a></p>
+      {% else %}
+      <p class="muted" style="font-size:.94em">Owners, repairers and Concierge all log in here.</p>
+      <form method="post" action="{{ url_for('account_login', next=request.args.get('next')) }}">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="text" name="email" value="{{ email }}" autocomplete="username" inputmode="email" autofocus required>
+        </div>
         <div class="field">
           <label for="password">Password</label>
-          <input id="password" type="password" name="password" autocomplete="current-password"
-                 autofocus required>
+          <input id="password" type="password" name="password" autocomplete="current-password">
+          <p class="help">First time? Enter the email you used for your Pulse Check and leave this blank. You'll set a password next.</p>
         </div>
-        <button class="btn wide" type="submit">Sign in</button>
+        <button class="btn wide" type="submit">Log in</button>
       </form>
+      {% endif %}
     </div>
     {% if account_switch and switch_accounts %}
     {% set acct_switch_page = true %}
@@ -34,10 +64,7 @@
     </div>
     {% endif %}
     <p class="muted" style="text-align:center;font-size:.88em">
-      Repairer? <a href="{{ url_for('repairer_login') }}">Log in here</a> &middot;
-      New repairer? <a href="{{ url_for('repairer_signup') }}">Apply to join</a>
-    </p>
-    <p class="muted" style="text-align:center;font-size:.88em">
+      New repairer? <a href="{{ url_for('repairer_signup') }}">Apply to join</a> &middot;
       <a href="{{ url_for('index') }}">Back to the site</a>
     </p>
   </div>

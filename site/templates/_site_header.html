@@ -7,7 +7,7 @@
     {# Account icon + dropdown. Identities: local admin/repairer sessions
        (server-rendered) and Clerk (populated by JS via @clerk/clerk-js and
        /account/me when CLERK_PUBLISHABLE_KEY is set). #}
-    {% if not local_account %}<a id="clerk-signin" class="head-login" href="{{ url_for('login') }}">Log In</a>{% endif %}
+    {% if not local_account %}<a id="clerk-signin" class="head-login" href="{{ url_for('account_login') }}">Log in</a>{% endif %}
     <span class="nav-user-wrap" id="acct-wrap"{% if not local_account %} hidden{% endif %}>
       <button type="button" id="nav-user-btn" class="nav-user{% if local_account %} type-{{ local_account.type|lower }}{% endif %}{{ ' on' if session.get('admin') or session.get('repairer_id') or session.get('owner') }}" aria-label="Account" aria-haspopup="true" aria-expanded="false">{% if local_account %}<span class="nav-user-initial" aria-hidden="true">{{ local_account.name[:1]|upper }}</span>{% else %}<svg class="nav-user-icon" aria-hidden="true"><use href="#i-user"/></svg>{% endif %}</button>
       <span class="nav-tip" role="menu" aria-label="Account">

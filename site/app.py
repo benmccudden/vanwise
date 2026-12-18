@@ -2229,22 +2229,100 @@ def stripe_webhook():
 
 # ---------------------------------------------------------------- admin
 
+def _digits(v):
+    return re.sub(r"\D", "", v or "")[-9:]
+
+
+def _owner_jobs(email):
+    return con.execute("SELECT * FROM jobs WHERE lower(email) = ? AND email != ''"
+                       " ORDER BY created_at DESC", ((email or "").strip().lower(),)).fetchall()
+
+
+def _sign_in_owner(email):
+    session["owner"] = True
+    session["owner_email"] = email
+    session.pop("test_switch", None)
+    session.permanent = True
+
+
+def _unified_login():
+    """One sign-in for everyone: Concierge, repairers and owners.
+    Owners have no password until their first sign-in, when they set one
+    (checked against the mobile number on their job)."""
+    step, email = "signin", ""
+    if request.method == "POST":
+        email = clean(request.form.get("email"), 120).lower()
+        pw = request.form.get("password", "")
+        if request.form.get("step") == "set":
+            step = "set"
+            jobs = _owner_jobs(email)
+            mobile_ok = jobs and any(_digits(j["phone"]) and _digits(j["phone"]) == _digits(request.form.get("mobile"))
+                                     for j in jobs)
+            new, again = request.form.get("new_password", ""), request.form.get("new_password2", "")
+            owner = db.get_owner(con, email)
+            if not jobs or (owner and owner["password_hash"]):
+                flash("Sign in with your email and password.", "error")
+                step = "signin"
+            elif not mobile_ok:
+                flash("That mobile number doesn't match the one on your job.", "error")
+            elif len(new) < 8:
+                flash("Pick a password of at least 8 characters.", "error")
+            elif new != again:
+                flash("The two passwords don't match.", "error")
+            else:
+                db.save_owner(con, email, password_hash=generate_password_hash(new[:200]))
+                _sign_in_owner(email)
+                flash("Password set. Welcome to VanPulse.", "ok")
+                return redirect(url_for("owner_dashboard"))
+            return render_template("login.html", step=step, email=email)
+        want = os.environ.get("ADMIN_PASSWORD", "").strip()
+        admin_names = {"concierge", (os.environ.get("ADMIN_EMAIL") or "").strip().lower()} - {""}
+        if email in admin_names:
+            if want and hmac.compare_digest(want, pw):
+                session["admin"] = True
+                session.pop("test_switch", None)
+                session.permanent = True
+                return redirect(safe_next(request.args.get("next")) or url_for("dashboard"))
+            flash("Email or password not recognised.", "error")
+            return render_template("login.html", step="signin", email=email)
+        r = db.repairer_by_email(con, email)
+        if r:
+            if (r["active"] and _repairer_approved(r) and r["password_hash"]
+                    and check_password_hash(r["password_hash"], pw)):
+                session["repairer_id"] = r["id"]
+                session.pop("test_switch", None)
+                session.permanent = True
+                return redirect(url_for("repairer_dashboard"))
+            flash("Email or password not recognised. Ring Concierge if you need a hand getting in.", "error")
+            return render_template("login.html", step="signin", email=email)
+        if _owner_jobs(email):
+            owner = db.get_owner(con, email)
+            if not owner or not owner["password_hash"]:
+                return render_template("login.html", step="set", email=email)
+            if check_password_hash(owner["password_hash"], pw):
+                _sign_in_owner(email)
+                return redirect(url_for("owner_dashboard"))
+        flash("Email or password not recognised.", "error")
+    return render_template("login.html", step=step, email=email)
+
+
+@app.route("/login", methods=["GET", "POST"])
+def account_login():
+    if request.method == "GET":
+        if session.get("admin"):
+            return redirect(url_for("dashboard"))
+        if session.get("repairer_id"):
+            return redirect(url_for("repairer_dashboard"))
+        if session.get("owner"):
+            return redirect(url_for("owner_dashboard"))
+    return _unified_login()
+
+
 @app.route("/admin/login", methods=["GET", "POST"])
 def login():
-    if request.method == "POST":
-        want = os.environ.get("ADMIN_PASSWORD", "").strip()
-        got = request.form.get("password", "")
-        if not want:
-            flash("No ADMIN_PASSWORD set on the server.", "error")
-        elif hmac.compare_digest(want, got):
-            session["admin"] = True
-            session.pop("test_switch", None)
-            session.permanent = True
-            return redirect(safe_next(request.args.get("next"))
-                            or url_for("dashboard"))
-        else:
-            flash("Wrong password.", "error")
-    return render_template("login.html")
+    if request.method == "GET":
+        return redirect(url_for("account_login", next=request.args.get("next") or None))
+    return _unified_login()
 
 
 @app.get("/admin/logout")
@@ -3309,20 +3387,9 @@ def repairer_signup_thanks():
 
 @app.route("/repairer/login", methods=["GET", "POST"])
 def repairer_login():
-    if session.get("repairer_id"):
-        return redirect(url_for("repairer_dashboard"))
-    if request.method == "POST":
-        r = db.repairer_by_email(con, clean(request.form.get("email"), 120))
-        pw = request.form.get("password", "")
-        if (r and r["active"] and _repairer_approved(r) and r["password_hash"]
-                and check_password_hash(r["password_hash"], pw)):
-            session["repairer_id"] = r["id"]
-            session.pop("test_switch", None)
-            session.permanent = True
-            return redirect(url_for("repairer_dashboard"))
-        flash("Email or password not recognised. "
-              "Ring Concierge if you need a hand getting in.", "error")
-    return render_template("repairer_login.html")
+    if request.method == "GET":
+        return redirect(url_for("account_login"))
+    return _unified_login()
 
 
 @app.get("/repairer/logout")

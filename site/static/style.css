@@ -1618,3 +1618,4 @@ a.owner-job-row { display: block; color: inherit; }
 .notice-item { background: #eefafc; border: 1px solid #cdeff4; border-radius: 10px; padding: 8px 10px; list-style: none; }
 .notice-item .comm-dot { background: var(--accent); }
 .notice-btn { margin: 6px 0 2px; display: inline-flex; align-self: flex-start; width: auto !important; padding: 6px 16px; }
+.site-foot-slim { padding: 18px 0 22px; } .site-foot-slim .foot-links { margin: 0; text-align: center; }
