@@ -13,7 +13,8 @@
                 {% if ref.when.note %}<span class="job-when-note">{{ ref.when.note }}</span>{% endif %}
               </span>
             </span>
-            <span class="brief-line"><span class="brief-label">{% if ref.fix %}Likely fix &middot; {% endif %}{{ ref.category }}{% if aggregate %} &middot; {{ ref.repairer_business or ref.repairer_name }}{% endif %}</span>{{ ref.fix }}</span>
+            <span class="brief-line"><span class="brief-label">Problem{% if ref.category %} &middot; {{ ref.category }}{% endif %}{% if aggregate %} &middot; {{ ref.repairer_business or ref.repairer_name }}{% endif %}</span>{{ ref.problem }}</span>
+            {% if ref.fix %}<span class="brief-line"><span class="brief-label">Likely fix</span>{{ ref.fix }}</span>{% endif %}
           </a>
           {% if ref.quote and ref.quote.amount_label and ref.quote.reason %}<span class="job-price-note">{{ ref.quote.reason }}</span>{% endif %}
           <div class="job-card-row">

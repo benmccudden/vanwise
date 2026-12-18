@@ -4563,18 +4563,20 @@ def _finish_past_bookings(now=None):
 
 
 def _brief_info(job_id, repairer_id=""):
-    """(likely fix, estimated quote) for a brief item, at the repairer's own rate."""
+    """(problem, likely fix, estimated quote) for a brief item, at the repairer's own rate."""
     job = db.get(con, job_id)
     if not job:
-        return "", ""
+        return "", "", ""
     st = db.report_state(job)
-    fix = (st.get("cause") or st.get("fault") or "").strip()
+    story = (job["story"] or "").strip()
+    problem = (st.get("fault") or "").strip() or re.split(r"(?<=[.!?])\s+", story)[0][:180]
+    fix = (st.get("cause") or "").strip()
     own = _own_rate_band(job, db.get_repairer(con, repairer_id) if repairer_id else None)
     est = own["text"] if own else (st.get("bandExact") or st.get("band") or "").strip()
     labour = (st.get("labour") or "").strip()
     if est and labour:
         est = est + " · " + labour
-    return fix, est
+    return problem, fix, est
 
 
 def _repairer_view():
@@ -4609,7 +4611,7 @@ def repairer_dashboard():
     for ref in refs:
         ref["quote"] = _quote_view(ref)
         ref["owner_first"] = _first_name(ref.get("owner_name") or "")
-        ref["fix"], ref["estimate"] = _brief_info(ref["job_id"], ref["repairer_id"])
+        ref["problem"], ref["fix"], ref["estimate"] = _brief_info(ref["job_id"], ref["repairer_id"])
         ref["cta"] = _repairer_cta(ref)
     refs, completed_refs = _split_repairer_refs(refs)
     my_tz = d.get("timezone") or _tz_from_place(d.get("area") or "")
@@ -4941,7 +4943,7 @@ def repairer_briefs():
     refs = [dict(x) for x in (db.referrals_all(con) if aggregate
                              else db.referrals_for_repairer(con, d["id"]))]
     for ref in refs:
-        ref["fix"], ref["estimate"] = _brief_info(ref["job_id"], ref["repairer_id"])
+        ref["problem"], ref["fix"], ref["estimate"] = _brief_info(ref["job_id"], ref["repairer_id"])
         ref["quote"] = _quote_view(ref)
         ref["owner_first"] = _first_name(ref.get("owner_name") or "")
         ref["cta"] = _repairer_cta(ref)
