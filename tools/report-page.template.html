@@ -701,6 +701,12 @@
     .page-card-head { padding: 0 18px; }
   }
 
+  @media screen and (max-width: 360px) {
+    body.readonly .report-tabs { gap: 4px; flex-wrap: nowrap; }
+    body.readonly .report-tabs .rtab { padding: 8px; font-size: 12px; white-space: nowrap; }
+    body.readonly .report-bar { gap: 6px; }
+  }
+
   /* customer view: the report only, no editor */
   body.readonly .pane { display: none; }
   body.readonly .stage { padding: 18px 12px 40px; }
@@ -759,8 +765,7 @@
     body.readonly .letter-greet { font-size: 17px; font-weight: 700; }
     body.readonly .sheet .foot { margin-top: 18px; padding: 0 4px; }
     body.readonly .report-bar { width: 100%; max-width: 1000px; margin: 0 auto 12px; align-items: center; }
-    body.readonly .stage > .back-job { display: block; width: 100%; max-width: 1000px; margin: 0 auto 10px; }
-    body.readonly .back-job { margin-right: auto; font-size: 15px; font-weight: 650; color: var(--accent); text-underline-offset: 3px; }
+    body.readonly .back-job { margin-right: auto; white-space: nowrap; font-size: 15px; font-weight: 650; color: var(--accent); text-underline-offset: 3px; }
     body.readonly .brief-actions-card { max-width: 1000px; border-radius: 12px; padding: 16px; }
     /* Clear the side menu on both sides, like the site's main column. */
     @media (min-width: 821px) and (max-width: 1239px) {
@@ -2443,9 +2448,7 @@ __ASSEMBLE__
       if (bar) {
         var back = el("a", "back-job", DATA.meta.jobWords || "\u2190 Back to your job");
         back.href = DATA.meta.jobUrl;
-        /* Beside the print button, or on its own line above the two tabs. */
-        if (pagesToShow.length === 1) bar.insertBefore(back, bar.firstChild);
-        else bar.parentNode.insertBefore(back, bar);
+        bar.insertBefore(back, bar.firstChild);
       }
     }
     setActivePage(activePage);
