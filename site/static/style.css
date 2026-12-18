@@ -1352,7 +1352,7 @@ body.wizard-bg {
    760px column to clear the side bar; wider screens stay truly centred. */
 @media (min-width: 821px) and (max-width: 1239px) {
   body:has(.loggedin-bottomnav) main,
-  body:has(.loggedin-bottomnav) .site-foot { padding-left: 120px; }
+  body:has(.loggedin-bottomnav) .site-foot { padding-left: 120px; padding-right: 120px; }
 }
 /* @shared-chrome-end */
 
