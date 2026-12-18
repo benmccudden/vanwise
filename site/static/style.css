@@ -1720,3 +1720,18 @@ a.owner-job-row { display: block; color: inherit; }
 /* Repairer name with logo */
 .rep-title { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
 .rep-logo.rep-logo-sm, .rep-logo-fallback.rep-logo-sm { width: 28px; height: 28px; border-radius: 7px; font-size: .72em; }
+/* Reports: repairer cards collapse */
+.rep-report > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rep-report > summary::-webkit-details-marker { display: none; }
+.rep-report > summary::after { content: ""; width: 9px; height: 9px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin: -4px 4px 0 auto; transition: transform .15s ease; }
+.rep-report[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.rep-report > summary b { font-size: 1.1em; }
+.rep-report-peek { font-size: .88em; color: var(--muted); }
+.rep-report[open] > summary { margin-bottom: 12px; }
+.card.rep-report > summary { background: none !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; flex-wrap: nowrap; min-height: 0; }
+.card.rep-report > summary::after { display: none; }
+.rep-report > summary .rep-title { flex: 1 1 auto; min-width: 0; }
+.rep-report-peek { flex: 0 1 auto; text-align: right; }
+@media (max-width: 640px) { .card.rep-report > summary { flex-wrap: wrap; } .rep-report-peek { text-align: left; } }
+.card.rep-report > summary::after { display: block !important; content: "" !important; flex: 0 0 auto; width: 9px; height: 9px; border: 0; border-right: 2px solid var(--muted) !important; border-bottom: 2px solid var(--muted) !important; transform: rotate(45deg); margin: -5px 4px 0 6px; background: none !important; }
+.card.rep-report[open] > summary::after { transform: rotate(-135deg); margin-top: 5px; }

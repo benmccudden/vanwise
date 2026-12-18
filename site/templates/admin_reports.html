@@ -14,11 +14,15 @@
     </section>
 
     {% for r in per_repairer %}
-    <section class="card" id="rep-{{ r.id }}" aria-label="{{ r.name }}">
-      <h2 class="rep-title">{{ rep_logo(r.id) }}{{ r.name }}</h2>
+    <details class="card rep-report" id="rep-{{ r.id }}">
+      {% set m = r.stats[2] %}
+      <summary>
+        <span class="rep-title">{{ rep_logo(r.id) }}<b>{{ r.name }}</b></span>
+        <span class="rep-report-peek">This month: {{ m.rows[1].n }} booked &middot; {{ m.rows[1].value }} &middot; {{ m.win_rate }} win rate</span>
+      </summary>
       {% set periods = r.stats %}{% set stats_id = 'stats-' ~ r.id %}{% set full = true %}
       {% include "_stats_block.html" %}
-    </section>
+    </details>
     {% endfor %}
 
     <section class="card dash-times" aria-label="Time per job">
@@ -33,4 +37,10 @@
 
   </div>
 </section>
+<script>
+(function () {
+  var id = location.hash.slice(1), el = id && document.getElementById(id);
+  if (el && el.tagName === "DETAILS") { el.open = true; el.scrollIntoView(); }
+})();
+</script>
 {% endblock %}
