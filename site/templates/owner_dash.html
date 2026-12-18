@@ -59,7 +59,7 @@
         {% endfor %}
       </ul>
       {% elif jobs %}
-      <p class="todo-clear">All clear. Nothing needs you right now.</p>
+      <p class="todo-clear todo-allclear">All clear. Nothing needs you right now.</p>
       {% else %}
       <p class="todo-clear">Got a fault? Send a few photos and Ben will tell you what it is, if it&rsquo;s safe, and what it should cost.</p>
       <p class="todo-clear" style="padding-top:0"><a class="btn small" href="{{ url_for('start') }}">Get a Pulse Check</a></p>
@@ -68,8 +68,8 @@
 
     {% set visits = jobs|selectattr('next_appt')|list %}
     {% if visits %}
-    <section class="card" aria-label="Upcoming visits">
-      <h2>Upcoming visits</h2>
+    <section class="card" aria-label="Upcoming bookings">
+      <h2>Upcoming bookings</h2>
       {% for job in visits %}
       <div class="ref-item">
         <div class="ref-top">

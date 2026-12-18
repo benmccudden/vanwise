@@ -19,12 +19,9 @@
     </div>
 
     <nav class="dash-tiles" aria-label="Filter jobs">
-      {% for key, label, sub in [('new', 'New', 'start now'),
-                                ('building', 'Building', 'in progress'),
-                                ('ready', 'Ready', 'to send'), ('sent', 'Sent', 'delivered'),
-                                ('closed', 'Closed', 'finished')] %}
+      {% for key, label, sub in tiles %}
       <a class="dash-tile {{ 'on' if status == key }}" href="{{ url_for('admin', status=key) }}">
-        <span class="tile-n">{{ counts[key] }}</span>
+        <span class="tile-n">{{ tile_counts[key] }}</span>
         <span class="tile-l">{{ label }}</span>
         <span class="tile-s">{{ sub }}</span>
       </a>
@@ -39,13 +36,12 @@
            placeholder="Search van, owner, suburb or ref&hellip;" aria-label="Search jobs">
 
     {% macro job_row(job) %}
-      <a class="job-row" data-status="{{ job.status }}" href="{{ url_for('admin_job', job_id=job.id) }}">
+      <a class="job-row" data-status="{{ job.stage }}" href="{{ url_for('admin_job', job_id=job.id) }}">
         <span class="top">
           <span class="id">{{ job.id }}</span>
           <span class="van">{{ job.van or 'Van not given' }}</span>
           <span class="right">
-            {% if job.amount_cents and not job.paid and job.status != 'closed' %}<span class="pill unpaid">unpaid</span>{% endif %}
-            <span class="pill {{ job.status }}">{{ job.status }}</span>
+            <span class="pill {{ job.stage_pill }}">{{ job.stage_label }}</span>
           </span>
         </span>
         <span class="meta">
@@ -77,6 +73,15 @@
     <p id="no-match" class="muted" hidden>No jobs match your search.</p>
     {% endif %}
 
+    <section class="card dash-times" style="margin-top:18px" aria-label="Time per job">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Time per job</h2>
+      <div class="time-row">
+        <div class="time-stat"><span class="tile-n">{{ time_stats.build }}</span><span class="tile-l">Build</span><span class="tile-s">intake to published</span></div>
+        <div class="time-stat"><span class="tile-n">{{ time_stats.send }}</span><span class="tile-l">Send</span><span class="tile-s">published to sent</span></div>
+        <div class="time-stat"><span class="tile-n">{{ time_stats.reply }}</span><span class="tile-l">Brief reply</span><span class="tile-s">sent to response</span></div>
+      </div>
+      <p class="muted time-note">Medians from {{ time_stats.build_n }} assessment{{ '' if time_stats.build_n == 1 else 's' }} &middot; {{ time_stats.send_n }} sent &middot; {{ time_stats.reply_n }} brief repl{{ 'y' if time_stats.reply_n == 1 else 'ies' }}.</p>
+    </section>
   </div>
 </section>
 {% endblock %}

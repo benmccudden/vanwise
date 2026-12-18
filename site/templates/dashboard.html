@@ -93,7 +93,7 @@
         {% endfor %}
       </ul>
       {% else %}
-      <p class="todo-clear">All clear. Nothing needs you right now.</p>
+      <p class="todo-clear todo-allclear">All clear. Nothing needs you right now.</p>
       {% endif %}
     </section>
 
@@ -104,7 +104,6 @@
       <div class="ref-item">
         <div class="ref-top">
           <b>{{ a.date_label }} &middot; {{ a.slot_label }}</b>
-          <span class="pill building">{{ a.status }}</span>
         </div>
         <p class="muted ref-meta"><a href="{{ url_for('admin_job', job_id=a.job_id) }}">{{ a.van or a.job_id }}</a> &middot; {{ a.business or 'No repairer yet' }}</p>
       </div>
@@ -113,15 +112,6 @@
     </section>
     {% endif %}
 
-    <section class="card dash-times" aria-label="Time per job">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Time per job</h2>
-      <div class="time-row">
-        <div class="time-stat"><span class="tile-n">{{ time_stats.build }}</span><span class="tile-l">Build</span><span class="tile-s">intake to published</span></div>
-        <div class="time-stat"><span class="tile-n">{{ time_stats.send }}</span><span class="tile-l">Send</span><span class="tile-s">published to sent</span></div>
-        <div class="time-stat"><span class="tile-n">{{ time_stats.reply }}</span><span class="tile-l">Brief reply</span><span class="tile-s">sent to response</span></div>
-      </div>
-      <p class="muted time-note">Medians from {{ time_stats.build_n }} assessment{{ '' if time_stats.build_n == 1 else 's' }} &middot; {{ time_stats.send_n }} sent &middot; {{ time_stats.reply_n }} brief repl{{ 'y' if time_stats.reply_n == 1 else 'ies' }}.</p>
-    </section>
 
 
 

@@ -164,7 +164,7 @@
       <div class="brief-respond-btns" id="brief-secondary-actions">
         <form method="post" action="/brief/__BRIEF_TOKEN__/respond">
           <input type="hidden" name="action" value="decline">
-          <button type="submit" class="brief-btn ghost">Can't do this one</button>
+          <button type="submit" class="brief-btn ghost" id="brief-pass-btn">Can't do this one</button>
         </form>
       </div>
       <div id="brief-completion">__COMPLETION_HTML__</div>
@@ -200,7 +200,15 @@
         if (quotedNote && quotedNote.textContent.trim()) {
           var qh = ba && ba.querySelector("h2");
           if (qh) qh.textContent = "Your quote";
-          quotedNote.classList.add("your-quote");
+          /* The progress card already says what was quoted and when. */
+          quotedNote.style.display = "none";
+          var passBtn = document.getElementById("brief-pass-btn");
+          if (passBtn) {
+            passBtn.textContent = "Withdraw quote";
+            passBtn.form.addEventListener("submit", function (e) {
+              if (!window.confirm("Withdraw your quote? The owner will no longer be able to book you for this job.")) e.preventDefault();
+            });
+          }
           var qform = document.getElementById("brief-quote-form");
           if (qform) {
             qform.hidden = true;

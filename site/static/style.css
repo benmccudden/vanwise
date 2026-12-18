@@ -491,7 +491,7 @@ body.admin-page .flash.toast-out, body.login .flash.toast-out, body.owner-page .
 .dash-head h1 { margin: 0; }
 .dash-sub { color: var(--muted); font-size: .88em; text-align: right; }
 .dash-tiles {
-  display: grid; grid-template-columns: repeat(5, 1fr);
+  display: grid; grid-template-columns: repeat(6, 1fr);
   background: #fff; border: 1px solid var(--line); border-radius: 6px;
   overflow: hidden; margin-bottom: 16px;
 }
@@ -1619,3 +1619,5 @@ a.owner-job-row { display: block; color: inherit; }
 .notice-item .comm-dot { background: var(--accent); }
 .notice-btn { margin: 6px 0 2px; display: inline-flex; align-self: flex-start; width: auto !important; padding: 6px 16px; }
 .site-foot-slim { padding: 18px 0 22px; } .site-foot-slim .foot-links { margin: 0; text-align: center; }
+@media (max-width: 640px) { .dash-tiles { grid-template-columns: repeat(3, 1fr); } }
+.card:has(> .todo-allclear) { display: none; }

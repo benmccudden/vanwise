@@ -1350,6 +1350,12 @@ def job_progress(job, refs, audience, ref=None):
     now = next((i for i, (_, ok) in enumerate(steps) if not ok), len(steps))
     stages = [{"label": lab, "state": "done" if i < now else ("now" if i == now else "")}
               for i, (lab, _) in enumerate(steps)]
+    if audience == "owner" and len(steps) == 8:
+        # The owner sees 5 steps; the 8 internal ones fold into them.
+        groups = [("Paid", [0]), ("Pulse Check", [1, 2]), ("Quotes", [3, 4]),
+                  ("Booked", [5]), ("Repaired", [6, 7])]
+        stages = [{"label": lab, "state": "done" if max(ix) < now else ("now" if now in ix else "")}
+                  for lab, ix in groups]
     if now >= len(steps):
         title = "Job complete"
         text = {"owner": "Thanks for using VanPulse. We hope the van is running well.",
@@ -2350,9 +2356,45 @@ def _owner_rank(job, refs):
     return 6
 
 
+JOB_STAGES = {  # key: (label, pill class, tile group)
+    "unpaid": ("unpaid", "unpaid", "new"), "new": ("new", "new", "new"),
+    "building": ("building", "building", "building"), "ready": ("ready to send", "ready", "ready"),
+    "sent": ("Pulse Check sent", "sent", "repairers"), "briefed": ("briefed", "sent", "repairers"),
+    "quoted": ("quoted", "building", "repairers"), "booked": ("booked", "ready", "booked"),
+    "repaired": ("repaired", "ready", "booked"), "complete": ("complete", "closed", "complete"),
+    "cancelled": ("cancelled", "closed", "complete"), "closed": ("closed", "closed", "complete"),
+}
+STAGE_TILES = [("new", "New", "start now"), ("building", "Building", "in progress"),
+               ("ready", "Ready", "to send"), ("repairers", "With repairers", "brief or quote"),
+               ("booked", "Booked", "repair under way"), ("complete", "Complete", "finished")]
+
+
+def _job_stage(job, refs):
+    """The one stage a job is at, across the Pulse Check and the repair."""
+    if any(r["status"] == "done" for r in refs):
+        return "complete"
+    if job["status"] == "closed":
+        return "closed"
+    if job["amount_cents"] and not job["paid"]:
+        return "unpaid"
+    if job["status"] in ("new", "building", "ready"):
+        return job["status"]
+    booked = next((r for r in refs if r["status"] == "booked"), None)
+    if booked:
+        if _booking_cancelled(booked):
+            return "cancelled"
+        return "repaired" if booked["repairer_done_at"] else "booked"
+    if any(r["status"] in ("quoted", "countered") for r in refs):
+        return "quoted"
+    if any(r["status"] == "sent" for r in refs):
+        return "briefed"
+    return "sent"
+
+
 def _concierge_rank(job, refs):
     """Where a job sits for Concierge: (priority, next step). 90+ is complete."""
-    if any(r["status"] == "done" for r in refs) or job["status"] == "closed":
+    stage = _job_stage(job, refs)
+    if stage in ("complete", "closed", "cancelled"):
         return 90, ""
     booked = next((r for r in refs if r["status"] == "booked"), None)
     if booked and booked["review_at"]:
@@ -2366,6 +2408,8 @@ def _concierge_rank(job, refs):
         return 4, "Send the brief to a repairer"
     if not paid:
         return 5, "Waiting for payment"
+    if stage == "repaired":
+        return 7, "Repaired, owner to confirm"
     if booked:
         return 7, "Booked, waiting for the repair"
     if any(r["status"] in ("quoted", "countered") for r in refs):
@@ -2375,27 +2419,72 @@ def _concierge_rank(job, refs):
     return 8, "With the owner"
 
 
+def _time_stats(all_jobs):
+    """Median minutes per job stage, for the Jobs page."""
+    comms_by_job = {}
+    for c in con.execute("SELECT * FROM comms ORDER BY id ASC").fetchall():
+        comms_by_job.setdefault(c["job_id"], []).append(c)
+    build_times, send_times, reply_times = [], [], []
+    for j in all_jobs:
+        cs = comms_by_job.get(j["id"], [])
+        pub = next((c for c in cs if c["kind"] == "assessment"
+                    and c["message"].startswith("Assessment published")), None)
+        if pub:
+            created = datetime.datetime.fromisoformat(j["created_at"])
+            published = datetime.datetime.fromisoformat(pub["created_at"])
+            build_times.append((published - created).total_seconds() / 60)
+            if j["sent_at"]:
+                sent = datetime.datetime.fromisoformat(j["sent_at"])
+                send_times.append((sent - published).total_seconds() / 60)
+        for ref in db.referrals(con, j["id"]):
+            resp = next((c for c in cs if c["kind"] == "referral"
+                         and c["message"].startswith("repairer:" + ref["repairer_id"] + ":")
+                         and ("accepted" in c["message"] or "declined" in c["message"]
+                              or "sent a quote" in c["message"])), None)
+            if resp:
+                reply_times.append(
+                    (datetime.datetime.fromisoformat(resp["created_at"])
+                     - datetime.datetime.fromisoformat(ref["sent_at"])).total_seconds() / 60)
+
+    def _med(vals):
+        return _fmt_mins(statistics.median(vals)) if vals else "–"
+
+    time_stats = {"build": _med(build_times), "send": _med(send_times),
+                  "reply": _med(reply_times), "build_n": len(build_times),
+                  "send_n": len(send_times), "reply_n": len(reply_times)}
+    return time_stats
+
+
 @app.get("/admin")
 @admin_required
 def admin():
     status = request.args.get("status", "all")
-    jobs = [dict(j) for j in db.listing(con, status)]
+    jobs = [dict(j) for j in db.listing(con, "all")]
     refs_by_job = {}
-    for r in con.execute("SELECT job_id, status, review_at, repairer_done_at FROM referrals"):
+    for r in con.execute("SELECT job_id, status, review_at, repairer_done_at, appointment_id FROM referrals"):
         refs_by_job.setdefault(r["job_id"], []).append(r)
+    tile_counts = {k: 0 for k, _, _ in STAGE_TILES}
     for j in jobs:
-        j["rank"], j["next"] = _concierge_rank(j, refs_by_job.get(j["id"], []))
+        jr = refs_by_job.get(j["id"], [])
+        j["rank"], j["next"] = _concierge_rank(j, jr)
+        j["stage"] = _job_stage(j, jr)
+        j["stage_label"], j["stage_pill"], j["stage_group"] = JOB_STAGES[j["stage"]]
+        tile_counts[j["stage_group"]] += 1
+    if status == "unpaid":
+        jobs = [j for j in jobs if j["stage"] == "unpaid"]
+    elif status in tile_counts:
+        jobs = [j for j in jobs if j["stage_group"] == status]
     active = sorted((j for j in jobs if j["rank"] < 90), key=lambda j: j["rank"])
     completed = [j for j in jobs if j["rank"] >= 90]
-    labels = {"all": "All jobs", "new": "New", "in-progress": "In progress",
-              "ready": "Ready", "done": "Done", "unpaid": "Unpaid"}
+    labels = {"all": "All jobs", "unpaid": "Unpaid", **{k: l for k, l, _ in STAGE_TILES}}
     return render_template("admin_list.html", jobs=active, completed=completed,
                            counts=db.counts(con),
                            status=status, pretty=pretty, money=money,
                            status_label=labels.get(status,
                                                    status.replace("-", " ").title()),
                            csrf=csrf_token(),
-                           statuses=db.STATUSES)
+                           statuses=db.STATUSES, tiles=STAGE_TILES, tile_counts=tile_counts,
+                           time_stats=_time_stats([dict(j) for j in db.listing(con, "all")]))
 
 
 @app.get("/admin/job/<job_id>")
@@ -2897,42 +2986,11 @@ def dashboard():
     }
     action_counts["total"] = sum(action_counts.values())
     action_counts["first_review_job"] = review_rows[0]["job_id"] if review_rows else ""
-    comms_by_job = {}
-    for c in con.execute("SELECT * FROM comms ORDER BY id ASC").fetchall():
-        comms_by_job.setdefault(c["job_id"], []).append(c)
-    build_times, send_times, reply_times = [], [], []
-    for j in all_jobs:
-        cs = comms_by_job.get(j["id"], [])
-        pub = next((c for c in cs if c["kind"] == "assessment"
-                    and c["message"].startswith("Assessment published")), None)
-        if pub:
-            created = datetime.datetime.fromisoformat(j["created_at"])
-            published = datetime.datetime.fromisoformat(pub["created_at"])
-            build_times.append((published - created).total_seconds() / 60)
-            if j["sent_at"]:
-                sent = datetime.datetime.fromisoformat(j["sent_at"])
-                send_times.append((sent - published).total_seconds() / 60)
-        for ref in db.referrals(con, j["id"]):
-            resp = next((c for c in cs if c["kind"] == "referral"
-                         and c["message"].startswith("repairer:" + ref["repairer_id"] + ":")
-                         and ("accepted" in c["message"] or "declined" in c["message"]
-                              or "sent a quote" in c["message"])), None)
-            if resp:
-                reply_times.append(
-                    (datetime.datetime.fromisoformat(resp["created_at"])
-                     - datetime.datetime.fromisoformat(ref["sent_at"])).total_seconds() / 60)
-
-    def _med(vals):
-        return _fmt_mins(statistics.median(vals)) if vals else "–"
-
-    time_stats = {"build": _med(build_times), "send": _med(send_times),
-                  "reply": _med(reply_times), "build_n": len(build_times),
-                  "send_n": len(send_times), "reply_n": len(reply_times)}
     return render_template("dashboard.html", briefs=briefs, owners=owners,
                            jobs=all_jobs, counts=db.counts(con),
                            upcoming_appts=[_appt_view(r) for r in
                                            db.upcoming_appointments(con, limit=5)],
-                           action_counts=action_counts, time_stats=time_stats,
+                           action_counts=action_counts,
                            pretty=pretty, csrf=csrf_token())
 
 

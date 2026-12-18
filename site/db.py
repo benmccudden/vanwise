@@ -669,6 +669,8 @@ def followups(con):
     ).fetchall()
     owners = con.execute(
         "SELECT * FROM jobs WHERE status = 'sent' AND sent_at != '' AND sent_at <= ?"
+        " AND NOT EXISTS (SELECT 1 FROM referrals rr WHERE rr.job_id = jobs.id"
+        "   AND rr.status IN ('sent', 'quoted', 'countered', 'booked'))"
         " AND NOT EXISTS (SELECT 1 FROM comms c WHERE c.job_id = jobs.id"
         "   AND c.kind = 'texted' AND c.message LIKE 'owner: Text sent%'"
         "   AND c.created_at > jobs.sent_at AND c.created_at > ?)"
