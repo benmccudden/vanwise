@@ -452,25 +452,9 @@ if jcsrf and repairer_id:
         status, page = get("/admin/job/" + JOB)
         check("messages page reply lands in job activity",
               "Concierge messages page hello" in page)
-        adate = time.strftime("%Y-%m-%d", time.localtime(time.time() + 3 * 86400))
-        status, page, _ = post("/admin/job/" + JOB,
-                               {"csrf": csrf, "action": "appt-create",
-                                "repairer_id": repairer_id, "appt_date": adate,
-                                "appt_slot": "am", "appt_notes": "Suite visit"})
-        status, page = get("/admin/job/" + JOB)
-        check("concierge schedules appointment",
-              "Appointment scheduled" in page and "Test Repairer Co" in page)
-        mics = re.search(r"/appointments/(A[0-9A-F]+)\.ics", page)
-        check("appointment ics link issued", bool(mics))
-        if mics:
-            istatus, ipage = get("/appointments/" + mics.group(1) + ".ics")
-            check("ics download", istatus == 200 and "BEGIN:VCALENDAR" in ipage)
-        status, spage = get("/s/" + TOKEN)
-        check("owner sees appointment", "Appointments" in spage
-              and "Test Repairer Co" in spage and "Add to Calendar" in spage)
-        status, page = get("/calendar")
-        check("concierge calendar lists appointment",
-              "Upcoming Appointments" in page and "Test Repairer Co" in page)
+        check("concierge has no scheduling controls",
+              "appt-create" not in page and "Reschedule" not in page
+              and "ppointment" not in page.replace("/appointments/", ""))
     status, page, _ = post("/admin/job/" + JOB, {
         "csrf": csrf, "action": "note", "note_text": "Rang owner about the plug."})
     check("comms note logged", "Rang owner about the plug." in page)

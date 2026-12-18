@@ -152,93 +152,25 @@
           {% include "_repair_brief_card.html" %}
           {% endif %}
           <div class="card">
-          <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Appointments</h2>
-          {% if appointments %}
-            {% for a in appointments %}
+          <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Booking</h2>
+          {% if bookings %}
+            {% for a in bookings %}
             <div class="ref-item">
               <div class="ref-top">
                 <b>{{ a.date_label }} &middot; {{ a.slot_label }}</b>
-                {{ stage_pill({'done': 'complete', 'scheduled': 'booked', 'cancelled': 'cancelled'}.get(a.status, 'quoted'), label=a.status) }}
+                {{ stage_pill({'done': 'complete', 'scheduled': 'booked', 'cancelled': 'cancelled'}.get(a.status, 'quoted'), label={'done': 'completed', 'scheduled': 'booked'}.get(a.status, a.status)) }}
               </div>
               <p class="muted ref-meta">{{ a.business or 'No repairer yet' }}{% if a.notes %} &middot; {{ a.notes }}{% endif %}</p>
               <div class="appt-row-actions">
                 <a class="btn quiet small" href="{{ url_for('appointment_ics', appointment_id=a.id) }}">Add to calendar</a>
                 {% if a.status == 'scheduled' %}
-                <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="appt-cancel"><input type="hidden" name="appointment_id" value="{{ a.id }}"><button class="btn quiet small" type="submit">Cancel</button></form>
+                <form method="post" onsubmit="return confirm('Cancel this booking? This cannot be undone.');"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="booking-cancel"><input type="hidden" name="booking_id" value="{{ a.id }}"><button class="btn quiet small" type="submit">Cancel booking</button></form>
                 {% endif %}
               </div>
-              <details class="opt-note">
-                <summary>Reschedule</summary>
-                <form method="post" class="appt-form">
-                  <input type="hidden" name="csrf" value="{{ csrf }}">
-                  <input type="hidden" name="action" value="appt-update">
-                  <input type="hidden" name="appointment_id" value="{{ a.id }}">
-                  <div class="field">
-                    <label for="re-date-{{ a.id }}">Date</label>
-                    <input id="re-date-{{ a.id }}" type="date" name="appt_date" value="{{ a.appt_date }}" required>
-                  </div>
-                  <div class="field">
-                    <label for="re-slot-{{ a.id }}">Start time</label>
-                    <select id="re-slot-{{ a.id }}" name="appt_time">
-                      {% for o in a.start_options %}<option value="{{ o.value }}"{% if o.selected %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label for="re-dur-{{ a.id }}">Duration</label>
-                    <select id="re-dur-{{ a.id }}" name="appt_duration">
-                      {% for d in duration_options %}<option value="{{ d.value }}"{% if d.value == a.duration_mins %} selected{% endif %}>{{ d.label }}</option>{% endfor %}
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label for="re-rep-{{ a.id }}">Repairer</label>
-                    <select id="re-rep-{{ a.id }}" name="repairer_id">
-                      {% for rr in repairers %}<option value="{{ rr.id }}"{% if a.repairer_id == rr.id %} selected{% endif %}>{{ rr.business or rr.name }}</option>{% endfor %}
-                    </select>
-                  </div>
-                  <button class="btn quiet small" type="submit">Save</button>
-                </form>
-              </details>
             </div>
             {% endfor %}
           {% else %}
-            <p class="muted" style="margin:0">No appointments scheduled yet.</p>
-          {% endif %}
-          {% if not job_done %}
-          <details class="opt-note" style="margin-top:14px">
-            <summary>Schedule appointment</summary>
-          <form method="post" class="appt-form">
-            <input type="hidden" name="csrf" value="{{ csrf }}">
-            <input type="hidden" name="action" value="appt-create">
-            <div class="field">
-              <label for="na-rep">Repairer</label>
-              <select id="na-rep" name="repairer_id" required>
-                <option value="">Pick a repairer</option>
-                {% for rr in repairers %}<option value="{{ rr.id }}">{{ rr.business or rr.name }}</option>{% endfor %}
-              </select>
-            </div>
-            <div class="field">
-              <label for="na-date">Date</label>
-              <input id="na-date" type="date" name="appt_date" required>
-            </div>
-            <div class="field">
-              <label for="na-slot">Start time</label>
-              <select id="na-slot" name="appt_time">
-                {% for o in new_start_options %}<option value="{{ o.value }}"{% if o.selected %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
-              </select>
-            </div>
-            <div class="field">
-              <label for="na-dur">Duration</label>
-              <select id="na-dur" name="appt_duration">
-                {% for d in duration_options %}<option value="{{ d.value }}"{% if d.value == job_duration_mins %} selected{% endif %}>{{ d.label }}</option>{% endfor %}
-              </select>
-            </div>
-            <div class="field">
-              <label for="na-notes">Notes (optional)</label>
-              <input id="na-notes" type="text" name="appt_notes" placeholder="e.g. Gate code, access">
-            </div>
-            <button class="btn quiet" type="submit">Schedule appointment</button>
-          </form>
-          </details>
+            <p class="muted" style="margin:0">No booking yet. The owner and repairer arrange the day and time.</p>
           {% endif %}
           </div>
           <div class="card">

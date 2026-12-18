@@ -151,7 +151,7 @@
     {% set owner_turn = (booked_ref.status == 'booked' and booked_ref.repairer_done_at and not booked_ref.owner_done_at) %}
     <div class="card" id="quote" style="order:{{ 1 if owner_turn else 10 }}">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Booked</h2>
-      <p style="margin:0">You have booked <b>{{ booked_ref.business }}</b>{% if booked_ref.amount_label %} for <b>{{ booked_ref.amount_label }}</b>{% endif %}.{% if not appointments %} Date to be arranged. Ben will confirm the time shortly.{% endif %}</p>
+      <p style="margin:0">You have booked <b>{{ booked_ref.business }}</b>{% if booked_ref.amount_label %} for <b>{{ booked_ref.amount_label }}</b>{% endif %}.{% if not appointments %} Date to be arranged. {{ booked_ref.business }} will confirm the time with you.{% endif %}</p>
       {% if booked_ref.status == 'booked' %}
         {% if booked_ref.owner_done_at and not booked_ref.repairer_done_at %}
         <p class="muted" style="margin:10px 0 0">You confirmed the repair. Waiting for {{ booked_ref.business }} to mark it done{% if booked_ref.review_by == 'owner' %}. <b>Review requested.</b> Ben has your proof.{% endif %}</p>

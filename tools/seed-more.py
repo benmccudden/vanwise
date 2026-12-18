@@ -220,7 +220,7 @@ def booked_job(R, diary, key, date, outcome):
         gone = min(booked + datetime.timedelta(hours=rnd.uniform(6, 30)), visit - datetime.timedelta(hours=4))
         D.message(j, "owner", rnd.choice(["Sorry, our trip's been called off. Can we cancel?",
                                           "We've sorted it ourselves, so please cancel."]), iso(gone))
-        D.log_at(j, "appointment", "Appointment cancelled: " + date.isoformat() + ".", iso(gone + datetime.timedelta(minutes=40)),
+        D.log_at(j, "appointment", "Booking cancelled: " + date.isoformat() + ".", iso(gone + datetime.timedelta(minutes=40)),
                  channel="admin")
         D.set_ref(fid, fee_waived_at=iso(gone + datetime.timedelta(minutes=40)))
         gone += datetime.timedelta(minutes=40)

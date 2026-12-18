@@ -1388,7 +1388,7 @@ def _activity_items(rows, repairer_names, owner_name="Owner"):
             text = text.rstrip(".")
         elif kind == "appointment":
             tone, actor = "repairer", "admin"
-            text = text.rstrip(".")
+            text = re.sub(r"^Appointment\b", "Booking", text).rstrip(".")
         elif kind == "counter":
             tone, actor = "repairer", "owner"
             text = text.rstrip(".")
@@ -3225,17 +3225,13 @@ def admin_job(job_id):
                            where=_where_view(job, next((r for r in db.referrals(con, job["id"])
                                                          if r["status"] in ("booked", "done")), None), "admin"),
                            activity=activity,
-                           appointments=[_appt_view(r) for r in
-                                         db.appointments_for_job(con, job_id)],
+                           bookings=[_appt_view(r) for r in db.appointments_for_job(con, job_id)
+                                     if r["status"] != "proposed"],
                            brief_message=brief_message,
                            location_label=location_label,
                            owner_sms_href=sms_href(job["phone"], owner_text),
                            owner_texted=_texted_state(comms_rows, "owner:"),
-                           statuses=db.STATUSES, csrf=csrf_token(),
-                           job_duration_mins=_job_duration_mins(job),
-                           duration_options=[{"value": d, "label": _duration_label(d)}
-                                             for d in db.DURATION_OPTIONS],
-                           new_start_options=_start_options(_job_duration_mins(job), "09:00"))
+                           statuses=db.STATUSES, csrf=csrf_token())
 
 
 @app.post("/admin/job/<job_id>")
@@ -3367,19 +3363,6 @@ def admin_job_post(job_id):
         if text:
             db.log_comm(con, job_id, "message", "admin::" + text, channel="admin")
             flash("Message added.", "ok")
-    elif action == "ref-booked":
-        refs = db.referrals(con, job_id)
-        ref = next((r for r in refs
-                    if r["id"] == clean(request.form.get("referral_id"), 40)), None)
-        if not ref:
-            flash("Pick a repairer referral first.", "error")
-        elif ref["status"] in ("booked", "done"):
-            flash("That repairer is already booked on this job.", "ok")
-        elif ref["status"] in ("sent", "accepted", "quoted"):
-            _apply_booking(job, ref, "concierge")
-            flash("Booked with " + (ref["repairer_business"] or ref["repairer_name"]) + ".", "ok")
-        else:
-            flash("That referral can't be booked.", "error")
     elif action == "ref-manual-complete":
         refs = db.referrals(con, job_id)
         ref = next((r for r in refs
@@ -3393,88 +3376,20 @@ def admin_job_post(job_id):
         else:
             _apply_manual_completion(job, ref)
             flash("Job completed manually.", "ok")
-    elif action in ("appt-create", "appt-update", "appt-cancel", "appt-done"):
-        def _valid_date(value):
-            try:
-                datetime.date.fromisoformat(value)
-                return value
-            except ValueError:
-                return ""
-        def _appt_label(a):
-            who = ""
+    elif action == "booking-cancel":
+        # Days and times are between the owner and the repairer; Concierge can only cancel.
+        aid = clean(request.form.get("booking_id"), 40)
+        a = db.get_appointment(con, aid) if aid else None
+        if a and a["job_id"] == job_id and a["status"] == "scheduled":
             rep = db.get_repairer(con, a["repairer_id"]) if a["repairer_id"] else None
-            if rep:
-                who = rep["business"] or rep["name"]
-            v = _appt_view(dict(a, repairer_business=who))
-            return v["date_label"] + " (" + v["slot_label"] + ")" + ((" with " + who) if who else "")
-        if action == "appt-create":
-            appt_date = _valid_date(clean(request.form.get("appt_date"), 12))
-            rid = clean(request.form.get("repairer_id"), 40)
-            rep = db.get_repairer(con, rid) if rid else None
-            if not appt_date:
-                flash("Pick a date for the appointment.", "error")
-            elif not rep:
-                flash("Pick a repairer for the appointment.", "error")
-            else:
-                win = _form_window(_job_duration_mins(job),
-                                   time_field="appt_time",
-                                   duration_field="appt_duration",
-                                   slot_field="appt_slot")
-                aid = db.add_appointment(
-                    con, job_id, rid, appt_date,
-                    db.slot_for_start(win[0]) if win else "am",
-                    notes=clean(request.form.get("appt_notes"), 300),
-                    created_by="concierge",
-                    start_time=_mins_to_hhmm(win[0]) if win else "",
-                    end_time=_mins_to_hhmm(win[1]) if win else "",
-                    duration_mins=win[2] if win else _job_duration_mins(job))
-                a = db.get_appointment(con, aid)
-                db.log_comm(con, job_id, "appointment",
-                            "Appointment scheduled: " + _appt_label(a) + ".",
-                            channel="admin")
-                flash("Appointment scheduled.", "ok")
-        elif action == "appt-update":
-            aid = clean(request.form.get("appointment_id"), 40)
-            a = db.get_appointment(con, aid) if aid else None
-            appt_date = _valid_date(clean(request.form.get("appt_date"), 12))
-            if a and a["job_id"] == job_id and appt_date:
-                win = _form_window(a.get("duration_mins") or _job_duration_mins(job),
-                                   time_field="appt_time",
-                                   duration_field="appt_duration",
-                                   slot_field="appt_slot")
-                db.update_appointment(
-                    con, aid, appt_date=appt_date,
-                    slot=db.slot_for_start(win[0]) if win else (a["slot"] or "am"),
-                    start_time=_mins_to_hhmm(win[0]) if win else (a.get("start_time") or ""),
-                    end_time=_mins_to_hhmm(win[1]) if win else (a.get("end_time") or ""),
-                    duration_mins=win[2] if win else (a.get("duration_mins") or 120),
-                    repairer_id=clean(request.form.get("repairer_id"), 40) or a["repairer_id"],
-                    status="scheduled")
-                a2 = db.get_appointment(con, aid)
-                db.log_comm(con, job_id, "appointment",
-                            "Appointment rescheduled: " + _appt_label(a2) + ".",
-                            channel="admin")
-                flash("Appointment rescheduled.", "ok")
-            else:
-                flash("Pick a date to reschedule.", "error")
-        else:
-            aid = clean(request.form.get("appointment_id"), 40)
-            a = db.get_appointment(con, aid) if aid else None
-            if a and a["job_id"] == job_id:
-                new_status = "cancelled" if action == "appt-cancel" else "done"
-                db.update_appointment(con, aid, status=new_status)
-                if new_status == "cancelled":
-                    _run_fees()
-                if new_status == "done" and a["repairer_id"]:
-                    _ref = next((r for r in db.referrals(con, job_id)
-                                 if r["repairer_id"] == a["repairer_id"]
-                                 and r["status"] == "booked"), None)
-                    if _ref:
-                        _apply_completion(job, _ref, "concierge")
-                db.log_comm(con, job_id, "appointment",
-                            "Appointment " + new_status + ": " + _appt_label(a) + ".",
-                            channel="admin")
-                flash("Appointment " + new_status + ".", "ok")
+            v = _appt_view(a)
+            db.update_appointment(con, aid, status="cancelled")
+            _run_fees()
+            db.log_comm(con, job_id, "appointment",
+                        f"Booking cancelled: {v['date_label']} ({v['slot_label']})"
+                        + (f" with {rep['business'] or rep['name']}" if rep else "") + ".",
+                        channel="admin")
+            flash("Booking cancelled.", "ok")
     return redirect(url_for("admin_job", job_id=job_id))
 
 
@@ -5003,7 +4918,7 @@ def _ref_events():
         cancelled = None
         if r["status"] == "booked" and ap and ap["status"] == "cancelled":
             cancelled = next((_ts(c["created_at"]) for c in cs if c["kind"] == "appointment"
-                              and c["message"].startswith("Appointment cancelled")), None) \
+                              and "cancelled" in c["message"]), None) \
                 or _local_start(ap["appt_date"], ap["start_time"], DEFAULT_TZ) or _ts(r["booked_at"])
         booked = _ts(r["booked_at"]) if (r["status"] in ("booked", "done") or cancelled) else None
         if r["status"] in ("booked", "done") and not booked and ap:
@@ -5234,7 +5149,6 @@ def _appt_view(row):
     d["period"] = _period_class(start_time)
     d["duration_label"] = _duration_label(d.get("duration_mins") or 120)
     d["slot_short"] = _fmt_time(start_time) or {"am": "AM", "pm": "PM"}.get(d.get("slot") or "allday", "All day")
-    d["start_options"] = _start_options(d.get("duration_mins") or 120, start_time)
     d["business"] = d.get("repairer_business") or d.get("repairer_name") or ""
     d["owner_first"] = _first_name(d.get("owner_name") or "")
     d["van_short"] = " ".join((d.get("van") or "").split()[:2])
@@ -5503,7 +5417,7 @@ def _ics_event_lines(appt, job, business="", include_owner=False):
 
 
 def _ics_calendar(events):
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//VanPulse//Appointments//EN",
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//VanPulse//Bookings//EN",
              "CALSCALE:GREGORIAN", "METHOD:PUBLISH"]
     for ev in events:
         if ev:
@@ -5570,7 +5484,8 @@ def _concierge_feed_state():
     return token, feed_url, last_label
 
 
-@app.get("/appointments/<appointment_id>.ics")
+@app.get("/appointments/<appointment_id>.ics")  # the old address still works
+@app.get("/bookings/<appointment_id>.ics")
 def appointment_ics(appointment_id):
     appt = db.get_appointment(con, appointment_id)
     if not appt:
@@ -5589,7 +5504,7 @@ def appointment_ics(appointment_id):
     if not ev:
         abort(404)
     body = _ics_calendar([ev])
-    filename = f"vanpulse-appointment-{appt['appt_date']}.ics"
+    filename = f"vanpulse-booking-{appt['appt_date']}.ics"
     return Response(body, mimetype="text/calendar",
                     headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
