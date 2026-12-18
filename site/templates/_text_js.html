@@ -1,0 +1,32 @@
+{# Tapping a Text button opens the message on Concierge's phone and marks it as
+   sent, with an Undo for the times it wasn't. #}
+<script>
+document.addEventListener("click", function (e) {
+  var a = e.target.closest && e.target.closest("a[data-text]");
+  if (!a || a.dataset.busy) return;
+  a.dataset.busy = "1";
+  function post(extra) {
+    var f = new FormData();
+    f.append("csrf", {{ csrf|tojson }}); f.append("quick", "1");
+    f.append("job_id", a.dataset.job || ""); f.append("audience", a.dataset.audience);
+    f.append("notice", a.dataset.notice || "");
+    if (extra !== undefined) f.append("undo", extra);
+    return fetch({{ url_for('followup_mark')|tojson }}, { method: "POST", body: f, keepalive: true })
+      .then(function (r) { if (!r.ok) throw r; return r.json(); });
+  }
+  post().then(function (d) {
+    var box = a.closest(".todo-actions"), hide = box ? [].slice.call(box.children) : [a];
+    var note = document.createElement("span"), undo = document.createElement("button");
+    note.className = "text-sent"; note.setAttribute("role", "status"); note.textContent = "Texted \u2713 ";
+    undo.type = "button"; undo.className = "btn quiet small"; undo.textContent = "Undo";
+    undo.onclick = function () {
+      undo.disabled = true;
+      post(d.undo).then(function () {
+        note.remove(); hide.forEach(function (x) { x.hidden = false; }); delete a.dataset.busy;
+      }, function () { location.reload(); });
+    };
+    note.appendChild(undo); hide.forEach(function (x) { x.hidden = true; });
+    (box || a.parentNode).insertBefore(note, box ? null : a);
+  }, function () { delete a.dataset.busy; });  // still on the list, so nothing is lost
+});
+</script>

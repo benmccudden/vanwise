@@ -152,6 +152,11 @@ CREATE TABLE IF NOT EXISTS comms (
     status     TEXT NOT NULL DEFAULT 'recorded'
 );
 CREATE INDEX IF NOT EXISTS comms_job ON comms(job_id);
+-- Inbox notices that are also worth a text from Concierge's phone.
+CREATE TABLE IF NOT EXISTS texts (
+    notice_id INTEGER PRIMARY KEY,
+    done_at   TEXT NOT NULL DEFAULT ''
+);
 """
 
 STATUSES = ["new", "building", "ready", "sent", "closed"]
@@ -191,7 +196,7 @@ def init(path):
         con.execute("ALTER TABLE repairers ADD COLUMN logo_path TEXT DEFAULT ''")
     if rcols and "payments" not in rcols:
         con.execute("ALTER TABLE repairers ADD COLUMN payments TEXT DEFAULT ''")
-    for col in ("service_type", "licenses", "password_hash", "hourly_rate", "abn", "abn_checked_at",
+    for col in ("service_type", "licenses", "password_hash", "hourly_rate", "abn", "abn_checked_at", "welcome_due",
                 "calendar_feed_token_hash", "calendar_last_sync_at", "timezone"):
         if rcols and col not in rcols:
             con.execute(f"ALTER TABLE repairers ADD COLUMN {col} TEXT DEFAULT ''")
@@ -219,9 +224,13 @@ def init(path):
                 "quote_where", "move_date", "move_time", "move_by", "move_at", "move_note",
                 "cancelled_by", "cancelled_at", "fee_on_cancel", "fee_credit", "fee_covered_by",
                 # What the repairer fitted: part_fitted is "yes", "no" or "" (not answered).
-                "part_fitted", "part_name", "part_model", "part_at"):
+                "part_fitted", "part_name", "part_model", "part_at",
+                "brief_token"):
         if fcols and col not in fcols:
             con.execute(f"ALTER TABLE referrals ADD COLUMN {col} TEXT DEFAULT ''")
+    # Each repairer's own private link to a job.
+    con.execute("UPDATE referrals SET brief_token = lower(hex(randomblob(18))) WHERE brief_token = '' OR brief_token IS NULL")
+    con.execute("CREATE INDEX IF NOT EXISTS referrals_brief ON referrals(brief_token)")
     # The booking fee, locked in when the owner confirms. Empty on bookings made
     # when the fee was a flat $30.
     for col in ("fee_cents INTEGER", "fee_rate INTEGER",
@@ -298,9 +307,17 @@ def by_token(con, token):
     return con.execute("SELECT * FROM jobs WHERE token = ?", (token,)).fetchone()
 
 
+def referral_by_token(con, token):
+    return con.execute("SELECT * FROM referrals WHERE brief_token = ?", (token,)).fetchone() if token else None
+
+
 def by_brief_token(con, token):
+    """The job behind a repairer's own link, or behind an old link shared by the whole job."""
     if not token:
         return None
+    ref = referral_by_token(con, token)
+    if ref:
+        return get(con, ref["job_id"])
     return con.execute(
         "SELECT * FROM jobs WHERE brief_token = ? AND brief_token != ''", (token,)
     ).fetchone()
@@ -432,7 +449,7 @@ def update_repairer(con, rid, **fields):
     allowed = {"name", "business", "phone", "email", "area", "categories",
                "payments", "hourly_rate", "service_type", "licenses",
                "password_hash", "notes", "active", "logo_path", "approval_status",
-               "agreed_at", "hours", "workshop_address", "timezone", "abn", "abn_checked_at"}
+               "agreed_at", "hours", "workshop_address", "timezone", "abn", "abn_checked_at", "welcome_due"}
     fields = {k: v for k, v in fields.items() if k in allowed}
     if "abn" in fields and "abn_checked_at" not in fields:
         was = get_repairer(con, rid)
@@ -541,7 +558,7 @@ def update_appointment(con, appointment_id, **fields):
 def referrals_all(con):
     return con.execute(
         "SELECT r.*, j.van AS van, j.category AS category, j.suburb AS suburb,"
-        " j.name AS owner_name, j.brief_token AS brief_token,"
+        " j.name AS owner_name,"
         " p.business AS repairer_business, p.name AS repairer_name"
         " FROM referrals r"
         " JOIN jobs j ON j.id = r.job_id"
@@ -553,7 +570,7 @@ def referrals_all(con):
 def referrals_for_repairer(con, repairer_id):
     return con.execute(
         "SELECT r.*, j.van AS van, j.category AS category, j.suburb AS suburb,"
-        " j.name AS owner_name, j.brief_token AS brief_token"
+        " j.name AS owner_name"
         " FROM referrals r JOIN jobs j ON j.id = r.job_id"
         " WHERE r.repairer_id = ? ORDER BY r.sent_at DESC",
         (repairer_id,),
@@ -591,12 +608,13 @@ def delete_repairer_license(con, license_id):
 
 
 def log_comm(con, job_id, kind, message, channel="", recipient="", status="recorded"):
-    con.execute(
+    cur = con.execute(
         "INSERT INTO comms (job_id, created_at, kind, channel, recipient, message, status)"
         " VALUES (?,?,?,?,?,?,?)",
         (job_id, now(), kind, channel, recipient, (message or "")[:1000], status),
     )
     con.commit()
+    return cur.lastrowid
 
 
 def comms(con, job_id):
@@ -608,14 +626,14 @@ def comms(con, job_id):
 def send_referral(con, job_id, repairer_id, permission):
     rid = "F" + secrets.token_hex(4).upper()
     con.execute(
-        "INSERT INTO referrals (id, job_id, repairer_id, sent_at, status, outcome, permission)"
-        " VALUES (?,?,?,?, 'sent', '', ?)"
+        "INSERT INTO referrals (id, job_id, repairer_id, sent_at, status, outcome, permission, brief_token)"
+        " VALUES (?,?,?,?, 'sent', '', ?, ?)"
         " ON CONFLICT(job_id, repairer_id) DO UPDATE SET"
         " sent_at = excluded.sent_at, status = 'sent', permission = excluded.permission,"
         " quote_amount_cents = NULL, quote_date = '', quote_slot = '',"
         " quote_time = '', quote_end_time = '', quote_duration_mins = 120,"
         " booked_at = '', booked_by = '', appointment_id = ''",
-        (rid, job_id, repairer_id, now(), 1 if permission else 0),
+        (rid, job_id, repairer_id, now(), 1 if permission else 0, secrets.token_hex(18)),
     )
     con.commit()
     row = con.execute(

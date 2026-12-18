@@ -451,13 +451,31 @@ def base_url():
     return (os.environ.get("PUBLIC_BASE") or request.url_root).rstrip("/")
 
 
-def brief_url(job):
-    """Public link to this job's repair-brief-only page (separate token)."""
-    token = job["brief_token"] or ""
-    if not token:
-        token = secrets.token_urlsafe(18)
-        db.update(con, job["id"], brief_token=token)
-    return base_url() + url_for("repairer_job", token=token)
+def brief_url(ref):
+    """One repairer's private link to a job."""
+    return base_url() + url_for("repairer_job", token=ref["brief_token"])
+
+
+def _brief_job(token):
+    """The job behind a brief link, remembering which repairer is looking at it.
+    Old links were shared by every repairer on the job, so those ask for a login
+    when more than one repairer has it."""
+    job = db.by_brief_token(con, token)
+    if not job:
+        abort(404)
+    rids = [r["repairer_id"] for r in db.referrals(con, job["id"])]
+    own = db.referral_by_token(con, token)
+    sid = session.get("repairer_id")
+    g.brief_rid = (sid if sid in rids else own["repairer_id"] if own
+                   else rids[0] if len(rids) == 1 else "")
+    if rids and not g.brief_rid:
+        abort(redirect(url_for("account_login")))
+    return job
+
+
+def _viewer_rid():
+    """The repairer this page is for: from their private link, or signed in."""
+    return g.get("brief_rid") or session.get("repairer_id") or ""
 
 
 def csrf_token():
@@ -838,9 +856,9 @@ def _switch_target(path, account, job):
             return url_for("admin_preview" if report else "admin_job", job_id=job["id"])
         if account == "owner":
             return url_for("status_report" if report else "status", token=job["token"])
-        if job["brief_token"]:
-            return url_for("brief_page" if report else "repairer_job", token=job["brief_token"])
-        return None
+        refs = db.referrals(con, job["id"])
+        ref = next((r for r in refs if r["repairer_id"] == session.get("repairer_id")), refs[0] if refs else None)
+        return url_for("brief_page" if report else "repairer_job", token=ref["brief_token"]) if ref else None
     if bare == "/owner/bookings" or (bare.endswith("/jobs") and "view=calendar" in path):
         return {"admin": url_for("admin", view="calendar"),
                 "repairer": url_for("repairer_briefs", view="calendar"),
@@ -999,7 +1017,135 @@ def _post_notice(job_id, to, step, text, href):
     if con.execute("SELECT 1 FROM comms WHERE job_id = ? AND kind = 'notice'"
                    " AND recipient = ? AND channel = ?", (job_id, to, step)).fetchone():
         return
-    _orig_log_comm(con, job_id, "notice", href + "::" + text, channel=step, recipient=to)
+    nid = _orig_log_comm(con, job_id, "notice", href + "::" + text, channel=step, recipient=to)
+    subject = TEXT_WORTHY["owner" if to == "owner" else "repairer"].get(step.split(":")[0]) if to != "admin" else None
+    if subject:
+        con.execute("INSERT OR IGNORE INTO texts (notice_id) VALUES (?)", (nid,))
+        con.commit()
+        _email_notice(job_id, to, subject, text, href)
+
+
+# Notices that can't wait for someone to open their inbox: these are emailed too,
+# and put in Concierge's "Needs your attention" as a text to send. {step: email subject}
+TEXT_WORTHY = {
+    "repairer": {"brief": "New repair brief", "booked": "You've been booked", "cancelled": "Booking cancelled",
+                 "move": "Booking change to answer", "moved": "Booking moved",
+                 "movekept": "Booking time stays the same", "moveoff": "Booking time stays the same"},
+    "owner": {"quote": "You have a quote for your van", "location": "Where will your van be?",
+              "cancelled": "Your booking was cancelled", "move": "Booking change to answer",
+              "moved": "Booking moved", "movekept": "Booking time stays the same",
+              "moveoff": "Booking time stays the same", "tomorrow": "Your booking is tomorrow"}}
+
+
+def _email_notice(job_id, to, subject, text, href):
+    """Email an inbox notice to the person it's for. Does nothing until email is set up."""
+    if not _smtp_configured():
+        return
+    if to == "owner":
+        job = db.get(con, job_id)
+        email, who, name = job["email"], _first_name(job["name"] or ""), "Ben"
+    else:
+        rep = db.get_repairer(con, to.split(":", 1)[1])
+        email, who, name = rep["email"], rep["business"] or rep["name"], "VanPulse"
+    if not email:
+        return
+    try:
+        _send_email(email, subject, f"Hi {who or 'there'},\n\n{text}\n\n{base_url()}{href}\n\nThanks,\n{name}\nVanPulse")
+        status = "sent"
+    except Exception as exc:  # noqa: BLE001 - never break a job over an email
+        status = ("failed: " + str(exc))[:140]
+    _orig_log_comm(con, job_id, "notice-email", subject, channel="email", recipient=to, status=status)
+
+
+def _brief_text(job, ref):
+    """The text that goes with a repair brief, with this repairer's own link."""
+    return ("Hi " + (ref["repairer_business"] or ref["repairer_name"] or "there")
+            + ", Ben from VanPulse here. I have a repair job for you to quote: " + (job["van"] or "caravan")
+            + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "") + ".\n\n"
+            "The likely fault, parts and price band are all here: " + brief_url(ref) + "\n\n"
+            "Send your quote from that page, or pass if it's not for you.\n\nThanks, Ben")
+
+
+def _owner_ready_text(job):
+    """The text that tells an owner their Pulse Check is ready."""
+    return ("Hi " + ((job["name"] or "there").split() or ["there"])[0] + ", it's Ben from VanPulse. Good news, your "
+            "VanPulse answer is ready: " + base_url() + url_for("status_report", token=job["token"])
+            + "\n\nIt explains in plain words what I found and what to do "
+            "next. If anything doesn't make sense, just reply to this text "
+            "and I'll happily go through it with you. Thanks for sending "
+            "the photos through. I'll also text you a short video explaining it. "
+            "There's no rush to reply.\n\nBen")
+
+
+def _texts_due(job_id=None):
+    """Notices still worth a text from Concierge's phone, oldest first. One drops off
+    by itself once it no longer matters, such as a quote after the owner has booked."""
+    since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=14)).isoformat()
+    rows = con.execute("SELECT c.* FROM texts t JOIN comms c ON c.id = t.notice_id"
+                       " WHERE t.done_at = '' AND c.created_at > ?" + (" AND c.job_id = ?" if job_id else "")
+                       + " ORDER BY c.id", (since, job_id) if job_id else (since,)).fetchall()
+    latest = {}
+    for c in rows:
+        kind, _, rest = c["channel"].partition(":")
+        about = rest.split(":")[0] if kind == "quote" else ""
+        latest[(c["job_id"], c["recipient"], "move" if kind.startswith("move") else kind, about)] = c
+    out = []
+    for c in sorted(latest.values(), key=lambda c: c["id"]):
+        job = db.get(con, c["job_id"])
+        if not job or job["status"] == "closed":
+            continue
+        kind, _, rest = c["channel"].partition(":")
+        refs = db.referrals(con, job["id"])
+        taken = next((r for r in refs if r["status"] in ("booked", "done")), None)
+        rid = c["recipient"].split(":", 1)[1] if c["recipient"] != "owner" else ""
+        ref = (next((r for r in refs if r["repairer_id"] == rid), None) if rid
+               else next((r for r in refs if r["repairer_id"] == rest.split(":")[0]), None) if kind == "quote" else taken)
+        if not ref:
+            continue
+        cancelled, done = _booking_cancelled(ref), ref["status"] == "done" or ref["repairer_done_at"]
+        live = ref["status"] == "booked" and not done and not cancelled
+        biz, van = ref["repairer_business"] or ref["repairer_name"], _van_words(job, "admin")
+        appt = db.get_appointment(con, ref["appointment_id"]) if ref["appointment_id"] else None
+        ok, why = {
+            "brief": (ref["status"] == "sent" and not taken, f"Brief for {van}."),
+            "quote": (ref["status"] == "quoted" and not taken, f"{biz} quoted for {van}."),
+            "booked": (live, f"Booked in for {van}."),
+            "cancelled": (cancelled, f"The booking for {van} was cancelled."),
+            "move": (live and ref["move_at"] == rest, f"Asked to change the booking for {van}."),
+            "moved": (live, f"The booking for {van} has moved."),
+            "movekept": (live, f"The booking for {van} stays as it was."),
+            "moveoff": (live, f"The booking for {van} stays as it was."),
+            "location": (live and not job["van_location"], f"{biz} needs to know where {van} will be."),
+            "tomorrow": (live and appt and appt["appt_date"] == rest.split(":")[-1]
+                         and appt["appt_date"] > _repairer_now(ref["repairer_id"]).date().isoformat(),
+                         f"{van} is booked with {biz} tomorrow."),
+        }.get(kind, (False, ""))
+        if not ok:
+            continue
+        href, _, body = c["message"].partition("::")
+        who, phone = (biz, ref["repairer_phone"]) if rid else (_first_name(job["name"] or "") or "the owner", job["phone"])
+        text = _brief_text(job, ref) if kind == "brief" else (
+            f"Hi {who if who != 'the owner' else 'there'}, it's Ben from VanPulse. "
+            + body.replace("Message Ben", "Message me") + f"\n\n{base_url()}{_new_path(href)}\n\nThanks, Ben")
+        out.append({"kind": kind, "who": who, "why": why[:1].upper() + why[1:], "job_id": job["id"], "rid": rid,
+                    "contact": {"sms": sms_href(phone, text) if phone else "", "phone": phone,
+                                "job_id": job["id"], "audience": c["recipient"], "notice": c["id"]}})
+    return out
+
+
+def _remind_tomorrow():
+    """Tell owners the day before their booking."""
+    for a in con.execute("SELECT a.* , j.van AS van, j.token AS token, p.business AS business, p.name AS rname"
+                         " FROM appointments a JOIN jobs j ON j.id = a.job_id JOIN repairers p ON p.id = a.repairer_id"
+                         " JOIN referrals r ON r.appointment_id = a.id AND r.status = 'booked'"
+                         " WHERE a.status = 'scheduled' AND a.appt_date >= ?",
+                         (datetime.date.today().isoformat(),)).fetchall():
+        tomorrow = (_repairer_now(a["repairer_id"]).date() + datetime.timedelta(days=1)).isoformat()
+        if a["appt_date"] == tomorrow:
+            v = _appt_view(a)
+            _post_notice(a["job_id"], "owner", f"tomorrow:{a['id']}:{tomorrow}",
+                         f"Reminder: your {a['van'] or 'van'} is booked with {a['business'] or a['rname']} tomorrow,"
+                         f" {v['slot_label']}.", "/owner/jobs/" + a["token"])
 
 
 def _sync_notices(job_id):
@@ -1011,7 +1157,6 @@ def _sync_notices(job_id):
     owner = _first_name(job["name"] or "") or "The owner"
     where = (job["suburb"] or "").strip()
     owner_url = "/owner/jobs/" + job["token"]
-    rep_url = "/repairer/jobs/" + (job["brief_token"] or "")
     admin_url = "/concierge/jobs/" + job_id
     if job["status"] in ("new", "building") and not job["report_ready"]:
         _post_notice(job_id, "admin", "build",
@@ -1028,6 +1173,7 @@ def _sync_notices(job_id):
     for r in refs_all:
         r = dict(r)
         rid, rkey = r["repairer_id"], "repairer:" + r["repairer_id"]
+        rep_url = "/repairer/jobs/" + r["brief_token"]
         biz = r["repairer_business"] or r["repairer_name"] or "Your repairer"
         st = r["status"]
         amount = _money_cents(_quote_amount(r)) or ""
@@ -1257,7 +1403,9 @@ def _admin_tasks():
         if rank == 1:
             out.append(_task(1, "Check a finished job", f"A repairer has asked you to review the work on {van}.", link + "#repairer", "Review", True, j["id"], group="finished jobs to check"))
         elif rank == 2:
-            out.append(_task(2, f"Send {who} their Pulse Check", f"The one for {van} is built and ready.", link + "#pulse-check", "Send", True, j["id"], group="Pulse Checks to send"))
+            out.append(_task(2, f"Send {who} their Pulse Check", f"The one for {van} is built and ready.", link + "#pulse-check", "Send", True, j["id"],
+                             {"sms": sms_href(j["phone"], _owner_ready_text(j)) if j["phone"] else "", "phone": j["phone"],
+                              "job_id": j["id"], "audience": "owner"}, group="Pulse Checks to send"))
         elif rank == 3:
             started = j["status"] == "building"
             out.append(_task(3, f"{'Finish' if started else 'Build'} {who}'s Pulse Check",
@@ -1278,16 +1426,27 @@ def _admin_tasks():
                          " AND abn != '' AND abn_checked_at = '' ORDER BY business, name"):
         out.append(_task(6, f"Check the ABN for {r['business'] or r['name']}",
                          "Look it up, then mark it as checked.", url_for("repairer_admin") + "#rep-" + r["id"], "Check", group="ABNs to check"))
+    for r in con.execute("SELECT * FROM repairers WHERE welcome_due != ''"
+                         " AND approval_status = 'approved' AND active = 1 ORDER BY business, name"):
+        out.append(_task(4, f"Text {r['business'] or r['name']}", "You approved them. Let them know they can log in.",
+                         url_for("repairer_admin") + "#rep-" + r["id"], "Open", True, "",
+                         {"sms": sms_href(r["phone"], _welcome_text(r)) if r["phone"] else "", "phone": r["phone"],
+                          "job_id": "", "audience": "welcome:" + r["id"]}, group="texts to send"))
+    texts = _texts_due()
+    for t in texts:
+        out.append(_task(4, ("Text " if t["contact"]["sms"] else "Contact ") + t["who"], t["why"],
+                         url_for("admin_job", job_id=t["job_id"]), "Open", True, t["job_id"], t["contact"], group="texts to send"))
+    untexted = {(t["job_id"], t["rid"]) for t in texts if t["kind"] == "brief"}
     fu = db.followups(con)
     for r in fu["briefs"]:
         job = db.get(con, r["job_id"])
-        if not job:
+        if not job or (r["job_id"], r["repairer_id"]) in untexted:
             continue
         biz = r["repairer_business"] or r["repairer_name"]
         reminder = ("Hi " + biz + ", Ben from VanPulse here, just following up on the repair "
                     "brief I sent on " + pretty(r["sent_at"]) + " for a " + (job["van"] or "caravan")
                     + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "")
-                    + " (" + job["id"] + ").\n\nRepair brief: " + brief_url(job) + "\n\n"
+                    + " (" + job["id"] + ").\n\nRepair brief: " + brief_url(r) + "\n\n"
                     "Did you get a chance to look at it? Happy to resend photos "
                     "or video if that helps. The owner is keen to get it sorted.\n\nThanks, Ben")
         last = _last_text(r["job_id"], "repairer:" + str(r["repairer_id"]), r["sent_at"])
@@ -2407,16 +2566,14 @@ def message_send(job_id):
 @app.get("/repairer/jobs/<token>/brief")
 def brief_page(token):
     """The repairer-facing page: repair brief only, on its own token."""
-    job = db.by_brief_token(con, token)
-    if not job:
-        abort(404)
+    job = _brief_job(token)
     refs = db.referrals(con, job["id"])
     if refs:
-        read_rid = session.get("repairer_id")
+        read_rid = _viewer_rid()
         if read_rid not in {r["repairer_id"] for r in refs}:
             read_rid = refs[0]["repairer_id"]
         _mark_messages_read(job["id"], "repairer:" + read_rid)
-        rid = refs[0]["repairer_id"]
+        rid = read_rid
         seen = any(c["kind"] == "referral"
                    and c["message"].startswith("repairer:" + rid + ": Brief opened")
                    for c in db.comms(con, job["id"]))
@@ -2442,9 +2599,7 @@ def _fitted_view(job, ref):
 @app.post("/repairer/jobs/<token>/fitted")
 def repairer_fitted(token):
     """The repairer says which part went in, or that no part was needed."""
-    job = db.by_brief_token(con, token)
-    if not job:
-        abort(404)
+    job = _brief_job(token)
     if not check_csrf():
         abort(400, "Bad form token. Go back and try again.")
     ref = next((r for r in db.referrals(con, job["id"])
@@ -2480,13 +2635,11 @@ def repairer_job(token):
     """The repairer's job page: same layout as the Concierge job page.
     Progress, the quote and reply actions, the visit and messages. The
     brief itself opens from /repairer/jobs/<token>/brief."""
-    job = db.by_brief_token(con, token)
-    if not job:
-        abort(404)
+    job = _brief_job(token)
     refs = db.referrals(con, job["id"])
     mine = None
-    if session.get("repairer_id"):
-        mine = next((r for r in refs if r["repairer_id"] == session["repairer_id"]), None)
+    if _viewer_rid():
+        mine = next((r for r in refs if r["repairer_id"] == _viewer_rid()), None)
     if not mine:
         mine = next((r for r in refs if r["status"] in ("sent", "accepted", "quoted", "booked", "done")), None) \
             or (refs[0] if refs else None)
@@ -2516,8 +2669,8 @@ def repairer_job(token):
         actions_html=Markup(actions_html), pretty=pretty, csrf=csrf_token(),
         brief_js=Markup(open(os.path.join(TOOLS, "report-assemble.js"), encoding="utf-8").read()),
         brief_state=Markup(json.dumps(dict(db.report_state(job), owner=_first_name(job["name"] or ""),
-                                           repairerBand=_own_rate_band(job, db.get_repairer(con, session["repairer_id"]))
-                                           if session.get("repairer_id") else None),
+                                           repairerBand=_own_rate_band(job, db.get_repairer(con, _viewer_rid()))
+                                           if _viewer_rid() else None),
                                       ensure_ascii=False).replace("</", "<\\/")))
 
 
@@ -2581,7 +2734,7 @@ def _move_for(job, ref, side):
         mv["asker"], mv["asked"] = ((_first_name(job["name"] or "") or "The owner"), biz)[::1 if mv["by"] == "owner" else -1]
         return mv
     mv["url"] = (url_for("status_change_booking", token=job["token"]) if side == "owner"
-                 else url_for("repairer_change_booking", token=job["brief_token"]))
+                 else url_for("repairer_change_booking", token=ref["brief_token"]))
     if side == "repairer" and mv["by"] == "owner":
         s, e = mv["win"][0], mv["win"][1]
         for a in con.execute("SELECT a.*, j.name AS owner_name FROM appointments a JOIN jobs j ON j.id = a.job_id"
@@ -2604,7 +2757,7 @@ def _change_booking(job, ref, side):
     biz = ref["repairer_business"] or ref["repairer_name"] or "The repairer"
     me, me_first = ("Owner", _first_name(job["name"] or "") or "The owner") if side == "owner" else (biz, biz)
     to = "repairer:" + mv["rid"] if side == "owner" else "owner"
-    href = ("/repairer/jobs/" + job["brief_token"]) if side == "owner" else ("/owner/jobs/" + job["token"])
+    href = ("/repairer/jobs/" + ref["brief_token"]) if side == "owner" else ("/owner/jobs/" + job["token"])
     van, channel = job["van"] or "van", side + " page"
     clear = dict(move_date="", move_time="", move_by="", move_at="", move_note="")
     step = clean(request.form.get("step"), 12)
@@ -2685,9 +2838,7 @@ def status_change_booking(token):
 def repairer_change_booking(token):
     if not check_csrf():
         abort(400, "Bad form token. Go back and try again.")
-    job = db.by_brief_token(con, token)
-    if not job:
-        abort(404)
+    job = _brief_job(token)
     _change_booking(job, next((r for r in db.referrals(con, job["id"]) if r["status"] == "booked"
                                and r["repairer_id"] == session["repairer_id"]), None), "repairer")
     return redirect(url_for("repairer_job", token=token))
@@ -2696,15 +2847,13 @@ def repairer_change_booking(token):
 @app.post("/repairer/jobs/<token>/respond")
 def brief_respond(token):
     """Repairer taps a button on their brief page; status updates itself."""
-    job = db.by_brief_token(con, token)
-    if not job:
-        abort(404)
+    job = _brief_job(token)
     action = clean(request.form.get("action"), 30)
     refs = db.referrals(con, job["id"])
     ref = None
-    if session.get("repairer_id"):
+    if _viewer_rid():
         ref = next((r for r in refs
-                    if r["repairer_id"] == session["repairer_id"]), None)
+                    if r["repairer_id"] == _viewer_rid()), None)
     if not ref and refs:
         ref = refs[0]
     who = (ref["repairer_business"] or ref["repairer_name"]) if ref else "A repairer"
@@ -2828,14 +2977,12 @@ def brief_respond(token):
 @app.post("/repairer/jobs/<token>/request-review")
 def brief_request_review(token):
     """Repairer asks Ben to complete the job after showing proof."""
-    job = db.by_brief_token(con, token)
-    if not job:
-        abort(404)
+    job = _brief_job(token)
     refs = db.referrals(con, job["id"])
     ref = None
-    if session.get("repairer_id"):
+    if _viewer_rid():
         ref = next((r for r in refs
-                    if r["repairer_id"] == session["repairer_id"]), None)
+                    if r["repairer_id"] == _viewer_rid()), None)
     if not ref and refs:
         ref = refs[0]
     note = clean(request.form.get("review_note"), 500)
@@ -2850,14 +2997,12 @@ def brief_request_review(token):
 @app.post("/repairer/jobs/<token>/messages")
 def brief_message_send(token):
     """Repairer sends a thread message from the bottom of their brief page."""
-    job = db.by_brief_token(con, token)
-    if not job:
-        abort(404)
+    job = _brief_job(token)
     refs = db.referrals(con, job["id"])
     chosen = None
-    if session.get("repairer_id"):
+    if _viewer_rid():
         chosen = next((x for x in refs
-                       if x["repairer_id"] == session["repairer_id"]), None)
+                       if x["repairer_id"] == _viewer_rid()), None)
     if not chosen and refs:
         chosen = refs[0]
     if not chosen:
@@ -3023,6 +3168,23 @@ def _unified_login():
                 return redirect(url_for("owner_dashboard"))
         flash("Email or password not recognised.", "error")
     return render_template("login.html", step=step, email=email)
+
+
+def _welcome_text(r):
+    return (f"Hi {r['business'] or r['name']}, it's Ben from VanPulse. You're approved. "
+            f"Log in here to see your jobs and start quoting: {base_url()}{url_for('account_login')}"
+            f"\n\nUse {r['email'] or 'the email and password you signed up with'}.\n\nThanks, Ben")
+
+
+def _email_welcome(r):
+    if not _smtp_configured() or not r["email"]:
+        return False
+    try:
+        _send_email(r["email"], "You're approved on VanPulse", _welcome_text(r))
+        return True
+    except Exception as exc:  # noqa: BLE001
+        app.logger.warning("welcome email failed: %s", exc)
+        return False
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -3438,39 +3600,15 @@ def admin_job(job_id):
         "happily go through it with you. There's no rush at all.\n\n"
         "Thanks for trusting me with it.\nBen"
     )
-    brief_link = brief_url(job)
-    _st = db.report_state(job)
-    _ranked = [x for x in (_st.get("rankedParts") or []) if x]
-    if not _ranked:  # same rule as rankedPartIds() in report-assemble.js
-        _ranked = ["__custom__" if (_st.get("partOther") or "").strip() else (_st.get("part") or "none")]
-    _part = any(x != "none" for x in _ranked)
-    brief_message = (
-        "Hi, Ben at VanPulse here. A Pulse Check for a "
-        + (job["van"] or "caravan") + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "")
-        + " (" + job["id"] + ").\n\n"
-        "Repair brief: " + brief_link + "\n\n"
-        "The owner is expecting a quote for this work. "
-        + ("Likely part and fitted price band are in the brief. Please quote supply and fit. " if _part else
-           "It looks like a repair with no new part. The price band is in the brief; please quote your labour. ")
-        + "Photos and video are on the job if you need them resent.\n\n"
-        "Thanks, Ben"
-    )
     first = (job["name"] or "there").split()[0]
     status_url = base_url() + url_for("status", token=job["token"])
-    report_url = base_url() + url_for("status_report", token=job["token"])
     if job["status"] == "closed":
         owner_text = ("Hi " + first + ", it's Ben from VanPulse. I just wanted to check "
                       "in after the safety warning on your job page. I hope you and the "
                       "van are safe and sound. If you'd like a hand finding someone to "
                       "look at it, just reply to this text. Take care, Ben")
     elif job["report_ready"]:
-        owner_text = ("Hi " + first + ", it's Ben from VanPulse. Good news, your "
-                      "VanPulse answer is ready: " + report_url
-                      + "\n\nIt explains in plain words what I found and what to do "
-                      "next. If anything doesn't make sense, just reply to this text "
-                      "and I'll happily go through it with you. Thanks for sending "
-                      "the photos through. I'll also text you a short video explaining it. " +
-                      "There's no rush to reply.\n\nBen")
+        owner_text = _owner_ready_text(job)
     elif job["amount_cents"] and not job["paid"]:
         owner_text = ("Hi " + first + ", it's Ben from VanPulse. Thank you for sending "
                       "your photos through. I've got them safe and sound.\n\n"
@@ -3490,16 +3628,18 @@ def admin_job(job_id):
     _rep_names = {x["id"]: (x["business"] or x["name"]) for x in db.repairers(con)}
     activity = _activity_items(comms_rows, _rep_names, job["name"] or "Owner")
     repairer_rows = []
+    _has_brief = {r["repairer_id"]: r["status"] for r in db.referrals(con, job_id)}
     for r in db.repairers(con, active_only=True):
+        if _has_brief.get(r["id"], "declined") != "declined":
+            continue  # already has the brief
         d = dict(r)
-        d["sms_href"] = sms_href(d["phone"], brief_message) if d["phone"] else ""
         d["license_docs"] = _license_docs(d["id"])
         d["license_list"] = _current_licenses(d["license_docs"])
         _words = (d["business"] or d["name"] or "?").split()
         d["initials"] = "".join(w[0] for w in _words[:2]).upper()
         _palette = ["#0d4472", "#1498dd", "#1f6b46", "#b45f12", "#6d4c9f", "#8c3a22"]
         d["logo_color"] = _palette[sum(d["id"].encode()) % len(_palette)]
-        d["texted"] = _texted_state(comms_rows, "repairer:" + d["id"] + ":")
+        d["passed"] = d["id"] in _has_brief
         repairer_rows.append(d)
     state0 = db.report_state(job)
     # The branch Ben settled on wins over what the owner picked.
@@ -3540,28 +3680,28 @@ def admin_job(job_id):
         if d["fee_overdue"]:
             score -= 1000
             reasons.insert(0, "Fees overdue")
+        if d["passed"]:
+            score -= 500
+            reasons.insert(0, "Passed on this job")
         d["score"] = score
         d["reason"] = " · ".join(reasons[:3])
-        d["recommended"] = bool(cat_match and covered and not d["fee_overdue"])
+        d["recommended"] = bool(cat_match and covered and not d["fee_overdue"] and not d["passed"])
     repairer_rows.sort(key=lambda d: (-d["score"], d["business"] or d["name"]))
-    if repairer_rows and repairer_rows[0]["recommended"]:
-        rec_hint = "Recommended for this job: " + repairer_rows[0]["reason"]
-    elif repairer_rows:
-        rec_hint = "No strong match on file, pick the closest."
-    else:
-        rec_hint = ""
     referral_rows = []
+    _due = {t["contact"]["audience"]: t["contact"] for t in _texts_due(job_id) if t["kind"] == "brief"}
+    _emailed = {c["recipient"] for c in comms_rows if c["kind"] == "notice-email" and c["status"] == "sent"
+                and c["message"] == TEXT_WORTHY["repairer"]["brief"]}
     for ref in db.referrals(con, job_id):
         d = dict(ref)
-        d["sms_href"] = (sms_href(d["repairer_phone"], brief_message)
-                         if d["repairer_phone"] else "")
+        d["text_due"] = _due.get("repairer:" + d["repairer_id"])
+        d["emailed"] = "repairer:" + d["repairer_id"] in _emailed
         reminder = ("Hi " + (d["repairer_business"] or d["repairer_name"])
                     + ", Ben from VanPulse here, just following up on the repair brief "
                     "I sent on " + pretty(d["sent_at"]) + " for a "
                     + (job["van"] or "caravan")
                     + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "")
                     + " (" + job["id"] + ").\n\n"
-                    "Repair brief: " + brief_link + "\n\n"
+                    "Repair brief: " + brief_url(ref) + "\n\n"
                     "Did you get a chance to look at it? Happy to resend photos or "
                     "video if that helps. The owner is keen to get it sorted."
                     "\n\nThanks, Ben")
@@ -3573,7 +3713,7 @@ def admin_job(job_id):
                            stage=_job_stage(job, db.referrals(con, job["id"])),
                            counts=db.counts(con),
                            pretty=pretty, money=money, message=message,
-                           repairers=repairer_rows, rec_hint=rec_hint,
+                           repairers=repairer_rows, brief_max=BRIEF_MAX, email_on=_smtp_configured(),
                            referrals=referral_rows,
                            prog=job_progress(job, db.referrals(con, job["id"]), "admin"),
                            where=_where_view(job, next((r for r in db.referrals(con, job["id"])
@@ -3588,7 +3728,6 @@ def admin_job(job_id):
                            fitted={r["appointment_id"]: r for r in db.referrals(con, job_id)
                                    if r["part_fitted"] and r["appointment_id"]},
                            cancel_reasons=CANCEL_REASONS,
-                           brief_message=brief_message,
                            location_label=location_label,
                            owner_sms_href=sms_href(job["phone"], owner_text),
                            owner_texted=_texted_state(comms_rows, "owner:"),
@@ -3660,23 +3799,41 @@ def admin_job_post(job_id):
             db.log_comm(con, job_id, "note", text, channel="admin")
             flash("Note added.", "ok")
     elif action == "referral-send":
-        repairer_id = clean(request.form.get("repairer_id"), 40)
-        repairer = db.get_repairer(con, repairer_id) if repairer_id else None
         # Sharing is covered by the purchase agreement (intake/terms/privacy);
         # there is no per-send permission step.
+        has = {r["repairer_id"]: r for r in db.referrals(con, job_id)}
+        picked = []
+        for rid in dict.fromkeys(request.form.getlist("repairer_id")):
+            rep = db.get_repairer(con, clean(rid, 40))
+            if rep and rep["active"] and _repairer_approved(rep) and (rid not in has or has[rid]["status"] == "declined"):
+                picked.append(rep)
         if not job["report_ready"]:
             flash("Publish the Pulse Check first, then send the repair brief.", "error")
-        elif not repairer:
+        elif any(r["status"] in ("booked", "done") for r in has.values()):
+            flash("This job already has a repairer.", "error")
+        elif not picked:
             flash("Pick a repairer first.", "error")
+        elif len(picked) > BRIEF_MAX:
+            flash(f"Pick up to {BRIEF_MAX} repairers at a time.", "error")
         else:
-            db.send_referral(con, job_id, repairer_id, True)
-            who = repairer["business"] or repairer["name"]
-            db.log_comm(con, job_id, "referral",
-                        "Repair brief sent to " + who + " (covered by purchase agreement).",
-                        channel="manual",
-                        recipient=repairer["phone"] or repairer["email"] or who)
-            flash("Brief recorded as sent to " + who + ". Now copy the message in Step 2 below to send it.",
-                  "ok")
+            names = []
+            for rep in picked:
+                # Asking someone who passed earlier: let them be told again.
+                for c in con.execute("SELECT id FROM comms WHERE job_id = ? AND kind = 'notice' AND recipient = ?"
+                                     " AND channel = 'brief'", (job_id, "repairer:" + rep["id"])).fetchall():
+                    con.execute("DELETE FROM texts WHERE notice_id = ?", (c["id"],))
+                    con.execute("DELETE FROM comms WHERE id = ?", (c["id"],))
+                db.send_referral(con, job_id, rep["id"], True)
+                who = rep["business"] or rep["name"]
+                names.append(who)
+                db.log_comm(con, job_id, "referral",
+                            "Repair brief sent to " + who + " (covered by purchase agreement).",
+                            channel="inbox", recipient="repairer:" + rep["id"])
+            if job["status"] == "ready":
+                flash("The owner hasn't been told their Pulse Check is ready yet. Text them too.", "error")
+            flash("Brief sent to " + (names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1])
+                  + ". Text " + ("them" if len(names) > 1 else "it through") + " below so it's seen sooner.", "ok")
+        return redirect(url_for("admin_job", job_id=job_id) + "#repairer")
     elif action == "texted":
         # Ben sends via sms: link from his own phone; this just records it.
         audience = clean(request.form.get("audience"), 60)
@@ -3698,27 +3855,6 @@ def admin_job_post(job_id):
                     db.log_comm(con, job_id, "status",
                                 "Status sent -> ready (text unmarked).", channel="system")
             flash("Owner text marked " + ("sent" if sent else "not sent") + ".", "ok")
-        elif audience.startswith("repairer:"):
-            rid = audience.split(":", 1)[1]
-            repairer = db.get_repairer(con, rid) if rid else None
-            if repairer:
-                db.log_comm(con, job_id, "texted",
-                            "repairer:" + rid + ": " + ("Text sent marked by Concierge." if sent
-                                                        else "Text marked not sent by Concierge."),
-                            channel="sms (your phone)",
-                            recipient=repairer["phone"] or "")
-                if sent and job["report_ready"]:
-                    existing = [r for r in db.referrals(con, job_id)
-                                if r["repairer_id"] == rid]
-                    if not existing:
-                        db.send_referral(con, job_id, rid, True)
-                        who = repairer["business"] or repairer["name"]
-                        db.log_comm(con, job_id, "referral",
-                                    "Repair brief sent to " + who
-                                    + " (covered by purchase agreement).",
-                                    channel="manual",
-                                    recipient=repairer["phone"] or repairer["email"] or who)
-                flash("Repairer text marked " + ("sent" if sent else "not sent") + ".", "ok")
     elif action == "message":
         text = clean(request.form.get("message_text"), 1000)
         if text:
@@ -3819,25 +3955,49 @@ def dashboard():
 @app.post("/concierge/follow-ups/mark")
 @admin_required
 def followup_mark():
+    """A text or call made from Concierge's own phone. Tapping Text marks it by
+    itself (quick=1, answered as JSON so it can be undone in place)."""
     if not check_csrf():
         abort(400)
     job_id = clean(request.form.get("job_id"), 40)
     audience = clean(request.form.get("audience"), 60)
+    number = lambda k: int(request.form.get(k) or 0) if (request.form.get(k) or "0").isdecimal() else 0
+    notice, undo = number("notice"), number("undo")
+    undoing = "undo" in request.form
+    quick = request.form.get("quick") == "1"
     job = db.get(con, job_id) if job_id else None
-    if job and audience == "owner":
-        db.log_comm(con, job_id, "texted", "owner: Text sent marked by Concierge.",
-                    channel="sms (your phone)", recipient=job["phone"] or "")
-        flash("Owner text marked sent.", "ok")
-    elif job and audience.startswith("repairer:"):
-        rid = audience.split(":", 1)[1]
-        repairer = db.get_repairer(con, rid) if rid else None
-        if repairer:
-            db.log_comm(con, job_id, "texted",
-                        "repairer:" + rid + ": Text sent marked by Concierge.",
-                        channel="sms (your phone)",
-                        recipient=repairer["phone"] or "")
-            flash("Repairer text marked sent.", "ok")
+    log = 0
+    if audience.startswith("welcome:"):
+        db.update_repairer(con, audience.split(":", 1)[1], welcome_due=db.now() if undoing else "")
+    elif job and (audience == "owner" or audience.startswith("repairer:")):
+        if notice and con.execute("SELECT 1 FROM comms WHERE id = ? AND job_id = ? AND kind = 'notice' AND recipient = ?",
+                                  (notice, job_id, audience)).fetchone():
+            con.execute("UPDATE texts SET done_at = ? WHERE notice_id = ?", ("" if undoing else db.now(), notice))
+            con.commit()
+        if undoing:
+            con.execute("DELETE FROM comms WHERE id = ? AND job_id = ? AND kind = 'texted'", (undo, job_id))
+            con.commit()
+            latest = next((c for c in db.comms(con, job_id) if c["kind"] == "status"), None)
+            if audience == "owner" and not notice and job["status"] == "sent" and latest and "owner texted" in latest["message"]:
+                db.update(con, job_id, status="ready", sent_at="")
+                db.log_comm(con, job_id, "status", "Status sent -> ready (text unmarked).", channel="system")
+        else:
+            rep = db.get_repairer(con, audience.split(":", 1)[1]) if audience != "owner" else None
+            log = _orig_log_comm(con, job_id, "texted", audience + ": Text sent marked by Concierge.",
+                                 channel="sms (your phone)", recipient=(rep["phone"] if rep else job["phone"]) or "")
+            g.setdefault("notice_jobs", set()).add(job_id)
+            if audience == "owner" and not notice and job["status"] == "ready" and job["report_ready"]:
+                db.update(con, job_id, status="sent", sent_at=db.now())
+                db.log_comm(con, job_id, "status", "Status ready -> sent (owner texted).", channel="system")
+    else:
+        abort(404)
+    if quick:
+        return {"ok": True, "undo": log}
+    flash("Put back on your list." if undoing else "Marked as done.", "ok")
     return redirect(url_for("dashboard"))
+
+
+BRIEF_MAX = 3  # repairers a brief can go to in one send
 
 
 # What a repairer pays VanPulse when an owner books them: a share of the quote.
@@ -4168,7 +4328,7 @@ def _fees_tick():
     if request.endpoint == "static" or time.time() - _fees_checked < 600:
         return
     _fees_checked = time.time()
-    for job in (_finish_past_bookings, _run_fees):
+    for job in (_finish_past_bookings, _run_fees, _remind_tomorrow):
         try:
             job()
         except Exception as e:  # never break a page over this
@@ -4507,9 +4667,11 @@ def repairer_admin_post():
         row = db.get_repairer(con, rid) if rid else None
         if row and (row["approval_status"] or "approved") == "pending":
             if action == "approve":
-                db.update_repairer(con, rid, approval_status="approved", active=1)
-                flash("Repairer approved. Set a password on their card below, "
-                      "then text them their login details.", "ok")
+                db.update_repairer(con, rid, approval_status="approved", active=1,
+                                   welcome_due=db.now())
+                sent = _email_welcome(db.get_repairer(con, rid))
+                flash("Repairer approved. " + ("We've emailed them, and the" if sent else "The")
+                      + " text to send is in Needs your attention.", "ok")
             else:
                 db.update_repairer(con, rid, approval_status="rejected", active=0)
                 flash("Application rejected.", "ok")
@@ -5817,7 +5979,8 @@ def _calendar_data(repairer_id=None, owner_email=None):
     rows = con.execute(
         "SELECT a.*, p.business AS repairer_business, p.name AS repairer_name,"
         " j.van AS van, j.category AS category, j.suburb AS suburb, j.name AS owner_name,"
-        " j.brief_token AS brief_token, j.token AS job_token"
+        " (SELECT r.brief_token FROM referrals r WHERE r.job_id = a.job_id AND r.repairer_id = a.repairer_id)"
+        " AS brief_token, j.token AS job_token"
         " FROM appointments a"
         " LEFT JOIN repairers p ON p.id = a.repairer_id"
         " JOIN jobs j ON j.id = a.job_id " + where +
@@ -5913,7 +6076,7 @@ def _week_data(view, repairer=None, owner_email=None, offers=()):
         params.append(owner_email)
     rows = con.execute(
         "SELECT a.*, j.van AS van, j.name AS owner_name, j.token AS job_token,"
-        " j.brief_token AS brief_token, p.business AS business,"
+        " r.brief_token AS brief_token, p.business AS business,"
         " r.quote_amount_cents AS quote_amount_cents, r.outcome AS outcome,"
         " r.status AS ref_status,"
         " r.repairer_done_at AS repairer_done_at, r.paid_at AS paid_at"
@@ -6565,8 +6728,8 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
         saved = dict(data["saved"] or {})
         if saved.get("owner"):
             saved["owner"] = _first_name(saved["owner"])
-        if session.get("repairer_id"):
-            saved["repairerBand"] = _own_rate_band(job, db.get_repairer(con, session["repairer_id"]))
+        if _viewer_rid():
+            saved["repairerBand"] = _own_rate_band(job, db.get_repairer(con, _viewer_rid()))
         data["saved"] = saved
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     page = page.replace("__TITLE__", ("Repair brief " if only == "repairer" else "Pulse Check ")
@@ -6578,8 +6741,8 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
     page = page.replace("__SITE_CHROME_CSS__", _shared_chrome_css())
     page = page.replace("__DATA__", payload)
     page = page.replace("__BRIEF_TOKEN__", brief_token or "")
-    rng = (_quote_range_numbers(job, db.get_repairer(con, session["repairer_id"])
-                                if session.get("repairer_id") else None)
+    rng = (_quote_range_numbers(job, db.get_repairer(con, _viewer_rid())
+                                if _viewer_rid() else None)
            if only == "repairer" else None)
     page = page.replace("__QUOTE_RANGE_LOW__", str(rng[0]) if rng else "")
     page = page.replace("__QUOTE_RANGE_HIGH__", str(rng[1]) if rng else "")
@@ -6592,7 +6755,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
     page = page.replace("__QUOTE_TIME_OPTIONS__", time_opts)
     busy = []
     if only == "repairer" and brief_token:
-        rid = session.get("repairer_id")
+        rid = _viewer_rid()
         if not rid:
             own = next((x for x in db.referrals(con, job["id"])
                         if x["status"] in ("sent", "accepted", "quoted")), None)
@@ -6625,9 +6788,9 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
     if only == "repairer" and brief_token:
         tip_refs = db.referrals(con, job["id"])
         tip_ref = None
-        if session.get("repairer_id"):
+        if _viewer_rid():
             tip_ref = next((x for x in tip_refs
-                            if x["repairer_id"] == session["repairer_id"]), None)
+                            if x["repairer_id"] == _viewer_rid()), None)
         if not tip_ref and tip_refs:
             tip_ref = tip_refs[0]
         if tip_ref:
@@ -6646,9 +6809,9 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
     if only == "repairer" and brief_token:
         refs = db.referrals(con, job["id"])
         chosen = None
-        if session.get("repairer_id"):
+        if _viewer_rid():
             chosen = next((x for x in refs
-                           if x["repairer_id"] == session["repairer_id"]), None)
+                           if x["repairer_id"] == _viewer_rid()), None)
         if not chosen and refs:
             chosen = refs[0]
         if chosen:
@@ -6672,9 +6835,9 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
     if only == "repairer" and brief_token:
         refs = db.referrals(con, job["id"])
         chosen = None
-        if session.get("repairer_id"):
+        if _viewer_rid():
             chosen = next((x for x in refs
-                           if x["repairer_id"] == session["repairer_id"]), None)
+                           if x["repairer_id"] == _viewer_rid()), None)
         if not chosen and refs:
             chosen = refs[0]
         if chosen and chosen["status"] in ("booked", "done"):
@@ -6699,8 +6862,8 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
     if only == "repairer" and brief_token:
         refs_p = db.referrals(con, job["id"])
         mine = None
-        if session.get("repairer_id"):
-            mine = next((x for x in refs_p if x["repairer_id"] == session["repairer_id"]), None)
+        if _viewer_rid():
+            mine = next((x for x in refs_p if x["repairer_id"] == _viewer_rid()), None)
         if not mine:
             mine = next((x for x in refs_p if x["brief_token"] == brief_token), None) \
                 if refs_p and "brief_token" in refs_p[0].keys() else None
@@ -6714,9 +6877,9 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
     if only == "repairer" and brief_token:
         refs = db.referrals(con, job["id"])
         chosen_c = None
-        if session.get("repairer_id"):
+        if _viewer_rid():
             chosen_c = next((x for x in refs
-                             if x["repairer_id"] == session["repairer_id"]), None)
+                             if x["repairer_id"] == _viewer_rid()), None)
         if not chosen_c and refs:
             chosen_c = refs[0]
         if chosen_c and _booking_cancelled(chosen_c):
@@ -6777,9 +6940,9 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
     if only == "repairer" and brief_token:
         refs = db.referrals(con, job["id"])
         chosen_q = None
-        if session.get("repairer_id"):
+        if _viewer_rid():
             chosen_q = next((x for x in refs
-                             if x["repairer_id"] == session["repairer_id"]), None)
+                             if x["repairer_id"] == _viewer_rid()), None)
         if not chosen_q and refs:
             chosen_q = refs[0]
         if chosen_q and chosen_q["status"] == "quoted":

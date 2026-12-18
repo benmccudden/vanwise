@@ -66,14 +66,14 @@
           <a class="btn quiet" href="{{ url_for('admin_brief', job_id=job.id) }}" target="_blank">Repair brief</a>
           {% endif %}
           {% if owner_sms_href and job.status != 'sent' and not booked_ref %}
-          <a class="btn quiet" href="{{ owner_sms_href }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Text owner</a>
-          <form method="post">
+          {% if not owner_texted %}<a class="btn quiet" href="{{ owner_sms_href }}" data-text data-job="{{ job.id }}" data-audience="owner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Text owner</a>
+          {% else %}<form method="post">
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <input type="hidden" name="action" value="texted">
             <input type="hidden" name="audience" value="owner">
-            <input type="hidden" name="sent" value="{{ '0' if owner_texted else '1' }}">
-            <button class="btn quiet{{ ' done' if owner_texted }}" type="submit" aria-pressed="{{ 'true' if owner_texted else 'false' }}">{{ '✓ Texted, undo' if owner_texted else 'Mark texted' }}</button>
-          </form>
+            <input type="hidden" name="sent" value="0">
+            <button class="btn quiet done" type="submit">✓ Texted, undo</button>
+          </form>{% endif %}
           {% endif %}
       </div>
     </section>
@@ -243,63 +243,23 @@
 
 {% block scripts %}
 <script>
-window.briefSms = function (sel) {
-  var a = document.getElementById("brief-sms");
-  if (!a || !sel) return;
-  var id = "", href = "", texted = false, reason = "", ready = "1";
-  if (sel.tagName === "SELECT") {
-    var opt = sel.options[sel.selectedIndex];
-    id = opt ? opt.value : "";
-    href = opt ? opt.getAttribute("data-sms") || "" : "";
-    texted = !!opt && opt.getAttribute("data-texted") === "1";
-    reason = opt ? opt.getAttribute("data-reason") || "" : "";
-    ready = sel.getAttribute("data-ready") || "1";
-  } else {
-    id = sel.value || "";
-    href = sel.getAttribute("data-sms") || "";
-    texted = sel.getAttribute("data-texted") === "1";
-    reason = sel.getAttribute("data-reason") || "";
-    var wrap = document.getElementById("rec-list");
-    ready = wrap ? (wrap.getAttribute("data-ready") || "1") : "1";
+(function () {
+  var form = document.getElementById("brief-form"), btn = document.getElementById("brief-send");
+  if (!form || !btn) return;
+  var max = {{ brief_max }};
+  function show() {
+    var boxes = [].slice.call(form.querySelectorAll("input[name=repairer_id]"));
+    var n = boxes.filter(function (b) { return b.checked; }).length;
+    boxes.forEach(function (b) { b.disabled = !b.checked && n >= max; });
+    btn.disabled = !n;
+    btn.textContent = n > 1 ? "Send brief to " + n + " repairers" : n ? "Send brief to 1 repairer" : "Pick a repairer";
   }
-  a.href = href || "#";
-  a.classList.toggle("off", !href);
-  var btn = document.getElementById("brief-mark-btn");
-  var aud = document.getElementById("brief-audience");
-  var sent = document.getElementById("brief-sent");
-  if (btn && aud && sent) {
-    var can = !!id;
-    aud.value = can ? "repairer:" + id : "";
-    sent.value = texted ? "0" : "1";
-    btn.textContent = texted ? "✓ Texted, undo" : "Mark texted";
-    btn.setAttribute("aria-pressed", texted ? "true" : "false");
-    btn.classList.toggle("off", !can);
-    btn.classList.toggle("done", can && texted);
-  }
-  var recId = document.getElementById("brief-record-id");
-  var recBtn = document.getElementById("brief-record-btn");
-  if (recId) recId.value = can ? id : "";
-  if (recBtn) {
-    recBtn.disabled = !can || ready !== "1";
-    recBtn.classList.toggle("off", recBtn.disabled);
-  }
-  var hint = document.getElementById("brief-rec-hint");
-  if (hint) {
-    var isRec = sel.tagName === "SELECT"
-      ? !!(opt && opt.getAttribute("data-recommended") === "1")
-      : sel.getAttribute("data-recommended") === "1";
-    hint.textContent = id
-      ? (isRec && reason ? "Recommended: " + reason
-         : reason ? reason : "No strong match on file, pick the closest.")
-      : "Pick a repairer to see if it is a good match.";
-  }
-};
-var briefChecked = document.querySelector('input[name="repairer_id"]:checked');
-if (briefChecked) {
-  briefSms(briefChecked);
-} else {
-  var briefSel = document.getElementById("repairer_id");
-  if (briefSel) briefSms(briefSel);
-}
+  form.addEventListener("change", show);
+  // After submit, so the ticked boxes are still sent.
+  form.addEventListener("submit", function () { setTimeout(function () { btn.disabled = true; }, 0); });
+  window.addEventListener("pageshow", show);
+  show();
+})();
 </script>
+{% include "_text_js.html" %}
 {% endblock %}
