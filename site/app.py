@@ -258,14 +258,81 @@ def price_of(cents):
     return str(cents // 100)
 
 
+TIMEZONES = [  # (IANA name, label, fallback UTC offset hours without daylight saving)
+    ("Australia/Brisbane", "Queensland (AEST)", 10),
+    ("Australia/Sydney", "NSW and ACT (AEST/AEDT)", 10),
+    ("Australia/Melbourne", "Victoria (AEST/AEDT)", 10),
+    ("Australia/Hobart", "Tasmania (AEST/AEDT)", 10),
+    ("Australia/Adelaide", "South Australia (ACST/ACDT)", 9.5),
+    ("Australia/Darwin", "Northern Territory (ACST)", 9.5),
+    ("Australia/Perth", "Western Australia (AWST)", 8),
+]
+DEFAULT_TZ = "Australia/Brisbane"
+STATE_TZ = {"QLD": "Australia/Brisbane", "NSW": "Australia/Sydney", "ACT": "Australia/Sydney",
+            "VIC": "Australia/Melbourne", "TAS": "Australia/Hobart", "SA": "Australia/Adelaide",
+            "NT": "Australia/Darwin", "WA": "Australia/Perth"}
+
+
+def _tz(name):
+    name = name if any(name == t[0] for t in TIMEZONES) else DEFAULT_TZ
+    try:
+        from zoneinfo import ZoneInfo
+        return ZoneInfo(name)
+    except Exception:
+        hrs = next(t[2] for t in TIMEZONES if t[0] == name)
+        return datetime.timezone(datetime.timedelta(hours=hrs))
+
+
+def _tz_from_place(place):
+    m = re.search(r"\b(QLD|NSW|ACT|VIC|TAS|SA|NT|WA)\b", (place or "").upper())
+    return STATE_TZ[m.group(1)] if m else DEFAULT_TZ
+
+
+def _viewer_tz_name():
+    """The signed-in account's time zone (Concierge: CONCIERGE_TZ)."""
+    if not has_request_context():
+        return DEFAULT_TZ
+    if "viewer_tz" in g:
+        return g.viewer_tz
+    name = DEFAULT_TZ
+    try:
+        if session.get("admin"):
+            name = os.environ.get("CONCIERGE_TZ", DEFAULT_TZ)
+        elif session.get("repairer_id"):
+            r = db.get_repairer(con, session["repairer_id"])
+            name = (r["timezone"] if r and r["timezone"] else _tz_from_place(r["area"] if r else ""))
+        elif session.get("owner"):
+            o = db.get_owner(con, session.get("owner_email") or "")
+            if o and o["timezone"]:
+                name = o["timezone"]
+            else:
+                j = con.execute("SELECT suburb FROM jobs WHERE lower(email) = ? ORDER BY created_at DESC LIMIT 1",
+                                ((session.get("owner_email") or "").lower(),)).fetchone()
+                name = _tz_from_place(_with_state(j["suburb"]) if j else "")
+    except Exception:
+        name = DEFAULT_TZ
+    g.viewer_tz = name
+    return name
+
+
+def _clock(when):
+    """12-hour time like 9 AM or 10:30 AM."""
+    h = when.hour % 12 or 12
+    return f"{h}{':%02d' % when.minute if when.minute else ''} {'AM' if when.hour < 12 else 'PM'}"
+
+
 def pretty(stamp):
+    """A stored UTC timestamp as '11 Dec, 8:16 AM' in the viewer's time zone."""
     if not stamp:
         return ""
     try:
         when = datetime.datetime.fromisoformat(stamp)
     except ValueError:
         return stamp
-    return when.strftime(DAY_FMT + " %H:%M")
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=datetime.timezone.utc)
+    when = when.astimezone(_tz(_viewer_tz_name()))
+    return when.strftime(DAY_FMT) + ", " + _clock(when)
 
 
 def _fmt_mins(mins):
@@ -4714,6 +4781,8 @@ def repairer_profile():
         return redirect(url_for("repairer_login"))
     d, docs = view
     return render_template("repairer_profile.html", repairer=d,
+                           timezones=TIMEZONES,
+                           tz_now=(d.get("timezone") or _tz_from_place(d.get("area") or "")),
                            hours=_repairer_hours(d), week_days=WEEK_DAYS,
                            time_options=_half_hour_options(),
                            payment_methods=PAYMENT_METHODS,
@@ -4796,6 +4865,7 @@ def repairer_profile_update():
         "hourly_rate": _clean_rate(request.form.get("hourly_rate")),
         "service_type": service_type if service_type in SERVICE_TYPES else "",
         "workshop_address": clean(request.form.get("workshop_address"), 200),
+        "timezone": next((t[0] for t in TIMEZONES if t[0] == request.form.get("timezone")), ""),
     }
     hours = {}
     for day, _ in WEEK_DAYS:
