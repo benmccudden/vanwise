@@ -1613,3 +1613,8 @@ a.owner-job-row { display: block; color: inherit; }
 #finish-job .job-completion .brief-btn { width: 100%; }
 #finish-job .job-completion form:last-of-type .brief-btn { background: var(--accent) !important; color: #fff !important; border-color: var(--accent) !important; }
 .brief-more { margin: 12px 0; }
+/* Inbox notices: a step that needs you */
+.notice-item .comm-msg { display: block; }
+.notice-item { background: #eefafc; border: 1px solid #cdeff4; border-radius: 10px; padding: 8px 10px; list-style: none; }
+.notice-item .comm-dot { background: var(--accent); }
+.notice-btn { margin: 6px 0 2px; display: inline-flex; align-self: flex-start; width: auto !important; padding: 6px 16px; }

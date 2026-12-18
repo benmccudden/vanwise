@@ -37,8 +37,8 @@ import urllib.parse
 import urllib.request
 from email.message import EmailMessage
 
-from flask import (Flask, Response, abort, flash, redirect, render_template,
-                   request, send_from_directory, session, url_for)
+from flask import (Flask, Response, abort, flash, g, has_request_context, redirect,
+                   render_template, request, send_from_directory, session, url_for)
 from markupsafe import Markup, escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -757,10 +757,127 @@ def _parse_job_message(msg):
     return None
 
 
-def _job_messages(job_id, repairer_names, owner_name="Owner"):
-    """Thread messages for a job, oldest first, with sender labels."""
+# ---------------------------------------------------------------- notices
+# When a job reaches a step where someone has to act, that person gets a
+# notice in their Messages inbox (once per step). Stored in comms as
+# kind='notice', recipient=<account key>, channel=<step key>, message='href::text'.
+
+def _post_notice(job_id, to, step, text, href):
+    if con.execute("SELECT 1 FROM comms WHERE job_id = ? AND kind = 'notice'"
+                   " AND recipient = ? AND channel = ?", (job_id, to, step)).fetchone():
+        return
+    _orig_log_comm(con, job_id, "notice", href + "::" + text, channel=step, recipient=to)
+
+
+def _sync_notices(job_id):
+    job = db.get(con, job_id)
+    if not job or not job["paid"]:
+        return
+    job = dict(job)
+    van = job["van"] or "van"
+    owner = _first_name(job["name"] or "") or "The owner"
+    where = (job["suburb"] or "").strip()
+    owner_url = "/s/" + job["token"]
+    rep_url = "/job/" + (job["brief_token"] or "")
+    admin_url = "/admin/job/" + job_id
+    if job["status"] in ("new", "building") and not job["report_ready"]:
+        _post_notice(job_id, "admin", "build",
+                     f"New Pulse Check paid: {job['name'] or 'an owner'}'s {van}. Answer due within 24 hours.",
+                     admin_url)
+    if job["status"] == "ready":
+        _post_notice(job_id, "admin", "send",
+                     f"{job['name'] or 'The owner'}'s Pulse Check is built. Send it to them.", admin_url)
+    refs_all = db.referrals(con, job_id)
+    if job["report_ready"] and job["status"] == "sent" \
+            and not any(x["status"] in ("booked", "done") for x in refs_all):
+        _post_notice(job_id, "owner", "report",
+                     f"Your Pulse Check for the {van} is ready. Have a read.", owner_url + "/report")
+    for r in refs_all:
+        r = dict(r)
+        rid, rkey = r["repairer_id"], "repairer:" + r["repairer_id"]
+        biz = r["repairer_business"] or r["repairer_name"] or "Your repairer"
+        st = r["status"]
+        amount = _money_cents(_quote_amount(r)) or ""
+        if st == "sent":
+            _post_notice(job_id, rkey, "brief",
+                         f"New repair brief: {owner}'s {van}{' in ' + _with_state(where) if where else ''}."
+                         " Quote for it, or pass.", rep_url)
+        elif st == "countered":
+            _post_notice(job_id, rkey, f"counter:{r.get('counter_amount_cents')}",
+                         f"{owner} offered {_money_cents(r.get('counter_amount_cents'))} for the {van}."
+                         " Accept it, or reply.", rep_url + "#brief-actions")
+        elif st == "quoted":
+            _post_notice(job_id, "owner", f"quote:{rid}:{amount}",
+                         f"{biz} quoted {amount or 'for the job'} for your {van}. Review it and book.",
+                         owner_url + "#quote")
+        elif st == "booked" and _booking_cancelled(r):
+            _post_notice(job_id, rkey, f"cancelled:{r['appointment_id']}",
+                         f"The booking for {owner}'s {van} was cancelled. Nothing more to do.", rep_url)
+            _post_notice(job_id, "owner", f"cancelled:{r['appointment_id']}",
+                         f"Your booking with {biz} was cancelled. Message Ben if you need help.", owner_url)
+        elif st == "booked":
+            v = _quote_view(r)
+            when = f" on {v['date_label']}, {v['slot_label']}" if v.get("proposed_date") else ""
+            if not r.get("repairer_done_at"):
+                _post_notice(job_id, rkey, f"booked:{r['appointment_id'] or ''}",
+                             f"{owner} booked you for the {van}{when}.", rep_url)
+            w = _where_view(job, r, "owner")
+            if w and w["mode"] == "mobile" and not w["set"] and w["editable"]:
+                _post_notice(job_id, "owner", f"location:{rid}",
+                             f"Tell {biz} where your van will be for the visit.", owner_url + "#van-location")
+            if r.get("repairer_done_at") and not r.get("owner_done_at"):
+                _post_notice(job_id, "owner", f"confirm:{rid}",
+                             f"{biz} has marked the repair done. Check it and confirm.", owner_url + "#quote")
+            if r.get("owner_done_at") and not r.get("repairer_done_at"):
+                _post_notice(job_id, rkey, "markdone",
+                             f"{owner} has confirmed the repair is done. Mark the job completed to finish it.",
+                             rep_url)
+            if r.get("review_at"):
+                who = owner if r.get("review_by") == "owner" else biz
+                _post_notice(job_id, "admin", f"review:{r['review_at']}",
+                             f"{who} asked you to review the {van} job.", admin_url)
+        elif st == "done" and not r.get("paid_at"):
+            _post_notice(job_id, "owner", f"pay:{rid}",
+                         f"The repair is complete. Pay {biz} directly, then tell us here.", owner_url + "#quote")
+        elif st == "declined" and (r.get("outcome") or "").startswith("Not selected"):
+            _post_notice(job_id, rkey, "lost",
+                         f"{owner} booked another repairer for the {van}. Thanks for quoting.", rep_url)
+
+
+_orig_log_comm = db.log_comm
+
+
+def _log_comm_tracked(con_, job_id, kind, *a, **kw):
+    """db.log_comm, remembering which jobs changed so notices can be synced."""
+    _orig_log_comm(con_, job_id, kind, *a, **kw)
+    if kind not in ("notice", "message-read") and has_request_context():
+        g.setdefault("notice_jobs", set()).add(job_id)
+
+
+db.log_comm = _log_comm_tracked
+
+
+@app.after_request
+def _notices_after_change(response):
+    for jid in g.pop("notice_jobs", set()) if has_request_context() else ():
+        try:
+            _sync_notices(jid)
+        except Exception as e:  # never break a request over a notice
+            app.logger.warning("notice sync failed for %s: %s", jid, e)
+    return response
+
+
+def _job_messages(job_id, repairer_names, owner_name="Owner", actor=None):
+    """Thread messages for a job, oldest first, with sender labels.
+    With actor, the notices addressed to that account are included too."""
     out = []
     for r in db.comms(con, job_id):
+        if r["kind"] == "notice":
+            if actor and r["recipient"] == actor[1]:
+                href, _, body = (r["message"] or "").partition("::")
+                out.append({"role": "notice", "rid": "", "body": body, "label": "VanPulse",
+                            "href": href, "when": pretty(r["created_at"]), "ts": r["created_at"]})
+            continue
         if r["kind"] != "message":
             continue
         parsed = _parse_job_message(r["message"] or "")
@@ -823,6 +940,10 @@ def _unread_messages(job_id, actor):
     last = row["ts"] if row else ""
     n = 0
     for c in db.comms(con, job_id):
+        if c["kind"] == "notice":
+            if c["recipient"] == key and not (last and (c["created_at"] or "") <= last):
+                n += 1
+            continue
         if c["kind"] != "message":
             continue
         parsed = _parse_job_message(c["message"] or "")
@@ -1716,7 +1837,7 @@ def _conversations(actor):
     out = []
     for j in _scoped_jobs(actor):
         owner_label = _first_name(j.get("name") or "") if actor[0] == "repairer" else (j.get("name") or "Owner")
-        msgs = _job_messages(j["id"], names, owner_label)
+        msgs = _job_messages(j["id"], names, owner_label, actor)
         if actor[0] == "admin" and not msgs and not db.referrals(con, j["id"]):
             continue
         last = msgs[-1] if msgs else None
@@ -1747,7 +1868,7 @@ def message_thread(job_id):
     _mark_messages_read(job_id, actor[1])
     names = {x["id"]: (x["business"] or x["name"]) for x in db.repairers(con)}
     owner_label = _first_name(job["name"] or "") if actor[0] == "repairer" else (job["name"] or "Owner")
-    thread = _job_messages(job_id, names, owner_label)
+    thread = _job_messages(job_id, names, owner_label, actor)
     return render_template("messages.html", actor=actor, conversation=dict(job),
                            job=dict(job), thread=thread, conversations=[],
                            pretty=pretty, csrf=csrf_token())
@@ -5048,6 +5169,19 @@ def no_cache_reports(response):
     if request.path.startswith("/s/") or "/report" in request.path:
         response.headers["Cache-Control"] = "no-store"
     return response
+
+
+def _backfill_notices():
+    """Post notices for every job's current step (safe to repeat: each step posts once)."""
+    with app.app_context():
+        for j in con.execute("SELECT id FROM jobs").fetchall():
+            try:
+                _sync_notices(j["id"])
+            except Exception as e:
+                app.logger.warning("notice backfill failed for %s: %s", j["id"], e)
+
+
+_backfill_notices()
 
 
 def pretty_label(key):

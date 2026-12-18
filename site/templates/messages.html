@@ -16,8 +16,12 @@
       {% if thread %}
       <ul class="comm-list">
         {% for m in thread %}
+        {% if m.role == 'notice' %}
+        <li class="comm-item notice-item"><span class="comm-dot" aria-hidden="true"></span><span class="comm-body"><span class="comm-msg"><b>VanPulse:</b> {{ m.body }}</span>{% if m.href %}<a class="btn small notice-btn" href="{{ m.href }}">Open</a>{% endif %}<span class="comm-when">{{ m.when }}</span></span></li>
+        {% else %}
         {% set mine = (m.role == actor[0]) and (actor[0] != 'repairer' or m.rid == actor[2]) %}
         <li class="comm-item tone-msg-{{ m.role }} actor-{{ m.role }}"><span class="comm-dot" aria-hidden="true"></span><span class="comm-body"><span class="comm-msg"><b>{{ 'You' if mine else m.label }}:</b> {{ m.body }}</span><span class="comm-when">{{ m.when }}</span></span></li>
+        {% endif %}
         {% endfor %}
       </ul>
       {% else %}
