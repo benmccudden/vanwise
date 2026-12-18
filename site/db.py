@@ -502,7 +502,7 @@ def appointments_for_job(con, job_id):
 
 def upcoming_appointments(con, repairer_id=None, limit=100):
     today = now()[:10]
-    where = "WHERE a.appt_date >= ? AND a.status IN ('scheduled', 'done')"
+    where = "WHERE a.appt_date >= ? AND a.status = 'scheduled'"
     params = [today]
     if repairer_id:
         where += " AND a.repairer_id = ?"
