@@ -429,7 +429,7 @@ def admin_required(view):
                 session["admin"] = True
                 session.permanent = True
             else:
-                return redirect(url_for("login", next=request.path))
+                return redirect(url_for("account_login", next=request.path))
         return view(*a, **kw)
     return wrapped
 
@@ -444,7 +444,7 @@ def owner_required(view):
                 session["owner_email"] = acct["email"]
                 session.permanent = True
             else:
-                return redirect(url_for("login"))
+                return redirect(url_for("account_login"))
         return view(*a, **kw)
     return wrapped
 
@@ -458,7 +458,7 @@ def repairer_required(view):
                 session["repairer_id"] = acct["repairerId"]
                 session.permanent = True
             else:
-                return redirect(url_for("repairer_login"))
+                return redirect(url_for("account_login"))
         return view(*a, **kw)
     return wrapped
 
@@ -619,6 +619,72 @@ def _clerk_account_from_request():
     return _clerk_account(claims) if claims else None
 
 
+# ------------------------------------------------------------- addresses
+# Every page sits under the account it belongs to: /concierge, /repairer or
+# /owner, then /jobs/<job>, then the part of the job. Shared pages (/login,
+# /messages, /start) have no prefix. The addresses used before that are below,
+# so links already texted, emailed or bookmarked still open the right page.
+
+OLD_PATHS = [(re.compile("^" + old + "$"), new) for old, new in (
+    (r"/dashboard", "/concierge"),
+    (r"/admin", "/concierge/jobs"),
+    (r"/admin/(?:stats|reports)", "/concierge"),
+    (r"/admin/job/([^/]+)/report\.json", r"/concierge/jobs/\1/report"),
+    (r"/admin/job/([^/]+)(/[^/]+)?", r"/concierge/jobs/\1\2"),
+    (r"/admin/upload/([^/]+)", r"/concierge/files/\1"),
+    (r"/admin/repairers/([^/]+)/licenses/([^/]+)/file", r"/concierge/repairers/\1/licences/\2"),
+    (r"/admin/repairers(/[^/]+/stats)?", r"/concierge/repairers\1"),
+    (r"/admin/followups/mark", "/concierge/follow-ups/mark"),
+    (r"/(?:admin|repairer)/login", "/login"),
+    (r"/(?:admin|repairer|account)/logout", "/logout"),
+    (r"/calendar", "/concierge/jobs?view=calendar"),
+    (r"/calendar-feed-token", "/concierge/calendar-link"),
+    (r"/s/([^/]+)/file/([^/]+)", r"/owner/jobs/\1/files/\2"),
+    (r"/s/([^/]+)(/[^/]+)?", r"/owner/jobs/\1\2"),
+    (r"/owner/calendar", "/owner/bookings"),
+    (r"/brief/([^/]+)", r"/repairer/jobs/\1/brief"),
+    (r"/brief/([^/]+)/job", r"/repairer/jobs/\1"),
+    (r"/brief/([^/]+)(/[^/]+)", r"/repairer/jobs/\1\2"),
+    (r"/job/([^/]+)(/[^/]+)?", r"/repairer/jobs/\1\2"),
+    (r"/repairer/briefs", "/repairer/jobs"),
+    (r"/repairer/calendar", "/repairer/jobs?view=calendar"),
+    (r"/repairer/calendar-feed-token", "/repairer/calendar-link"),
+    (r"/repairer/licenses/([^/]+)/file", r"/repairer/licences/\1"),
+    (r"/repairer/licenses(/delete)?", r"/repairer/licences\1"),
+    (r"/appointments/([^/]+\.ics)", r"/bookings/\1"),
+)]
+
+
+def _new_path(path):
+    """Today's address for a path on this site; unchanged if it's current."""
+    path = path or ""
+    m = re.match(r"([^?#]*)(\?[^#]*)?(#.*)?$", path, re.S)
+    if not m:
+        return path
+    bare, query, frag = m.group(1), m.group(2) or "", m.group(3) or ""
+    for old, new in OLD_PATHS:
+        hit = old.match(bare)
+        if hit:
+            to = hit.expand(new)
+            if "?" in to and query:
+                query = "&" + query[1:]
+            return to + query + frag
+    return path
+
+
+@app.before_request
+def _old_address():
+    """Forward an old address to the page's current one."""
+    path = urllib.parse.quote(request.path)
+    to = _new_path(path)
+    if to == path:
+        return None
+    query = request.query_string.decode("latin-1")
+    if query:
+        to += ("&" if "?" in to else "?") + query
+    return redirect(to, code=301 if request.method in ("GET", "HEAD") else 308)
+
+
 @app.post("/account/switch")
 def account_switch():
     """Test-only one-click account switching (ACCOUNT_SWITCH=1)."""
@@ -676,15 +742,15 @@ def account_switch():
 
 def _job_from_path(path):
     """The job a page is about, from its URL, for any account's version of it."""
-    path = (path or "").split("?")[0].split("#")[0]
-    parts = [p for p in path.split("/") if p]
+    parts = [p for p in _new_path(path).split("?")[0].split("#")[0].split("/") if p]
     try:
-        if len(parts) >= 3 and parts[0] == "admin" and parts[1] == "job":
-            return db.get(con, parts[2])
-        if len(parts) >= 2 and parts[0] == "s":
-            return db.by_token(con, parts[1])
-        if len(parts) >= 2 and parts[0] in ("brief", "job"):
-            return db.by_brief_token(con, parts[1])
+        if len(parts) >= 3 and parts[1] == "jobs":
+            if parts[0] == "concierge":
+                return db.get(con, parts[2])
+            if parts[0] == "owner":
+                return db.by_token(con, parts[2])
+            if parts[0] == "repairer":
+                return db.by_brief_token(con, parts[2])
         if len(parts) >= 2 and parts[0] == "messages" and parts[1].startswith("J"):
             return db.get(con, parts[1])
     except Exception:
@@ -696,36 +762,33 @@ def _switch_target(path, account, job):
     """Same page, as the other account sees it. None means their dashboard."""
     if not path:
         return None
+    path = _new_path(path)
     bare = path.split("?")[0].split("#")[0].rstrip("/") or "/"
     parts = [p for p in bare.split("/") if p]
     if job is not None:
-        report = bare.endswith("/report") or bare.endswith("/preview") or (
-            parts[0] == "brief" and len(parts) == 2) or (parts[0] == "admin" and bare.endswith("/brief"))
         if parts[0] == "messages":
             return path
+        report = len(parts) > 3 and parts[3] in ("report", "preview", "brief")
         if account == "admin":
-            return url_for("admin_job", job_id=job["id"]) + ("/preview" if report else "")
+            return url_for("admin_preview" if report else "admin_job", job_id=job["id"])
         if account == "owner":
             return url_for("status_report" if report else "status", token=job["token"])
         if job["brief_token"]:
             return url_for("brief_page" if report else "repairer_job", token=job["brief_token"])
         return None
-    groups = {
-        "dash": {"admin": "/dashboard", "repairer": "/repairer", "owner": "/owner"},
-        "jobs": {"admin": "/admin", "repairer": "/repairer/jobs", "owner": "/owner"},
-        "cal": {"admin": "/admin?view=calendar", "repairer": "/repairer/jobs?view=calendar", "owner": "/owner/calendar"},
-    }
-    for g in groups.values():
-        if bare in g.values() or (bare == "/repairer/briefs" and g is groups["jobs"]):
-            if g is groups["jobs"] and bare == "/owner":
-                g = groups["dash"]
-            return g[account]
-    if parts and parts[0] in ("admin", "repairer", "owner", "calendar", "dashboard"):
+    if bare == "/owner/bookings" or (bare.endswith("/jobs") and "view=calendar" in path):
+        return {"admin": url_for("admin", view="calendar"),
+                "repairer": url_for("repairer_briefs", view="calendar"),
+                "owner": url_for("owner_calendar")}[account]
+    if bare in ("/concierge/jobs", "/repairer/jobs"):
+        return {"admin": url_for("admin"), "repairer": url_for("repairer_briefs"),
+                "owner": url_for("owner_dashboard")}[account]
+    if parts and parts[0] in ("concierge", "repairer", "owner"):
         return None
     return path
 
 
-@app.get("/account/logout")
+@app.get("/logout")
 def account_logout():
     session.pop("admin", None)
     session.pop("repairer_id", None)
@@ -882,9 +945,9 @@ def _sync_notices(job_id):
     van = job["van"] or "van"
     owner = _first_name(job["name"] or "") or "The owner"
     where = (job["suburb"] or "").strip()
-    owner_url = "/s/" + job["token"]
-    rep_url = "/job/" + (job["brief_token"] or "")
-    admin_url = "/admin/job/" + job_id
+    owner_url = "/owner/jobs/" + job["token"]
+    rep_url = "/repairer/jobs/" + (job["brief_token"] or "")
+    admin_url = "/concierge/jobs/" + job_id
     if job["status"] in ("new", "building") and not job["report_ready"]:
         _post_notice(job_id, "admin", "build",
                      f"New Pulse Check paid: {job['name'] or 'an owner'}'s {van}. Answer due within 24 hours.",
@@ -985,7 +1048,7 @@ def _job_messages(job_id, repairer_names, owner_name="Owner", actor=None):
             if actor and r["recipient"] == actor[1]:
                 href, _, body = (r["message"] or "").partition("::")
                 out.append({"role": "notice", "rid": "", "body": body, "label": "VanPulse",
-                            "href": href, "when": pretty(r["created_at"]), "ts": r["created_at"]})
+                            "href": _new_path(href), "when": pretty(r["created_at"]), "ts": r["created_at"]})
             continue
         if r["kind"] != "message":
             continue
@@ -1882,7 +1945,7 @@ def _where_view(job, ref, audience):
     return None
 
 
-@app.post("/s/<token>/location")
+@app.post("/owner/jobs/<token>/location")
 def status_location(token):
     """Owner tells the booked mobile repairer where the van is."""
     job = db.by_token(con, token)
@@ -1920,7 +1983,7 @@ def status_location(token):
     return redirect(url_for("status", token=token) + "#van-location")
 
 
-@app.get("/s/<token>")
+@app.get("/owner/jobs/<token>")
 def status(token):
     job = db.by_token(con, token)
     if not job:
@@ -1947,7 +2010,7 @@ def status(token):
                            csrf=csrf_token())
 
 
-@app.post("/s/<token>/messages")
+@app.post("/owner/jobs/<token>/messages")
 def status_message(token):
     if not check_csrf():
         abort(400, "Bad form token. Go back and try again.")
@@ -1964,7 +2027,7 @@ def status_message(token):
     return redirect(url_for("status", token=token) + "#messages")
 
 
-@app.post("/s/<token>/confirm-booking")
+@app.post("/owner/jobs/<token>/confirm-booking")
 def status_confirm_booking(token):
     if not check_csrf():
         abort(400, "Bad form token. Go back and try again.")
@@ -2043,7 +2106,7 @@ def status_confirm_booking(token):
     return redirect(url_for("status", token=token) + "#quote")
 
 
-@app.post("/s/<token>/complete")
+@app.post("/owner/jobs/<token>/complete")
 def status_complete(token):
     if not check_csrf():
         abort(400, "Bad form token. Go back and try again.")
@@ -2067,7 +2130,7 @@ def status_complete(token):
     return redirect(url_for("status", token=token) + "#quote")
 
 
-@app.post("/s/<token>/request-review")
+@app.post("/owner/jobs/<token>/request-review")
 def status_request_review(token):
     if not check_csrf():
         abort(400, "Bad form token. Go back and try again.")
@@ -2089,7 +2152,7 @@ def status_request_review(token):
     return redirect(url_for("status", token=token) + "#quote")
 
 
-@app.post("/s/<token>/add")
+@app.post("/owner/jobs/<token>/add")
 def status_add(token):
     if not check_csrf():
         abort(400, "Bad form token. Go back and try again.")
@@ -2107,7 +2170,7 @@ def status_add(token):
     return redirect(url_for("status", token=token))
 
 
-@app.get("/s/<token>/report")
+@app.get("/owner/jobs/<token>/report")
 def status_report(token):
     job = db.by_token(con, token)
     if not job:
@@ -2169,7 +2232,7 @@ def _conversations(actor):
 def messages_inbox():
     actor = _message_actor()
     if not actor:
-        return redirect(url_for("login"))
+        return redirect(url_for("account_login"))
     return render_template("messages.html", actor=actor, conversation=None,
                            job=None, thread=[], conversations=_conversations(actor),
                            pretty=pretty, csrf=csrf_token())
@@ -2196,7 +2259,7 @@ def _thread_actor(job_id):
 def message_thread(job_id):
     actor, job = _thread_actor(job_id)
     if not actor:
-        return redirect(url_for("login"))
+        return redirect(url_for("account_login"))
     _mark_messages_read(job_id, actor[1])
     names = {x["id"]: (x["business"] or x["name"]) for x in db.repairers(con)}
     owner_label = _first_name(job["name"] or "") if actor[0] == "repairer" else (job["name"] or "Owner")
@@ -2212,7 +2275,7 @@ def message_send(job_id):
         abort(400, "Bad form token. Go back and try again.")
     actor, job = _thread_actor(job_id)
     if not actor:
-        return redirect(url_for("login"))
+        return redirect(url_for("account_login"))
     text = clean(request.form.get("message_text"), 1000)
     if text:
         role, _key, rid = actor
@@ -2230,7 +2293,7 @@ def message_send(job_id):
     return redirect(url_for("message_thread", job_id=job_id, t=request.values.get("t") or None))
 
 
-@app.get("/brief/<token>")
+@app.get("/repairer/jobs/<token>/brief")
 def brief_page(token):
     """The repairer-facing page: repair brief only, on its own token."""
     job = db.by_brief_token(con, token)
@@ -2253,13 +2316,11 @@ def brief_page(token):
     return redirect(url_for("repairer_job", token=token) + "#repair-brief")
 
 
-@app.get("/brief/<token>/job")
-@app.get("/job/<token>/brief")
-@app.get("/job/<token>")
+@app.get("/repairer/jobs/<token>")
 def repairer_job(token):
     """The repairer's job page: same layout as the Concierge job page.
     Progress, the quote and reply actions, the visit and messages. The
-    brief itself stays on /brief/<token>."""
+    brief itself opens from /repairer/jobs/<token>/brief."""
     job = db.by_brief_token(con, token)
     if not job:
         abort(404)
@@ -2383,7 +2444,7 @@ def _change_booking(job, ref, side):
     biz = ref["repairer_business"] or ref["repairer_name"] or "The repairer"
     me, me_first = ("Owner", _first_name(job["name"] or "") or "The owner") if side == "owner" else (biz, biz)
     to = "repairer:" + mv["rid"] if side == "owner" else "owner"
-    href = ("/job/" + job["brief_token"]) if side == "owner" else ("/s/" + job["token"])
+    href = ("/repairer/jobs/" + job["brief_token"]) if side == "owner" else ("/owner/jobs/" + job["token"])
     van, channel = job["van"] or "van", side + " page"
     clear = dict(move_date="", move_time="", move_by="", move_at="", move_note="")
     step = clean(request.form.get("step"), 12)
@@ -2448,7 +2509,7 @@ def _change_booking(job, ref, side):
         flash(f"Booking moved to {mv['new_label']}. We've told {mv['other']}.", "ok")
 
 
-@app.post("/s/<token>/change-booking")
+@app.post("/owner/jobs/<token>/change-booking")
 def status_change_booking(token):
     if not check_csrf():
         abort(400, "Bad form token. Go back and try again.")
@@ -2459,7 +2520,7 @@ def status_change_booking(token):
     return redirect(url_for("status", token=token))
 
 
-@app.post("/job/<token>/change-booking")
+@app.post("/repairer/jobs/<token>/change-booking")
 @repairer_required
 def repairer_change_booking(token):
     if not check_csrf():
@@ -2482,7 +2543,7 @@ def _counter_passed(ref):
     return (day, _hhmm_to_mins(ref["counter_time"] or "") or 24 * 60) < (now.date().isoformat(), now.hour * 60 + now.minute)
 
 
-@app.post("/brief/<token>/respond")
+@app.post("/repairer/jobs/<token>/respond")
 def brief_respond(token):
     """Repairer taps a button on their brief page; status updates itself."""
     job = db.by_brief_token(con, token)
@@ -2506,9 +2567,6 @@ def brief_respond(token):
         price_num = int(re.sub(r"\D", "", price) or 0)
         rng = _quote_range_numbers(job, db.get_repairer(con, ref["repairer_id"]) if ref else None)
         if not price_num or ((rng and not (rng[0] <= price_num <= rng[1])) or not rng) and not note:
-            if request.referrer and "/repairer/briefs" in request.referrer:
-                flash("Please add a reason why this quote is outside the estimated range.", "error")
-                return redirect(request.referrer)
             return redirect(url_for("repairer_job", token=token) + "?r=quote-error#brief-actions")
         if re.fullmatch(r"\d+", price):
             price = "$" + f"{price_num:,}"
@@ -2645,12 +2703,10 @@ def brief_respond(token):
               else "booked" if status == "booked" else "accepted")
     if action == "quote" and session.get("repairer_id"):
         return redirect(url_for("repairer_briefs") + "#job-" + job["id"])
-    if request.referrer and "/repairer/briefs" in request.referrer:
-        return redirect(url_for("repairer_briefs") + "#job-" + job["id"])
     return redirect(url_for("repairer_job", token=token) + "?r=" + thanks + "#brief-actions")
 
 
-@app.post("/brief/<token>/request-review")
+@app.post("/repairer/jobs/<token>/request-review")
 def brief_request_review(token):
     """Repairer asks Ben to complete the job after showing proof."""
     job = db.by_brief_token(con, token)
@@ -2672,7 +2728,7 @@ def brief_request_review(token):
     return redirect(url_for("repairer_job", token=token) + "?r=review#brief-actions")
 
 
-@app.post("/brief/<token>/messages")
+@app.post("/repairer/jobs/<token>/messages")
 def brief_message_send(token):
     """Repairer sends a thread message from the bottom of their brief page."""
     job = db.by_brief_token(con, token)
@@ -2860,20 +2916,6 @@ def account_login():
         if session.get("owner"):
             return redirect(url_for("owner_dashboard"))
     return _unified_login()
-
-
-@app.route("/admin/login", methods=["GET", "POST"])
-def login():
-    if request.method == "GET":
-        return redirect(url_for("account_login", next=request.args.get("next") or None))
-    return _unified_login()
-
-
-@app.get("/admin/logout")
-def logout():
-    session.pop("admin", None)
-    session.pop("test_switch", None)
-    return redirect(url_for("index"))
 
 
 def _owner_rank(job, refs):
@@ -3071,14 +3113,6 @@ def _earnings(tzname):
             "coming": money(coming), "next_invoice": _short_date(_next_invoice_day(today))}
 
 
-@app.get("/admin/reports")  # the old address still works
-@app.get("/admin/stats")
-@admin_required
-def admin_reports():
-    """Stats live on the dashboard; old links still land on them."""
-    return redirect(url_for("dashboard"))
-
-
 def _admin_stats():
     """Everything the dashboard's stats cards show."""
     tzname = os.environ.get("CONCIERGE_TZ", DEFAULT_TZ)
@@ -3086,7 +3120,7 @@ def _admin_stats():
                 time_stats=_time_stats([dict(j) for j in db.listing(con, "all")]))
 
 
-@app.get("/admin/repairers/<repairer_id>/stats")
+@app.get("/concierge/repairers/<repairer_id>/stats")
 @admin_required
 def admin_repairer_stats(repairer_id):
     """One repairer's stats, opened from their card on the Repairers page."""
@@ -3098,7 +3132,7 @@ def admin_repairer_stats(repairer_id):
                            periods=_all_periods(events, os.environ.get("CONCIERGE_TZ", DEFAULT_TZ)))
 
 
-@app.get("/admin")
+@app.get("/concierge/jobs")
 @admin_required
 def admin():
     """Concierge's jobs, by who they're waiting on. The calendar is a view of this page."""
@@ -3246,7 +3280,7 @@ def _since_words(stamp):
     return "today" if n <= 0 else "yesterday" if n == 1 else f"{day.day} {day:%b}, {n} days ago"
 
 
-@app.get("/admin/job/<job_id>")
+@app.get("/concierge/jobs/<job_id>")
 @admin_required
 def admin_job(job_id):
     job = db.get(con, job_id)
@@ -3426,7 +3460,7 @@ def admin_job(job_id):
                            statuses=db.STATUSES, csrf=csrf_token())
 
 
-@app.post("/admin/job/<job_id>")
+@app.post("/concierge/jobs/<job_id>")
 @admin_required
 def admin_job_post(job_id):
     if not check_csrf():
@@ -3611,14 +3645,14 @@ def _last_text(job_id, prefix, after):
     return row["created_at"] if row else None
 
 
-@app.get("/dashboard")
+@app.get("/concierge")
 @admin_required
 def dashboard():
     return render_template("dashboard.html", tasks=_attention(),
                            pretty=pretty, csrf=csrf_token(), **_admin_stats())
 
 
-@app.post("/admin/followups/mark")
+@app.post("/concierge/follow-ups/mark")
 @admin_required
 def followup_mark():
     if not check_csrf():
@@ -3944,7 +3978,7 @@ def _save_repairer_logo(rid, upload):
     return name
 
 
-@app.get("/admin/repairers")
+@app.get("/concierge/repairers")
 @admin_required
 def repairer_admin():
     palette = ["#0d4472", "#1498dd", "#1f6b46", "#b45f12", "#6d4c9f", "#8c3a22"]
@@ -3994,7 +4028,7 @@ def repairer_admin():
                            counts=db.counts(con), csrf=csrf_token())
 
 
-@app.post("/admin/repairers")
+@app.post("/concierge/repairers")
 @admin_required
 def repairer_admin_post():
     if not check_csrf():
@@ -4166,7 +4200,7 @@ def repairer_signup():
             if status == "pending":
                 flash("Application already received. Concierge will review it "
                       "and contact you about login details.", "ok")
-                return redirect(url_for("repairer_login"))
+                return redirect(url_for("account_login"))
             if status != "rejected":
                 flash("That email already has a repairer account. "
                       "Please sign in instead.", "error")
@@ -4205,20 +4239,6 @@ def repairer_signup_thanks():
 # repairer card). Owners deliberately have no login in the concierge phase:
 # their emailed/texted token link is their credential. Accounts for owners
 # belong to the future marketplace if it happens.
-
-@app.route("/repairer/login", methods=["GET", "POST"])
-def repairer_login():
-    if request.method == "GET":
-        return redirect(url_for("account_login"))
-    return _unified_login()
-
-
-@app.get("/repairer/logout")
-def repairer_logout():
-    session.pop("repairer_id", None)
-    session.pop("test_switch", None)
-    return redirect(url_for("index"))
-
 
 _PART_BANDS = None
 LABOUR_HOURS = {
@@ -4845,7 +4865,7 @@ def repairer_dashboard():
     view = _repairer_view()
     if view is None:
         session.pop("repairer_id", None)
-        return redirect(url_for("repairer_login"))
+        return redirect(url_for("account_login"))
     d, docs = view
     my_tz = d.get("timezone") or _tz_from_place(d.get("area") or "")
     today = datetime.datetime.now(_tz(my_tz)).date()
@@ -5228,14 +5248,13 @@ def _repairer_cta(ref):
     return ({"quoted": 5, "booked": 6, "done": 7}.get(st, 8), "")
 
 
-@app.get("/repairer/briefs")
 @app.get("/repairer/jobs")
 @repairer_required
 def repairer_briefs():
     view = _repairer_view()
     if view is None:
         session.pop("repairer_id", None)
-        return redirect(url_for("repairer_login"))
+        return redirect(url_for("account_login"))
     d, docs = view
     aggregate = bool(session.get("test_switch"))
     refs, completed_refs = _repairer_job_cards(d, aggregate)
@@ -5400,14 +5419,7 @@ def _calendar_data(repairer_id=None, owner_email=None):
             "prev_y": prev_y, "prev_m": prev_m, "next_y": next_y, "next_m": next_m}
 
 
-@app.get("/repairer/calendar")
-@repairer_required
-def repairer_calendar():
-    """The calendar is a view of the Jobs page; old links still land on it."""
-    return redirect(url_for("repairer_briefs", view="calendar", w=request.args.get("w") or None))
-
-
-@app.get("/owner/calendar")
+@app.get("/owner/bookings")
 @owner_required
 def owner_calendar():
     """The owner's repair visits: same month grid as the other accounts."""
@@ -5563,13 +5575,6 @@ def _week_data(view, repairer=None, owner_email=None, offers=()):
             "is_this_week": monday == today - datetime.timedelta(days=today.weekday())}
 
 
-@app.get("/calendar")
-@admin_required
-def concierge_calendar():
-    """The calendar is a view of the Jobs page; old links still land on it."""
-    return redirect(url_for("admin", view="calendar", w=request.args.get("w") or None, r=request.args.get("r") or None))
-
-
 def _ics_escape(text):
     return (text or "").replace("\\", "\\\\").replace(";", "\\;") \
         .replace(",", "\\,").replace("\n", "\\n")
@@ -5680,7 +5685,6 @@ def _concierge_feed_state():
     return token, feed_url, last_label
 
 
-@app.get("/appointments/<appointment_id>.ics")  # the old address still works
 @app.get("/bookings/<appointment_id>.ics")
 def appointment_ics(appointment_id):
     appt = db.get_appointment(con, appointment_id)
@@ -5705,7 +5709,7 @@ def appointment_ics(appointment_id):
                     headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
-@app.post("/repairer/calendar-feed-token")
+@app.post("/repairer/calendar-link")
 @repairer_required
 def repairer_feed_token():
     if not check_csrf():
@@ -5720,7 +5724,7 @@ def repairer_feed_token():
     return redirect(url_for("repairer_briefs", view="calendar") + "#cal-sync")
 
 
-@app.post("/calendar-feed-token")
+@app.post("/concierge/calendar-link")
 @admin_required
 def concierge_feed_token():
     if not check_csrf():
@@ -5757,7 +5761,7 @@ def repairer_licences():
     view = _repairer_view()
     if view is None:
         session.pop("repairer_id", None)
-        return redirect(url_for("repairer_login"))
+        return redirect(url_for("account_login"))
     d, docs = view
     return render_template("repairer_licences.html", repairer=d,
                            license_docs=docs, license_types=LICENSE_TYPES,
@@ -5829,7 +5833,7 @@ def repairer_profile():
     view = _repairer_view()
     if view is None:
         session.pop("repairer_id", None)
-        return redirect(url_for("repairer_login"))
+        return redirect(url_for("account_login"))
     d, docs = view
     return render_template("repairer_profile.html", repairer=d,
                            timezones=TIMEZONES, signup_categories=SIGNUP_CATEGORIES,
@@ -5841,7 +5845,7 @@ def repairer_profile():
                            csrf=csrf_token())
 
 
-@app.post("/repairer/licenses")
+@app.post("/repairer/licences")
 @repairer_required
 def repairer_license_upload():
     if not check_csrf():
@@ -5875,7 +5879,7 @@ def repairer_license_upload():
     return redirect(url_for("repairer_licences"))
 
 
-@app.post("/repairer/licenses/delete")
+@app.post("/repairer/licences/delete")
 @repairer_required
 def repairer_license_delete():
     if not check_csrf():
@@ -5901,7 +5905,7 @@ def repairer_profile_update():
     r = db.get_repairer(con, rid)
     if not r:
         session.pop("repairer_id", None)
-        return redirect(url_for("repairer_login"))
+        return redirect(url_for("account_login"))
     service_type = clean(request.form.get("service_type"), 20)
     fields = {
         "name": clean(request.form.get("name"), 120) or r["name"],
@@ -5943,7 +5947,7 @@ def repairer_profile_update():
     return redirect(url_for("repairer_profile"))
 
 
-@app.get("/repairer/licenses/<license_id>/file")
+@app.get("/repairer/licences/<license_id>")
 @repairer_required
 def repairer_license_file(license_id):
     row = db.get_repairer_license(con, license_id)
@@ -5952,7 +5956,7 @@ def repairer_license_file(license_id):
     return send_from_directory(LICENSE_DIR, row["stored"])
 
 
-@app.get("/admin/repairers/<repairer_id>/licenses/<license_id>/file")
+@app.get("/concierge/repairers/<repairer_id>/licences/<license_id>")
 @admin_required
 def admin_license_file(repairer_id, license_id):
     row = db.get_repairer_license(con, license_id)
@@ -5961,7 +5965,7 @@ def admin_license_file(repairer_id, license_id):
     return send_from_directory(LICENSE_DIR, row["stored"])
 
 
-@app.get("/admin/job/<job_id>/preview")
+@app.get("/concierge/jobs/<job_id>/preview")
 @admin_required
 def admin_preview(job_id):
     """Both report pages, read-only, for the builder's Preview button."""
@@ -5971,7 +5975,7 @@ def admin_preview(job_id):
     return render_report_page(job, readonly=True)
 
 
-@app.get("/admin/job/<job_id>/brief")
+@app.get("/concierge/jobs/<job_id>/brief")
 @admin_required
 def admin_brief(job_id):
     job = db.get(con, job_id)
@@ -5980,7 +5984,7 @@ def admin_brief(job_id):
     return render_report_page(job, readonly=True, only="repairer")
 
 
-@app.get("/admin/job/<job_id>/report")
+@app.get("/concierge/jobs/<job_id>/report")
 @admin_required
 def admin_report(job_id):
     job = db.get(con, job_id)
@@ -5990,7 +5994,7 @@ def admin_report(job_id):
     return page
 
 
-@app.post("/admin/job/<job_id>/report.json")
+@app.post("/concierge/jobs/<job_id>/report")
 @admin_required
 def admin_report_save(job_id):
     job = db.get(con, job_id)
@@ -6005,7 +6009,7 @@ def admin_report_save(job_id):
     return {"ok": True}
 
 
-@app.get("/admin/upload/<upload_id>")
+@app.get("/concierge/files/<upload_id>")
 @admin_required
 def admin_upload(upload_id):
     row = con.execute("SELECT * FROM uploads WHERE id = ?", (upload_id,)).fetchone()
@@ -6014,7 +6018,7 @@ def admin_upload(upload_id):
     return send_from_directory(UPLOAD_DIR, row["stored"], mimetype=row["mime"] or None)
 
 
-@app.get("/s/<token>/file/<upload_id>")
+@app.get("/owner/jobs/<token>/files/<upload_id>")
 def status_upload(token, upload_id):
     """An owner's own photo or video, via their job link."""
     job = db.by_token(con, token)
@@ -6395,12 +6399,8 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
         if endpoint:
             page = page.replace('id="top-brand" href="#"',
                                 f'id="top-brand" href="{url_for(endpoint)}"')
-    if acct and acct["type"] == "Repairer":
-        page = page.replace('href="/admin/logout"', 'href="/repairer/logout"')
-    elif acct and acct["type"] == "Owner":
-        page = page.replace('href="/admin/logout"', 'href="/account/logout"')
-    elif not acct:
-        page = page.replace('href="/admin/logout"', 'href="/admin/login"')
+    if not acct:
+        page = page.replace('href="/logout"', 'href="/login"')
         page = page.replace(">Log out<", ">Log in<")
     if not readonly:
         hook = ("<script>window.REPORT_SAVE_URL = "
@@ -6422,7 +6422,7 @@ LABELS = {
 
 @app.after_request
 def no_cache_reports(response):
-    if request.path.startswith("/s/") or "/report" in request.path:
+    if request.path.startswith("/owner/jobs/") or "/report" in request.path:
         response.headers["Cache-Control"] = "no-store"
     return response
 

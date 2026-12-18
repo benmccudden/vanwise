@@ -109,7 +109,7 @@ try:
 
     c3 = site_app.app.test_client()
     c3.set_cookie("__session", token("ben-clerk@example.com"))
-    r = c3.get("/dashboard")
+    r = c3.get("/concierge")
     check("clerk admin bridge opens dashboard",
           r.status_code == 200 and b"Dashboard" in r.data)
 finally:

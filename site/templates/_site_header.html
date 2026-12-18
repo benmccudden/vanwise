@@ -31,11 +31,11 @@
           </span>
           <span class="acct-links">
             {% if local_account.type == 'Concierge' %}
-            <a href="{{ url_for('logout') }}">Log out</a>
+            <a href="{{ url_for('account_logout') }}">Log out</a>
             {% elif local_account.type == 'Repairer' %}
             <a href="{{ url_for('repairer_profile') }}">Profile</a>
             <a href="{{ url_for('repairer_licences') }}">Licences</a>
-            <a href="{{ url_for('repairer_logout') }}">Log out</a>
+            <a href="{{ url_for('account_logout') }}">Log out</a>
             {% else %}
             <a href="{{ url_for('account_logout') }}">Log out</a>
             {% endif %}

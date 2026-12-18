@@ -131,7 +131,7 @@
       <p class="brief-thanks" id="brief-booked-note">__BOOKED_NOTE__</p>
       <p class="brief-thanks" id="brief-quoted-note">__QUOTED_NOTE__</p>
       <div id="brief-counter">__COUNTER_HTML__</div>
-      <form method="post" action="/brief/__BRIEF_TOKEN__/respond" class="brief-quote" id="brief-quote-form" data-existing-quote="__EXISTING_QUOTE__" data-existing-date="__EXISTING_DATE__" data-existing-time="__EXISTING_TIME__">
+      <form method="post" action="/repairer/jobs/__BRIEF_TOKEN__/respond" class="brief-quote" id="brief-quote-form" data-existing-quote="__EXISTING_QUOTE__" data-existing-date="__EXISTING_DATE__" data-existing-time="__EXISTING_TIME__">
         <input type="hidden" name="action" value="quote">
         <input type="hidden" name="quote_price" id="brief-quote-price-hidden">
         <div class="brief-amount-row">
@@ -172,7 +172,7 @@
         <button type="submit" class="brief-btn primary brief-quote-send" id="brief-quote-send">Accept &amp; send quote</button>
       </form>
       <div class="brief-respond-btns" id="brief-secondary-actions">
-        <form method="post" action="/brief/__BRIEF_TOKEN__/respond">
+        <form method="post" action="/repairer/jobs/__BRIEF_TOKEN__/respond">
           <input type="hidden" name="action" value="decline">
           <button type="submit" class="brief-btn ghost" id="brief-pass-btn">Can't do this one</button>
         </form>

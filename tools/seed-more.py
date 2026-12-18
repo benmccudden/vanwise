@@ -197,7 +197,7 @@ def booked_job(R, diary, key, date, outcome):
             db.update_referral(con, f2, "declined", "Not selected: owner booked another repairer")
             notice(j, "repairer:" + r2["id"], "lost",
                    f"{row['name'].split()[0]} booked another repairer for the {row['van']}. Thanks for quoting.",
-                   "/job/" + row["brief_token"], booked)
+                   "/repairer/jobs/" + row["brief_token"], booked)
         read_up_to_now(j, "repairer:" + r2["id"])
     appt = D.book(j, fid, rep, days, start=hhmm(start), mins=length, booked_days=ago(booked),
                   appt_status="cancelled" if outcome == "cancelled" else "scheduled")
@@ -205,7 +205,7 @@ def booked_job(R, diary, key, date, outcome):
     con.commit()
     rkey, first = "repairer:" + rep["id"], row["name"].split()[0]
     notice(j, rkey, "booked:" + appt, f"{first} booked you for the {row['van']} on {date:%a} {date.day} {date:%b}.",
-           "/job/" + row["brief_token"], booked)
+           "/repairer/jobs/" + row["brief_token"], booked)
     mobile = key in ("SC", "GC") or where.get("where") == "van"
     if mobile and (outcome != "future" or rnd.random() < 0.6):
         loc = ({"kind": "home", "park": "", "site": "", "address": f"{rnd.choice(STREETS)}, {row['suburb']} QLD", "note": ""}
@@ -225,9 +225,9 @@ def booked_job(R, diary, key, date, outcome):
         D.set_ref(fid, fee_waived_at=iso(gone + datetime.timedelta(minutes=40)))
         gone += datetime.timedelta(minutes=40)
         notice(j, rkey, "cancelled:" + appt, f"The booking for {first}'s {row['van']} was cancelled. Nothing more to do.",
-               "/job/" + row["brief_token"], gone)
+               "/repairer/jobs/" + row["brief_token"], gone)
         notice(j, "owner", "cancelled:" + appt, f"Your booking with {rep['business']} was cancelled. Message Ben if you need help.",
-               "/s/" + row["token"], gone)
+               "/owner/jobs/" + row["token"], gone)
     elif outcome != "future":
         done = visit + datetime.timedelta(minutes=length + rnd.randint(0, 70))
         D.finish(j, fid, rep, ago(done))

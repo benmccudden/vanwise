@@ -13,7 +13,7 @@ ADMIN_PASSWORD=pick-one ./site/run.sh    # serves http://127.0.0.1:8099
 
 - Public site: `/`
 - Intake form: `/start`
-- Owner login: `/admin/login`
+- Owner login: `/login`
 - Health check: `/healthz`
 
 `site/run.sh` defaults `ADMIN_PASSWORD` to `change-me` and `PORT` to `8099`
@@ -23,7 +23,7 @@ for local testing only. Set a real password before anything is public.
 
 | Variable | Required | What it does |
 |---|---|---|
-| `ADMIN_PASSWORD` | Yes, in production | Password for `/admin/login`. Without it the admin cannot log in. |
+| `ADMIN_PASSWORD` | Yes, in production | Password for `/login`. Without it the admin cannot log in. |
 | `SECRET_KEY` | No | Session signing key. If unset, one is generated into `data/secret_key`. Set it in production so it survives data resets. |
 | `PAYMENT_URL` | For card payment | A Stripe Payment Link. Empty means the thanks page tells the customer to ring Ben and pay by phone. The job id is appended as `client_reference_id`, so the Stripe payment carries the job ref. |
 | `STRIPE_WEBHOOK_SECRET` | For payment records | `whsec_...` for `POST /stripe/webhook`. Jobs start unpaid. When Stripe sends `checkout.session.completed`, the job is marked paid with the payment intent as its reference. Empty disables the endpoint (503), and Ben marks jobs paid by hand on the job page. |
@@ -44,16 +44,16 @@ for local testing only. Set a real password before anything is public.
    (gas smell, smoke, sparks, hot battery) creates a free closed job and
    lands on an advice page instead – no payment step.
 2. Everyone else lands on the thanks page with their job link
-   (`/s/<token>`) and, if `PAYMENT_URL` is set, a pay-by-card button. The
+   (`/owner/jobs/<token>`) and, if `PAYMENT_URL` is set, a pay-by-card button. The
    customer stays on this site. Jobs start unpaid: with
    `STRIPE_WEBHOOK_SECRET` set, Stripe's webhook marks them paid, otherwise
    Ben marks them paid on the job page. The pay button is also on the
    customer's job page.
-3. Ben logs in at `/admin/login` and works the job list / dashboard.
+3. Ben logs in at `/login` and works the job list / dashboard.
 4. **Open report builder** builds the one-page report from the job data
    (nothing retyped), saves a draft to the job as he types, and Ben marks
    it ready when the PDF and video are sent.
-5. The customer reads the report at `/s/<token>/report` and can print or
+5. The customer reads the report at `/owner/jobs/<token>/report` and can print or
    save it as a PDF from there. They can also add more photos from their
    status page at any time.
 
@@ -66,7 +66,7 @@ Statuses: `new` → `building` → `ready` → `sent` → `closed`.
   set) and/or email (if SMTP is set). Every attempt lands on the job's
   Activity timeline, so a missing SMTP config shows up as "not configured"
   instead of silence.
-- **Repairers**: `/admin/repairers` is Ben's directory (business, contact,
+- **Repairers**: `/concierge/repairers` is Ben's directory (business, contact,
   area, categories). On a job page, **Repair brief** sends the repairer
   page (`?tab=repairer` deep link). Sharing is covered by the purchase
   agreement (intake tick-box, terms §2/§10, privacy page; owners can
@@ -77,9 +77,9 @@ Statuses: `new` → `building` → `ready` → `sent` → `closed`.
 - **Activity timeline**: every job logs intake, photos added, payments,
   publishing, status changes, brief sends and Ben's own notes (`Add a
   note`) in one list.
-- **Follow-ups**: the dashboard (`/dashboard`, the post-login landing page)
+- **Follow-ups**: the dashboard (`/concierge`, the post-login landing page)
   surfaces briefs sent 3+ days ago with no reply and assessments sent 7+
-  days ago, to prompt a chase-up. The jobs page (`/admin`) is tiles +
+  days ago, to prompt a chase-up. The jobs page (`/concierge/jobs`) is tiles +
   search + list only.
 
 ## Put it on a public server

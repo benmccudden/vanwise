@@ -50,31 +50,31 @@ def book():
 owner, tok, job, page = book()
 check("new job is not told it is paid", "Payment is through" not in page)
 check("thanks page has the pay button", "client_reference_id=" + job in page)
-check("job page has the pay button", "client_reference_id=" + job in owner.get("/s/" + tok).text)
+check("job page has the pay button", "client_reference_id=" + job in owner.get("/owner/jobs/" + tok).text)
 
 admin = site.app.test_client()
 for bad in ("https://evil.example/", "//evil.example", "/\\evil.example", "/\t/evil.example", "evil"):
-    r = admin.post("/admin/login", query_string={"next": bad}, data={"password": "test-pass"})
-    check("login ignores next=" + repr(bad), r.headers["Location"] == "/dashboard")
-r = admin.post("/admin/login", query_string={"next": "/admin"}, data={"password": "test-pass"})
-check("login follows a local next", r.headers["Location"] == "/admin")
+    r = admin.post("/login", query_string={"next": bad}, data={"password": "test-pass"})
+    check("login ignores next=" + repr(bad), r.headers["Location"] == "/concierge")
+r = admin.post("/login", query_string={"next": "/concierge/jobs"}, data={"password": "test-pass"})
+check("login follows a local next", r.headers["Location"] == "/concierge/jobs")
 
-check("job list flags unpaid", "pill unpaid" in admin.get("/admin").text)
-check("unpaid filter finds it", job in admin.get("/admin?status=unpaid").text)
-check("unpaid job is not in the build queue", "not yet built" not in admin.get("/dashboard").text)
-page = admin.get("/admin/job/" + job).text
+check("job list flags unpaid", "pill unpaid" in admin.get("/concierge/jobs").text)
+check("unpaid filter finds it", job in admin.get("/concierge/jobs?status=unpaid").text)
+check("unpaid job is not in the build queue", "not yet built" not in admin.get("/concierge").text)
+page = admin.get("/concierge/jobs/" + job).text
 check("job page waits for payment", "Waiting for payment" in page)
 
 
 def toggle(ref=""):
-    admin.post("/admin/job/" + job, data={"csrf": csrf(page), "action": "paid", "payment_ref": ref})
-    return admin.get("/admin/job/" + job).text
+    admin.post("/concierge/jobs/" + job, data={"csrf": csrf(page), "action": "paid", "payment_ref": ref})
+    return admin.get("/concierge/jobs/" + job).text
 
 
 out = toggle("by phone")
 check("mark paid by hand", "Mark Unpaid" in out and "by phone" in out)
-check("paid job joins the build queue", "not yet built" in admin.get("/dashboard").text)
-check("pay button gone once paid", "client_reference_id" not in owner.get("/s/" + tok).text)
+check("paid job joins the build queue", "not yet built" in admin.get("/concierge").text)
+check("pay button gone once paid", "client_reference_id" not in owner.get("/owner/jobs/" + tok).text)
 check("mark unpaid again", "Waiting for payment" in toggle())
 
 
@@ -90,9 +90,9 @@ def stripe(payment_status, secret="whsec_test"):
 
 check("forged webhook refused", stripe("paid", "wrong") == 400)
 stripe("unpaid")
-check("unpaid checkout leaves the job unpaid", "Waiting for payment" in admin.get("/admin/job/" + job).text)
+check("unpaid checkout leaves the job unpaid", "Waiting for payment" in admin.get("/concierge/jobs/" + job).text)
 check("webhook accepted", stripe("paid") == 200)
-page = admin.get("/admin/job/" + job).text
+page = admin.get("/concierge/jobs/" + job).text
 check("webhook marks the job paid", "Mark Unpaid" in page and "pi_1" in page)
 check("customer sees payment through", "Payment is through" in owner.get("/thanks/" + tok).text)
 

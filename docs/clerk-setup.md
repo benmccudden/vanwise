@@ -20,7 +20,7 @@ Clerk script is not loaded.
    - `CLERK_SECRET_KEY=sk_test_...` (server-only; used to look up the
      Clerk user behind a session token)
 2. Set `ADMIN_EMAIL=...` to Ben's Clerk email. A Clerk session with that
-   email resolves to type **Concierge** and also opens `/admin` (the local
+   email resolves to type **Concierge** and also opens `/concierge` (the local
    admin password keeps working as a fallback).
 3. Bench repairers: sign in with Clerk using the same email as their
    repairer record and they resolve to type **Repairer** (business name

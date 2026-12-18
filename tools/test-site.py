@@ -49,15 +49,15 @@ def post(path, fields):
         return r.status, r.read().decode("utf-8", "replace"), r.geturl()
 
 
-status, page, _ = post("/admin/login", {"password": PASSWORD})
+status, page, _ = post("/login", {"password": PASSWORD})
 check("login", status == 200, "status " + str(status))
 check("login reached the job list", "Jobs" in page)
-status, page = get("/dashboard")
+status, page = get("/concierge")
 check("account dropdown shows local admin identity",
       "acct-panel" in page and "type-concierge" in page and ">Concierge<" in page)
 status, page = get("/")
 check("logged-in home goes to dashboard",
-      "Needs your attention" in page and 'class="brand" href="/dashboard"' in page)
+      "Needs your attention" in page and 'class="brand" href="/concierge"' in page)
 status, page = get("/start")
 check("concierge cannot open owner intake", "Needs your attention" in page)
 status, page = get("/account/me")
@@ -71,9 +71,9 @@ except urllib.error.HTTPError as exc:
 check("account switch endpoint disabled by default", status == 404)
 status, page = get("/owner")
 check("owner dashboard gates non-owners", "Your Assessments" not in page)
-status, page = get("/admin")
+status, page = get("/concierge/jobs")
 check("jobs page sections present", "job-lists" in page and "dash-search" in page)
-status, page = get("/dashboard")
+status, page = get("/concierge")
 check("dashboard page has attention summary, no tiles",
       status == 200 and "To do" in page
       and "Time per job" in page and "dash-tile" not in page)
@@ -84,19 +84,19 @@ check("logged-in top bar shows concierge links",
       "loggedin-bar" in page and "Repairers</a>" in page
       and "Concierge" in page)
 
-status, page = get("/admin/job/" + JOB)
+status, page = get("/concierge/jobs/" + JOB)
 check("job detail", status == 200)
 check("job shows the owner's story", "12V fridge does not cool" in page)
-check("job shows the photo", "/admin/upload/" in page)
+check("job shows the photo", "/concierge/files/" in page)
 check("owner contact strip up top",
       "job-contact" in page and "0400 000 000" in page and "Bargara QLD" in page)
 check("recommended repairer labelled", "Recommended" in page)
 check("picker rows include repairer logos", "repairer-logos" in page
       and "Payments:" not in page.split("Pick a Repairer")[1].split("Send them")[0])
 check("navbar user icon has tip link when logged in",
-      "nav-user-wrap" in page and "nav-tip" in page and "/admin/logout" in page)
+      "nav-user-wrap" in page and "nav-tip" in page and "/logout" in page)
 
-status, page = get("/admin/job/" + JOB + "/report")
+status, page = get("/concierge/jobs/" + JOB + "/report")
 check("assessment builder", status == 200)
 check("builder tabs name both documents",
       ">Assessment</button>" in page and ">Repair Brief</button>" in page)
@@ -142,7 +142,7 @@ state = {
 }
 
 req = urllib.request.Request(
-    BASE + "/admin/job/" + JOB + "/report.json",
+    BASE + "/concierge/jobs/" + JOB + "/report",
     data=json.dumps(state).encode(),
     method="POST",
 )
@@ -150,25 +150,25 @@ req.add_header("Content-Type", "application/json")
 with opener.open(req, timeout=20) as r:
     saved = json.loads(r.read().decode())
 check("draft saves against the job", saved.get("ok") is True)
-status, page = get("/admin/job/" + JOB)
+status, page = get("/concierge/jobs/" + JOB)
 check("close job button present", "Close Job" in page)
 
-status, page = get("/admin/job/" + JOB)
+status, page = get("/concierge/jobs/" + JOB)
 csrf = re.search(r'name="csrf" value="([^"]+)"', page)
 check("job page carries a form token", bool(csrf))
 if csrf:
-    status, page, url = post("/admin/job/" + JOB,
+    status, page, url = post("/concierge/jobs/" + JOB,
                              {"csrf": csrf.group(1), "action": "ready"})
     check("publish", status == 200)
     check("job is marked ready", "Assessment ready" in page or "published" in page.lower())
 
 # Concierge ops: repairer directory, brief send gating, comms note, webhook.
-status, page = get("/admin/repairers")
+status, page = get("/concierge/repairers")
 check("repairers page", status == 200 and "Add a Repairer" in page)
 rcsrf = re.search(r'name="csrf" value="([^"]+)"', page)
 repairer_id = None
 if rcsrf:
-    status, page, _ = post("/admin/repairers", {
+    status, page, _ = post("/concierge/repairers", {
         "csrf": rcsrf.group(1), "action": "add", "name": "Test Repairer",
         "business": "Test Repairer Co", "phone": "0400 111 222",
         "email": "testrep@example.com",
@@ -197,16 +197,16 @@ bseg = page[bseg_i:2400 + bseg_i] if bseg_i >= 0 else ""
 check("doc-backed licence shows green ticked chip",
       'rep-chip ok' in bseg and "Electrical (exp" in bseg)
 
-status, page, _ = post("/repairer/login",
+status, page, _ = post("/login",
                        {"email": "testrep@example.com", "password": "wrong"})
 check("repairer wrong password rejected", "not recognised" in page)
 status, page = get("/repairer")
 check("repairer dashboard gates anon", "Repairer Login" in page)
-status, page, _ = post("/repairer/login",
+status, page, _ = post("/login",
                        {"email": "testrep@example.com", "password": "testrep123"})
 check("repairer login and empty dashboard",
       "Test Repairer Co" in page and "No briefs yet" in page)
-status, page = get("/repairer/logout")
+status, page = get("/logout")
 status, page = get("/repairer")
 check("repairer logout works", "Repairer Login" in page)
 
@@ -233,26 +233,26 @@ if scsrf_m:
     status, page, _ = post("/repairer/signup", good)
     check("duplicate pending sign-up is recognised",
           "Application already received" in page)
-    status, page, _ = post("/repairer/login",
+    status, page, _ = post("/login",
                            {"email": "signup-test@example.com",
                             "password": "whatever123"})
     check("pending repairer cannot log in", "not recognised" in page)
-    status, page = get("/admin/repairers")
+    status, page = get("/concierge/repairers")
     acsrf_m = re.search(r'name="csrf" value="([^"]+)"', page)
     app_m = re.search(r"Signup Test Repairs.*?name=\"repairer_id\" value=\"([^\"]+)\"",
                       page, re.S)
     check("application listed for approval",
           ">Pending<" in page and bool(app_m))
     if acsrf_m and app_m:
-        status, page, _ = post("/admin/repairers", {
+        status, page, _ = post("/concierge/repairers", {
             "csrf": acsrf_m.group(1), "action": "approve",
             "repairer_id": app_m.group(1)})
         check("approval clears the pending list",
               "Applications Awaiting Approval" not in page)
-        status, page = get("/admin/repairers")
+        status, page = get("/concierge/repairers")
         acsrf_m = re.search(r'name="csrf" value="([^"]+)"', page)
         if acsrf_m:
-            status, page, _ = post("/admin/repairers", {
+            status, page, _ = post("/concierge/repairers", {
                 "csrf": acsrf_m.group(1), "action": "edit",
                 "repairer_id": app_m.group(1), "name": "Sam Tester",
                 "business": "Signup Test Repairs", "phone": "0400 999 888",
@@ -261,47 +261,47 @@ if scsrf_m:
                 "payments": ["Cash", "Bank Transfer"], "hourly_rate": "130",
                 "service_type": "Mobile", "notes": "Suite applicant",
                 "password": "signup123"})
-        status, page, _ = post("/repairer/login",
+        status, page, _ = post("/login",
                                {"email": "signup-test@example.com",
                                 "password": "signup123"})
         check("approved repairer can log in", "Signup Test Repairs" in page)
-        status, page = get("/repairer/logout")
-        status, page = get("/admin/repairers")
+        status, page = get("/logout")
+        status, page = get("/concierge/repairers")
         acsrf_m = re.search(r'name="csrf" value="([^"]+)"', page)
         if acsrf_m:
-            status, page, _ = post("/admin/repairers", {
+            status, page, _ = post("/concierge/repairers", {
                 "csrf": acsrf_m.group(1), "action": "delete",
                 "repairer_id": app_m.group(1)})
         check("signup test repairer cleaned up",
               "Signup Test Repairs" not in page)
 
-status, page = get("/admin/job/" + JOB)
+status, page = get("/concierge/jobs/" + JOB)
 jcsrf = re.search(r'name="csrf" value="([^"]+)"', page)
 if jcsrf and repairer_id:
     csrf = jcsrf.group(1)
-    status, page, _ = post("/admin/job/" + JOB, {
+    status, page, _ = post("/concierge/jobs/" + JOB, {
         "csrf": csrf, "action": "referral-send", "repairer_id": repairer_id})
     check("brief sent recorded", "Brief sent to Test Repairer Co" in page)
-    status, page, _ = post("/repairer/login",
+    status, page, _ = post("/login",
                            {"email": "testrep@example.com",
                             "password": "testrep123"})
     check("repairer dashboard lists sent brief",
           "Briefs Sent to You" in page and "View repair brief" in page)
-    status, page = get("/repairer/briefs")
+    status, page = get("/repairer/jobs")
     check("repairer briefs page", status == 200 and "Decline" not in page
           and "Mark Booked" not in page
           and "Message about this job" not in page
           and "Likely fix" in page and "Estimated quote" in page
           and 'brief-owner">Test<' in page
           and "brief-quote-range" not in page)
-    mtok = re.search(r"/brief/([A-Za-z0-9_-]+)", page)
+    mtok = re.search(r"/repairer/jobs/([A-Za-z0-9_-]{12,})", page)
     status, page = get("/repairer/profile")
     check("repairer profile page", status == 200 and "Your Profile" in page
           and 'id="p-hourly"' in page)
     rcsrf2 = re.search(r'name="csrf" value="([^"]+)"', page)
     status, page = get("/repairer/licences")
     check("repairer licences page", status == 200 and "Upload Licence" in page)
-    status, page = get("/repairer/calendar")
+    status, page = get("/repairer/jobs?view=calendar")
     check("repairer calendar page", status == 200 and "Your Calendar" in page)
     if rcsrf2:
         status, page, _ = post("/repairer/profile",
@@ -312,19 +312,19 @@ if jcsrf and repairer_id:
                                 "area": "Bargara", "categories": "Fridge",
                                 "payments": ["Cash"], "service_type": "Workshop",
                                 "hourly_rate": "142"})
-        status, page = get("/admin/repairers")
+        status, page = get("/concierge/repairers")
         check("repairer profile edit updates hourly rate", "$142/hr" in page)
         if mtok:
-            status, page, _ = post("/brief/" + mtok.group(1) + "/messages",
+            status, page, _ = post("/repairer/jobs/" + mtok.group(1) + "/messages",
                                    {"message_text": "Repairer suite hello"})
-    get("/repairer/logout")
-    status, page = get("/admin/job/" + JOB)
+    get("/logout")
+    status, page = get("/concierge/jobs/" + JOB)
     check("repairer message shows in concierge activity",
           "Test Repairer Co: Repairer suite hello" in page)
-    m = re.search(r"/brief/([A-Za-z0-9_-]+)", urllib.parse.unquote(page))
+    m = re.search(r"/repairer/jobs/([A-Za-z0-9_-]{12,})", urllib.parse.unquote(page))
     check("brief link issued", bool(m))
     if m:
-        bstatus, bpage = get("/brief/" + m.group(1))
+        bstatus, bpage = get("/repairer/jobs/" + m.group(1) + "/brief")
         check("public brief page is repairer only",
               bstatus == 200 and '"only": "repairer"' in bpage)
         check("brief page carries action card without job summary",
@@ -333,77 +333,77 @@ if jcsrf and repairer_id:
               and "Can't do this one" in bpage and "Owner booked me in" not in bpage
               and 'id="brief-quote-date"' in bpage)
         check("brief page hides owner full name", "Test Owner" not in bpage)
-    bstatus, bpage = get("/admin/job/" + JOB + "/brief")
+    bstatus, bpage = get("/concierge/jobs/" + JOB + "/brief")
     check("admin brief page is repairer only",
           bstatus == 200 and '"only": "repairer"' in bpage)
     if m:
-        status, page, _ = post("/brief/" + m.group(1) + "/respond", {
+        status, page, _ = post("/repairer/jobs/" + m.group(1) + "/respond", {
             "action": "quote", "quote_price": "$450",
             "quote_note": "Can attend Friday"})
-        status, page = get("/admin/job/" + JOB)
+        status, page = get("/concierge/jobs/" + JOB)
         check("repairer quote updates status",
               ">quoted<" in page and "Quote $450" in page)
-        status, page, _ = post("/repairer/login",
+        status, page, _ = post("/login",
                                {"email": "testrep@example.com",
                                 "password": "testrep123"})
         status, page = get("/repairer")
         check("overview brief card shows my quote without reply button",
               "Your quote" in page and "$450" in page and "Reply / Quote" not in page)
-        get("/repairer/logout")
-        bstatus, bpage = get("/brief/" + m.group(1))
+        get("/logout")
+        bstatus, bpage = get("/repairer/jobs/" + m.group(1) + "/brief")
         check("brief page shows submitted quote", "Your quote: $450" in bpage)
-        status, page = get("/admin/job/" + JOB)
+        status, page = get("/concierge/jobs/" + JOB)
         rid_m = re.search(r'data-referral-id="([^"]+)"', page)
         check("sent so far carries referral id", bool(rid_m))
-        status, spage = get("/s/" + TOKEN)
+        status, spage = get("/owner/jobs/" + TOKEN)
         check("owner sees quote card", "Quote Received" in spage and "$450" in spage
               and "Change Booking" in spage and "change-booking-" in spage)
         ocsrf_c = re.search(r'name="csrf" value="([^"]+)"', spage)
         if rid_m and ocsrf_c:
-            status, page, _ = post("/s/" + TOKEN + "/confirm-booking",
+            status, page, _ = post("/owner/jobs/" + TOKEN + "/confirm-booking",
                                    {"csrf": ocsrf_c.group(1),
                                     "referral_id": rid_m.group(1)})
-            status, page = get("/admin/job/" + JOB)
+            status, page = get("/concierge/jobs/" + JOB)
             check("owner confirmation books referral",
                   ">booked<" in page and "Owner confirmed booking" in page)
         check("no manual referral status form",
               "Update status manually" not in page
               and 'name="status"' not in page)
-        status, page, final_url = post("/brief/" + m.group(1) + "/respond",
+        status, page, final_url = post("/repairer/jobs/" + m.group(1) + "/respond",
                                        {"action": "quote", "quote_price": "999"})
         check("outside-range quote without reason rejected",
               "Please add a reason why this quote is outside the estimated range" in page)
-        status, page, _ = post("/brief/" + m.group(1) + "/respond",
+        status, page, _ = post("/repairer/jobs/" + m.group(1) + "/respond",
                                {"action": "booked"})
-        status, page = get("/admin/job/" + JOB)
+        status, page = get("/concierge/jobs/" + JOB)
         check("repairer booked tap updates status", ">booked<" in page)
-        status, page, _ = post("/s/" + TOKEN + "/complete",
+        status, page, _ = post("/owner/jobs/" + TOKEN + "/complete",
                                {"csrf": ocsrf_c.group(1)})
         check("owner cannot complete before repairer",
               "marked this job done yet" in page)
-        status, page, _ = post("/brief/" + m.group(1) + "/respond",
+        status, page, _ = post("/repairer/jobs/" + m.group(1) + "/respond",
                                {"action": "complete"})
-        status, page, _ = post("/brief/" + m.group(1) + "/request-review",
+        status, page, _ = post("/repairer/jobs/" + m.group(1) + "/request-review",
                                {"review_note": "Suite proof: job finished, invoice sent"})
-        status, page = get("/admin/job/" + JOB)
+        status, page = get("/concierge/jobs/" + JOB)
         check("review request shows on job page for manual completion",
               "Review requested" in page and "Complete Job Manually" in page)
-        status, page, _ = post("/s/" + TOKEN + "/complete",
+        status, page, _ = post("/owner/jobs/" + TOKEN + "/complete",
                                {"csrf": ocsrf_c.group(1)})
-        status, page = get("/admin/job/" + JOB)
+        status, page = get("/concierge/jobs/" + JOB)
         check("both sides confirm completion", ">done<" in page)
-        status, page, _ = post("/s/" + TOKEN + "/paid",
+        status, page, _ = post("/owner/jobs/" + TOKEN + "/paid",
                                {"csrf": ocsrf_c.group(1)})
-        status, spage = get("/s/" + TOKEN)
+        status, spage = get("/owner/jobs/" + TOKEN)
         check("owner marks paid", "Paid ✓" in spage)
-        status, page = get("/admin/repairers")
+        status, page = get("/concierge/repairers")
         fcsrf_m = re.search(r'name="csrf" value="([^"]+)"', page)
         _fi = page.find("Test Repairer Co")
         fseg = page[_fi:_fi + 9000] if _fi >= 0 else ""
         check("booked job shows $30 fee due",
               "Due $30" in fseg and "Mark Billed" in fseg)
         if fcsrf_m and repairer_id:
-            status, page, _ = post("/admin/repairers", {
+            status, page, _ = post("/concierge/repairers", {
                 "csrf": fcsrf_m.group(1), "action": "fee-bill",
                 "repairer_id": repairer_id})
             _fi = page.find("Test Repairer Co")
@@ -411,27 +411,27 @@ if jcsrf and repairer_id:
             check("fee billed once", "Billed 1 job" in page and "Mark Paid ($30)" in fseg)
             fcsrf_m = re.search(r'name="csrf" value="([^"]+)"', page)
             if fcsrf_m:
-                status, page, _ = post("/admin/repairers", {
+                status, page, _ = post("/concierge/repairers", {
                     "csrf": fcsrf_m.group(1), "action": "fee-paid",
                     "repairer_id": repairer_id})
                 _fi = page.find("Test Repairer Co")
                 fseg = page[_fi:_fi + 9000] if _fi >= 0 else ""
                 check("fee marked paid clears the bill",
                       "Paid 1" in fseg and "Mark Paid" not in fseg)
-        status, page = get("/admin/job/" + JOB)
+        status, page = get("/concierge/jobs/" + JOB)
         check("activity timeline is simplified",
               "sent a quote: Quote $450" in page and "comm-meta" not in page
               and "repairer:R" not in page)
-        status, spage = get("/s/" + TOKEN)
+        status, spage = get("/owner/jobs/" + TOKEN)
         ocsrf = re.search(r'name="csrf" value="([^"]+)"', spage)
         if ocsrf:
-            status, page, _ = post("/s/" + TOKEN + "/messages",
+            status, page, _ = post("/owner/jobs/" + TOKEN + "/messages",
                                    {"csrf": ocsrf.group(1),
                                     "message_text": "Owner suite hello"})
-        status, page, _ = post("/admin/job/" + JOB,
+        status, page, _ = post("/concierge/jobs/" + JOB,
                                {"csrf": csrf, "action": "message",
                                 "message_text": "Concierge suite hello"})
-        status, page = get("/admin/job/" + JOB)
+        status, page = get("/concierge/jobs/" + JOB)
         check("owner and concierge messages in activity",
               "Test Owner: Owner suite hello" in page
               and "Ben: Concierge suite hello" in page)
@@ -449,25 +449,25 @@ if jcsrf and repairer_id:
                 "message_text": "Concierge messages page hello"})
             check("messages page sends as concierge",
                   "Concierge messages page hello" in page)
-        status, page = get("/admin/job/" + JOB)
+        status, page = get("/concierge/jobs/" + JOB)
         check("messages page reply lands in job activity",
               "Concierge messages page hello" in page)
         check("concierge has no scheduling controls",
               "appt-create" not in page and "Reschedule" not in page
-              and "ppointment" not in page.replace("/appointments/", ""))
-    status, page, _ = post("/admin/job/" + JOB, {
+              and "ppointment" not in page.replace("/bookings/", ""))
+    status, page, _ = post("/concierge/jobs/" + JOB, {
         "csrf": csrf, "action": "note", "note_text": "Rang owner about the plug."})
     check("comms note logged", "Rang owner about the plug." in page)
     check("owner sms link prefilled", "sms:+61400000000" in page and "body=" in page)
-    status, page, _ = post("/admin/job/" + JOB, {
+    status, page, _ = post("/concierge/jobs/" + JOB, {
         "csrf": csrf, "action": "texted", "audience": "owner", "sent": "1"})
     check("texted toggle logs, sticks and sets sent",
           "Owner texted" in page and "Texted, undo" in page
           and ">sent<" in page)
-    status, page, _ = post("/admin/followups/mark", {
+    status, page, _ = post("/concierge/follow-ups/mark", {
         "csrf": csrf, "job_id": JOB, "audience": "owner", "next_status": "all"})
     check("dashboard mark texted logs", "Owner text marked sent." in page)
-    status, page, _ = post("/admin/repairers", {
+    status, page, _ = post("/concierge/repairers", {
         "csrf": csrf, "action": "delete", "repairer_id": repairer_id})
     check("linked repairer deactivates instead of deleting",
           "deactivated instead" in page)
@@ -493,17 +493,17 @@ except urllib.error.HTTPError as exc:
     webhook_status = exc.code
 if secret:
     check("stripe webhook accepted", webhook_status == 200, str(webhook_status))
-    status, page = get("/admin/job/" + JOB)
+    status, page = get("/concierge/jobs/" + JOB)
     check("webhook marked paid", "pi_test123" in page)
 else:
     check("stripe webhook disabled without secret", webhook_status == 503,
           str(webhook_status))
 
-status, page = get("/s/" + TOKEN)
+status, page = get("/owner/jobs/" + TOKEN)
 check("customer page", status == 200)
 check("customer sees the report button", "Open Your Report" in page)
 
-status, page = get("/s/" + TOKEN + "/report")
+status, page = get("/owner/jobs/" + TOKEN + "/report")
 check("customer assessment", status == 200)
 check("customer view is read only", '"readonly": true' in page)
 check("no editor pane for the customer", "body.readonly .pane" in page)
@@ -513,7 +513,7 @@ check("no em dash in the assessment", "\u2014" not in page)
 check("no placeholders left", "__DATA__" not in page and "__ASSEMBLE__" not in page)
 check("customer report is assessment only", '"only": "owner"' in page)
 
-status, page = get("/admin/job/" + JOB + "/preview")
+status, page = get("/concierge/jobs/" + JOB + "/preview")
 check("builder preview page opens both tabs",
       status == 200 and '"only": ""' in page)
 

@@ -2507,7 +2507,7 @@ __ASSEMBLE__
     document.querySelectorAll(".preview-open-btn").forEach(function (btn) {
       if (!window.REPORT_SAVE_URL) { btn.style.display = "none"; return; }
       btn.addEventListener("click", function () {
-        window.open("/admin/job/" + DATA.meta.id + "/preview", "_blank");
+        window.open("/concierge/jobs/" + DATA.meta.id + "/preview", "_blank");
       });
     });
     var pvb = $("print-view-btn");

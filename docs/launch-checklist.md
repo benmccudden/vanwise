@@ -40,7 +40,7 @@ Sunshine Coast, Brisbane North, Wide Bay.
       that don't convert. Fair?"
 - [ ] Agree terms in writing (text/email is fine): fee trigger = booked job,
       payment terms (e.g. 14 days), response-time expectation (same day)
-- [ ] Enter real details on `/admin/repairers` (start from an empty list),
+- [ ] Enter real details on `/concierge/repairers` (start from an empty list),
       categories/areas filled in so recommendations score properly
 - [ ] Each bench repairer receives one test brief link and taps through
       Accept / Quote once, so the auto-status flow is proven with them
