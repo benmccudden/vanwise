@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ brand }}{% endblock %}</title>
 <meta name="description" content="{% block description %}Remote caravan diagnosis from photos and a short video. One page, a clear next step, $39.{% endblock %}">
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261219y">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261219z">
 {% if clerk_publishable_key %}
 <script async crossorigin="anonymous" data-clerk-publishable-key="{{ clerk_publishable_key }}" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js" type="text/javascript"></script>
 {% endif %}
@@ -49,33 +49,49 @@
 
 {% block footer %}
 {% if local_account %}
-<footer class="site-foot site-foot-slim">
-  <div class="wrap">
-    <p class="foot-links"><a href="{{ url_for('terms') }}">Terms</a> &middot; <a href="{{ url_for('privacy') }}">Privacy</a>{% if email %} &middot; <a href="mailto:{{ email }}">{{ email }}</a>{% endif %}</p>
+<footer class="app-foot site-foot">
+  <div class="wrap-wide">
+    <span>&copy; {{ year }} {{ brand }}{% if abn %} &middot; ABN {{ abn }}{% endif %}</span>
+    <nav aria-label="Footer">
+      <a href="{{ url_for('terms') }}">Terms</a>
+      <a href="{{ url_for('privacy') }}">Privacy</a>
+      {% if email %}<a href="mailto:{{ email }}">Contact</a>{% endif %}
+    </nav>
   </div>
 </footer>
 {% else %}
-<footer class="site-foot">
-  <div class="wrap">
-    <div class="foot-row">
-      <div class="brand">
-        <img class="brand-mark" src="{{ url_for('static', filename='vanpulse-mark.png') }}" alt="" width="46" height="30">
-        <span class="name">{% if brand == "VanPulse" %}<span class="name-van">Van</span><span class="name-pulse">Pulse</span>{% else %}{{ brand }}{% endif %}</span>
+<footer class="site-foot main-foot">
+  <div class="wrap-wide">
+    <div class="foot-cols">
+      <div class="foot-brand">
+        <a class="brand" href="{{ url_for('index') }}">
+          <img class="brand-mark" src="{{ url_for('static', filename='vanpulse-mark-light.png') }}" alt="" width="64" height="42">
+          <span class="name">{% if brand == "VanPulse" %}<span class="name-van">Van</span><span class="name-pulse">Pulse</span>{% else %}{{ brand }}{% endif %}</span>
+        </a>
+        <p>Caravan faults diagnosed from your photos, and a repairer lined up to fix them.</p>
       </div>
-      <p class="foot-links">
-        <a href="{{ url_for('start') }}">Get a Pulse Check</a>{% if email %} &middot;
-        <a href="mailto:{{ email }}">{{ email }}</a>{% endif %} &middot;
-        <a href="{{ url_for('terms') }}">Terms</a> &middot;
-        <a href="{{ url_for('privacy') }}">Privacy</a> &middot;
-        <a href="{{ url_for('account_login') }}">Log in</a> &middot;
+      <nav aria-labelledby="foot-owners">
+        <h2 id="foot-owners">Van owners</h2>
+        <a href="{{ url_for('start') }}">Get a Pulse Check</a>
+        <a href="{{ url_for('index') }}#how-it-works">How it works</a>
+        <a href="{{ url_for('index') }}#questions">Common questions</a>
+      </nav>
+      <nav aria-labelledby="foot-repairers">
+        <h2 id="foot-repairers">Repairers</h2>
         <a href="{{ url_for('repairer_signup') }}">Join as a repairer</a>
-      </p>
+        <a href="{{ url_for('account_login') }}">Log in</a>
+      </nav>
+      <nav aria-labelledby="foot-company">
+        <h2 id="foot-company">{{ brand }}</h2>
+        {% if email %}<a href="mailto:{{ email }}">Contact</a>{% endif %}
+        <a href="{{ url_for('terms') }}">Terms</a>
+        <a href="{{ url_for('privacy') }}">Privacy</a>
+      </nav>
     </div>
-    <div class="fine">
-      <p>{{ brand }}{% if abn %} &middot; ABN {{ abn }}{% endif %}</p>
-      <p>A remote opinion based on what you send. It is not an inspection, a certificate or a
+    <div class="foot-end">
+      <p>A Pulse Check is a remote opinion based on what you send. It is not an inspection, a certificate or a
          roadworthy. Gas and electrical work is carried out by licensed tradespeople.</p>
-      <p>&copy; {{ year }} {{ brand }}</p>
+      <p class="foot-copy">&copy; {{ year }} {{ brand }}{% if abn %} &middot; ABN {{ abn }}{% endif %}</p>
     </div>
   </div>
 </footer>
