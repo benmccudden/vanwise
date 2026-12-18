@@ -943,7 +943,11 @@ def _sync_notices(job_id):
                              f"{who} asked you to review the {van} job.", admin_url)
         elif st == "done" and not r.get("paid_at"):
             _post_notice(job_id, "owner", f"pay:{rid}",
-                         f"The repair is complete. Pay {biz} directly, then tell us here.", owner_url + "#quote")
+                         f"The repair is complete. Please pay {biz}{' ' + amount if amount else ''} directly.",
+                         owner_url + "#quote")
+            _post_notice(job_id, rkey, "getpaid",
+                         f"{owner} has confirmed the {van} is fixed. Mark the job paid once"
+                         f" {'the ' + amount if amount else 'the money'} arrives.", rep_url + "#finish-job")
         elif st == "declined" and (r.get("outcome") or "").startswith("Not selected"):
             _post_notice(job_id, rkey, "lost",
                          f"{owner} booked another repairer for the {van}. Thanks for quoting.", rep_url)
@@ -1089,8 +1093,6 @@ def _needs_you_count():
                         or ((_where_view(dict(j), booked, "owner") or {}).get("editable")
                             and (_where_view(dict(j), booked, "owner") or {}).get("mode") == "mobile"
                             and not (_where_view(dict(j), booked, "owner") or {}).get("set"))):
-                    n += 1
-                elif booked and booked["status"] == "done" and not booked["paid_at"]:
                     n += 1
                 elif not booked and any(r["status"] == "quoted" for r in refs):
                     n += 1
@@ -1498,7 +1500,17 @@ def job_progress(job, refs, audience, ref=None):
                   ("Booked", [5]), ("Repaired", [6, 7])]
         stages = [{"label": lab, "state": "done" if max(ix) < now else ("now" if now in ix else "")}
                   for lab, ix in groups]
-    if now >= len(steps):
+    if now >= len(steps) and booked and not booked.get("paid_at"):
+        amount = _money_cents(_quote_amount(booked)) or "for the job"
+        payer = _first_name(job.get("name") or "") or "the owner"
+        title, text = {
+            "owner": ("Your van is fixed. Time to pay " + biz(booked),
+                      f"Pay them {amount} directly. They'll mark it paid once the money arrives."),
+            "repairer": ("Repair confirmed. Waiting to be paid",
+                         f"Once {payer} has paid you {amount}, mark the job paid below."),
+        }.get(audience, ("Waiting for payment",
+                         f"The repair is confirmed. {biz(booked)} marks it paid once {payer} pays them."))
+    elif now >= len(steps):
         title = "Job complete"
         text = {"owner": "Thanks for using VanPulse. We hope the van is running well.",
                 "repairer": "Thanks for doing this job. It's all wrapped up."}.get(
@@ -1876,33 +1888,6 @@ def status_request_review(token):
     return redirect(url_for("status", token=token) + "#quote")
 
 
-@app.post("/s/<token>/paid")
-def status_paid(token):
-    if not check_csrf():
-        abort(400, "Bad form token. Go back and try again.")
-    job = db.by_token(con, token)
-    if not job:
-        abort(404)
-    refs = db.referrals(con, job["id"])
-    ref = next((r for r in refs if r["status"] == "done"), None)
-    if not ref:
-        flash("Mark the job completed before recording payment.", "error")
-        return redirect(url_for("status", token=token) + "#quote")
-    if not ref["paid_at"]:
-        who = ref["repairer_business"] or ref["repairer_name"]
-        db.update_referral(con, ref["id"], "done", ref["outcome"] or "",
-                           paid_at=db.now())
-        db.log_comm(con, job["id"], "booking",
-                    f"Owner paid {who} {_money_cents(_quote_amount(ref))}.",
-                    channel="owner page")
-        notify_ben(job, "repairer-paid",
-                   f"Owner paid {who}",
-                   (job["van"] or "Van") + " (" + job["id"] + ")\n"
-                   + f"Owner paid {who} {_money_cents(_quote_amount(ref))}.")
-    flash("Marked as paid. Thank you.", "ok")
-    return redirect(url_for("status", token=token) + "#quote")
-
-
 @app.post("/s/<token>/add")
 def status_add(token):
     if not check_csrf():
@@ -2239,6 +2224,20 @@ def brief_respond(token):
             return redirect(url_for("repairer_job", token=token) + "#brief-actions")
         _apply_completion(job, ref, "repairer")
         return redirect(url_for("repairer_job", token=token) + "?r=completed#brief-actions")
+    elif action == "paid":
+        if not ref or ref["status"] != "done" \
+                or session.get("repairer_id", ref["repairer_id"]) != ref["repairer_id"]:
+            abort(400)
+        if not ref["paid_at"]:
+            amount = _money_cents(_quote_amount(ref))
+            db.update_referral(con, ref["id"], "done", ref["outcome"] or "", paid_at=db.now())
+            db.log_comm(con, job["id"], "booking", f"{who} marked the job paid: {amount}.",
+                        channel="job page")
+            notify_ben(job, "repairer-paid", f"{who} has been paid",
+                       (job["van"] or "Van") + " (" + job["id"] + ")\n"
+                       + f"{who} marked the job paid: {amount}.")
+            flash("Marked paid. That's this job finished.", "ok")
+        return redirect(url_for("repairer_job", token=token))
     elif action == "booked":
         if ref:
             win = _form_window(_job_duration_mins(job),
@@ -3995,6 +3994,14 @@ def _first_name(name):
     return parts[0] if parts else ""
 
 
+def _payments_phrase(repairer_id):
+    """'cash, EFTPOS or bank transfer' from a repairer's profile."""
+    r = db.get_repairer(con, repairer_id)
+    ways = [w.strip() for w in ((r["payments"] if r else "") or "").split(",") if w.strip()]
+    ways = [w if w.isupper() else w.lower() for w in ways]
+    return ", ".join(ways[:-1]) + " or " + ways[-1] if len(ways) > 1 else "".join(ways)
+
+
 def _quote_view(ref):
     ref = dict(ref)
     cents = _quote_amount(ref)
@@ -4074,6 +4081,7 @@ def _quote_view(ref):
             "review_at": ref.get("review_at") or "",
             "review_by": ref.get("review_by") or "",
             "review_note": ref.get("review_note") or "",
+            "payments": _payments_phrase(ref["repairer_id"]),
             "paid_at": ref.get("paid_at") or ""}
 
 
@@ -4347,7 +4355,7 @@ def repairer_dashboard():
 
 
 def _split_repairer_refs(refs):
-    """Sorted by next step; finished, passed and lost jobs go to Completed."""
+    """Sorted by next step; finished (and paid), passed and lost jobs go to Completed."""
     taken = {r["job_id"]: r["repairer_id"] for r in con.execute(
         "SELECT job_id, repairer_id FROM referrals WHERE status IN ('booked', 'done')")}
     active, completed = [], []
@@ -4359,7 +4367,8 @@ def _split_repairer_refs(refs):
         lost = r["job_id"] in taken and taken[r["job_id"]] != r["repairer_id"] \
             and r["status"] not in ("booked", "done")
         r["lost"] = lost
-        (completed if lost or r["status"] in ("done", "declined", "cancelled") else active).append(r)
+        over = r["status"] in ("declined", "cancelled") or (r["status"] == "done" and r.get("paid_at"))
+        (completed if lost or over else active).append(r)
     return active, completed
 
 
@@ -4594,6 +4603,8 @@ def _repairer_cta(ref):
         return (3, "Quote")
     if st == "booked" and not ref.get("repairer_done_at") and _visit_due(ref):
         return (4, "Mark job done")
+    if st == "done" and not ref.get("paid_at"):
+        return (4, "Mark paid")
     return ({"quoted": 5, "booked": 6, "done": 7}.get(st, 8), "")
 
 
@@ -5701,10 +5712,17 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
                 + '"><input type="hidden" name="action" value="complete">'
                 + '<button type="submit" class="brief-btn ghost">Mark job done</button></form>')
         elif chosen_c and chosen_c["status"] == "done":
-            completion_html = '<p class="brief-thanks" style="margin:0">Job completed ✓</p>'
+            amount = str(escape(_money_cents(_quote_amount(chosen_c))))
             if chosen_c["paid_at"]:
-                completion_html += ('<p class="muted" style="margin:6px 0 0">Paid by owner '
-                                    + str(escape(_money_cents(_quote_amount(chosen_c)))) + '.</p>')
+                completion_html = ('<p class="brief-thanks" style="margin:0">Job completed \u2713</p>'
+                                   '<p class="muted" style="margin:6px 0 0">Paid by owner ' + amount + '.</p>')
+            else:
+                completion_html = ('<p class="muted" style="margin:0 0 10px">Once the owner has paid you '
+                                   + (amount or "for the job") + ', mark it paid to finish the job.</p>'
+                                   '<form method="post" action="'
+                                   + str(escape(url_for("brief_respond", token=brief_token)))
+                                   + '"><input type="hidden" name="action" value="paid">'
+                                   '<button type="submit" class="brief-btn ghost">Mark paid</button></form>')
     page = page.replace("__COUNTER_HTML__", counter_html)
     page = page.replace("__COMPLETION_HTML__", completion_html)
     quoted_note = ""

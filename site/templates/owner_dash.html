@@ -30,9 +30,6 @@
       {% if b and b.status == 'booked' and b.repairer_done_at and not b.owner_done_at %}
         {% set _ = tasks.append({'p': 2, 'title': 'Confirm the repair is done', 'text': b.business ~ ' has marked ' ~ van ~ ' as repaired. Check it and confirm.', 'href': url_for('status', token=job.token) ~ '#quote', 'btn': 'Confirm', 'main': True}) %}
       {% endif %}
-      {% if b and b.status == 'done' and not b.paid_at %}
-        {% set _ = tasks.append({'p': 4, 'title': 'Tell us when you have paid ' ~ b.business, 'text': 'Repair on ' ~ van ~ ' is complete. Pay them directly, then confirm here.', 'href': url_for('status', token=job.token) ~ '#quote', 'btn': 'Confirm paid', 'main': False}) %}
-      {% endif %}
       {% for q in (job.quoted_refs if not b else []) %}
         {% set _ = tasks.append({'p': 3, 'title': 'Accept or counter a quote', 'text': q.business ~ ' quoted ' ~ (q.amount_label or 'for the job') ~ ' for ' ~ van ~ '.', 'href': url_for('status', token=job.token) ~ '#quote', 'btn': 'Review', 'main': True}) %}
       {% endfor %}

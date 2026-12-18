@@ -148,7 +148,7 @@
 
     {% set plain_booked = booked_ref and booked_ref.status == 'booked' and not booked_ref.repairer_done_at and not booked_ref.owner_done_at %}
     {% if booked_ref and not finished and not plain_booked %}
-    {% set owner_turn = (booked_ref.status == 'booked' and booked_ref.repairer_done_at and not booked_ref.owner_done_at) or (booked_ref.status == 'done' and not booked_ref.paid_at) %}
+    {% set owner_turn = (booked_ref.status == 'booked' and booked_ref.repairer_done_at and not booked_ref.owner_done_at) %}
     <div class="card" id="quote" style="order:{{ 1 if owner_turn else 10 }}">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Booked</h2>
       <p style="margin:0">You have booked <b>{{ booked_ref.business }}</b>{% if booked_ref.amount_label %} for <b>{{ booked_ref.amount_label }}</b>{% endif %}.{% if not appointments %} Date to be arranged. Ben will confirm the time shortly.{% endif %}</p>
@@ -186,11 +186,8 @@
         {% if booked_ref.paid_at %}
         <p class="appt-line">Paid ✓</p>
         {% else %}
-        <form method="post" action="{{ url_for('status_paid', token=job.token) }}" class="confirm-booking-form">
-          <input type="hidden" name="csrf" value="{{ csrf }}">
-          <button class="btn" type="submit">Confirm paid</button>
-        </form>
-        <p class="muted" style="margin:6px 0 0">Paid directly to your repairer outside this site.</p>
+        <p style="margin:10px 0 0">The repair is complete. Please pay {{ booked_ref.business }}{% if booked_ref.amount_label %} <b>{{ booked_ref.amount_label }}</b>{% endif %} directly{% if booked_ref.payments %}. They take {{ booked_ref.payments }}{% endif %}.</p>
+        <p class="muted" style="margin:6px 0 0">They'll mark it paid once the money arrives.</p>
         {% endif %}
       {% endif %}
     </div>
