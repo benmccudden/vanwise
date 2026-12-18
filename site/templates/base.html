@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ brand }}{% endblock %}</title>
 <meta name="description" content="{% block description %}Remote caravan diagnosis from photos and a short video. One page, a clear next step, $39.{% endblock %}">
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261220t">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261220u">
 {% if clerk_publishable_key %}
 <script async crossorigin="anonymous" data-clerk-publishable-key="{{ clerk_publishable_key }}" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js" type="text/javascript"></script>
 {% endif %}
@@ -16,25 +16,7 @@
 {% block head %}{% endblock %}
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <symbol id="i-people" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.7c2.3.2 4 1.6 4.6 4.3"/></g></symbol>
-    <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.8" r="3.3"/><path d="M5 19.6c1.3-3.5 3.9-5.2 7-5.2s5.7 1.7 7 5.2"/></g></symbol>
-    <symbol id="i-bottle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7.5" y="8" width="9" height="12" rx="3"/><path d="M12 8V5.2M9 5.2h6M9.8 5.2L12 3l2.2 2.2"/></g></symbol>
-    <symbol id="i-switch-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9" width="17" height="6.5" rx="3.25"/><circle cx="8" cy="12.2" r="1.7" fill="currentColor" stroke="none"/><path d="M6.5 6.5l11 11"/></g></symbol>
-    <symbol id="i-flame-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2c.8 2.6-1.8 4-1.8 6.3a3.4 3.4 0 0 0 6.8 0c0-1.2-.5-2.1-1.2-3 .9 1.1 2.7 2.6 2.7 5a6.5 6.5 0 1 1-13 0C5.5 7.8 8.6 6 12 3.2z"/><path d="M6 6l12 12"/></g></symbol>
-    <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h4L10.3 8 8 9.8a12.5 12.5 0 0 0 6.2 6.2L16 13.7l4.5 1.3v4A1.8 1.8 0 0 1 18.6 21C10 20.5 3.5 14 3 5.4A1.8 1.8 0 0 1 5 3.5z"/></g></symbol>
-    <symbol id="i-panel-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4.5 4.5l15 15"/></g></symbol>
-    <symbol id="i-plug" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v4.5M15 3v4.5"/><path d="M6.8 7.5h10.4V11a5.2 5.2 0 0 1-10.4 0V7.5z"/><path d="M12 16v4.5"/></g></symbol>
-    <symbol id="i-plug-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v4.5M15 3v4.5"/><path d="M6.8 7.5h10.4V11a5.2 5.2 0 0 1-10.4 0V7.5z"/><path d="M12 16v4.5"/><path d="M4.5 4.5l15 15"/></g></symbol>
-    <symbol id="i-power" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v7"/><path d="M6.6 6.2a7.5 7.5 0 1 0 10.8 0"/></g></symbol>
-    <symbol id="i-spray-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="9.5" width="7.5" height="10.5" rx="1.8"/><path d="M11.5 9.5V6.8h4.2v2.4M15.7 7.4l2.8-.8"/><circle cx="20" cy="5" r=".5" fill="currentColor" stroke="none"/><circle cx="19.2" cy="8.4" r=".5" fill="currentColor" stroke="none"/><path d="M4.5 4.5l15 15"/></g></symbol>
-    <symbol id="i-battery-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.8" y="8" width="15.5" height="8.5" rx="2"/><path d="M21.2 11v2.5"/><path d="M4 4l16 16"/></g></symbol>
-    <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.6"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/></g></symbol>
-    <symbol id="i-wind" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.2h9.2a2.9 2.9 0 1 0-2.9-2.9"/><path d="M2.2 12.2h13.4a2.9 2.9 0 1 1-2.9 2.9"/><path d="M3 16.4h6.5"/></g></symbol>
-    <symbol id="i-handset" viewBox="0 0 96 40"><path fill="#fff" d="M14 34V22C14 8 30 2 48 2s34 6 34 20v12H62V24c0-4-6-7-14-7s-14 3-14 7v10z"/><path stroke="#cf1710" stroke-width="2.5" d="M14 26h20M62 26h20"/></symbol>
-  </defs>
-</svg>
+{% include "_icons.html" %}
 
 {% block chrome %}
 {% include "_site_header.html" %}

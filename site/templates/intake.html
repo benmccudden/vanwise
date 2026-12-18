@@ -8,7 +8,7 @@
   <div class="wrap">
     <p class="eyebrow">Pulse Check &middot; ${{ price }}</p>
     <h1>Tell me about the van</h1>
-    <p class="lede">Six short steps, one at a time. Photos are the important one.</p>
+    <p class="lede">One short question at a time. It takes about six minutes, and your answers are kept if you need to stop.</p>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}
@@ -21,9 +21,11 @@
 
       <div class="wiz-progress"><div class="wiz-bar" id="wiz-bar"></div></div>
       <p class="wiz-count" id="wiz-count" aria-live="polite"></p>
+      <p class="wiz-kept" id="wiz-kept" hidden>Welcome back. Your answers are still here. Any photos need adding again.
+        <button type="button" class="linkish" id="wiz-restart">Start again</button></p>
 
-      <!-- Step 1: safety -->
-      <div class="form-block step" data-step>
+      <!-- Safety -->
+      <div class="form-block step" data-step="safety">
         <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z"/></svg>Before anything else</h2>
         <p class="muted">Is any of this happening right now?</p>
         <div class="choices">
@@ -48,8 +50,8 @@
         </div>
       </div>
 
-      <!-- Step 2: what is not working -->
-      <div class="form-block step" data-step>
+      <!-- What is not working -->
+      <div class="form-block step" data-step="category">
         <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>What is not working?</h2>
         <p class="muted">Pick the closest one.</p>
         <div class="choices">
@@ -67,10 +69,120 @@
         </div>
       </div>
 
-      <!-- Step 3: your details -->
-      <div class="form-block step" data-step>
+      <!-- The tap questions: one at a time, filled in by the script below.
+           Without JavaScript this step stays hidden and the form still works. -->
+      <div class="form-block step" data-step="taps" hidden>
+        <h2 id="q-ask" tabindex="-1"></h2>
+        <div class="choices" id="q-options" role="radiogroup" aria-labelledby="q-ask"></div>
+        <p class="q-warn" id="q-warn" role="alert" hidden></p>
+        <div id="q-fields"></div>
+        <p class="step-error" role="alert" hidden></p>
+        <div class="wiz-nav">
+          <button type="button" class="btn quiet wiz-back">Back</button>
+          <button type="button" class="btn wiz-next">Continue</button>
+        </div>
+      </div>
+
+      <!-- The story -->
+      <div class="form-block step" data-step="story">
+        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>What is happening?</h2>
+        <p class="muted">In your own words. A couple of sentences is plenty.</p>
+        <div class="field">
+          <label for="story">What happens, and when did it start?</label>
+          <textarea id="story" name="story" rows="6" aria-describedby="story-help">{{ form.get('story', '') }}</textarea>
+          <p class="help" id="story-help">
+            For example: the fridge works on 240V but not on 12V while driving. It started about a month ago.
+            On a phone, you can tap the microphone on the keyboard and talk instead of typing.
+          </p>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="device"><span id="device-label">Brand and model of the faulty part</span> <small>(optional)</small></label>
+          <input id="device" type="text" name="device" maxlength="120" autocomplete="off"
+                 value="{{ form.get('device', '') }}" aria-describedby="device-help">
+          <p class="help" id="device-help">It helps me name the right part and price. Can't find it? Leave this blank.</p>
+        </div>
+        <p class="step-error" role="alert" hidden></p>
+        <div class="wiz-nav">
+          <button type="button" class="btn quiet wiz-back">Back</button>
+          <button type="button" class="btn wiz-next">Continue</button>
+        </div>
+      </div>
+
+      <!-- Photos and video -->
+      <div class="form-block step" data-step="photos">
+        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Photos and video</h2>
+        <p class="muted">
+          Good photos make all the difference. Take them in daylight, get close, and
+          don't tidy anything up first. I need to see it as it is.
+        </p>
+        <div class="field">
+          <label for="photos">Photos <small>(at least one)</small></label>
+          <input id="photos" type="file" name="photos" multiple
+                 accept="image/*,.heic,.heif">
+          <label for="photos" class="btn ghost wide photo-add" id="photo-add" hidden>Take or choose photos</label>
+          <div class="photo-picks" id="photo-picks" aria-live="polite"></div>
+          <p class="help">
+            Six to ten is plenty: the fault itself, the panel or fuse box, the battery and
+            its terminals, the plug or charger, and any label with a model number on it.
+          </p>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="video">A short video <small>(optional, but worth it)</small></label>
+          <input id="video" type="file" name="video" accept="video/*">
+          <label for="video" class="btn ghost wide photo-add" id="video-add" hidden>Film or choose a video</label>
+          <p class="photo-video" id="video-pick" aria-live="polite" hidden></p>
+          <p class="help">
+            Sixty seconds is plenty. Film what's happening, then any meter or screen.
+            Talk through what you're doing as you go.
+          </p>
+        </div>
+        <p class="step-error" role="alert" hidden></p>
+        <div class="wiz-nav">
+          <button type="button" class="btn quiet wiz-back">Back</button>
+          <button type="button" class="btn wiz-next">Continue</button>
+        </div>
+      </div>
+
+      <!-- The van -->
+      <div class="form-block step" data-step="van">
+        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>Your van</h2>
+        <p class="muted">So the Pulse Check has the right van on it. Leave anything you don't know.</p>
+
+        <div class="field">
+          <label for="van_make">Van make</label>
+          <input id="van_make" type="text" name="van_make" list="van-makes" maxlength="40"
+                 autocomplete="off" value="{{ form.get('van_make', '') }}">
+          <datalist id="van-makes">{% for m in makes %}<option value="{{ m }}"></option>{% endfor %}</datalist>
+        </div>
+        <div class="field van-two">
+          <div>
+            <label for="van_model">Model</label>
+            <input id="van_model" type="text" name="van_model" maxlength="60" autocomplete="off"
+                   value="{{ form.get('van_model', '') }}">
+          </div>
+          <div>
+            <label for="van_year">Year</label>
+            <input id="van_year" type="text" name="van_year" maxlength="4" inputmode="numeric" autocomplete="off"
+                   value="{{ form.get('van_year', '') }}">
+          </div>
+          <p class="help">For example, Jayco Silverline, 2018. Your best guess at the year is fine.</p>
+        </div>
+        <div class="field">
+          <label for="suburb">Where is the van? <small>(town or suburb)</small></label>
+          <input id="suburb" type="text" name="suburb" autocomplete="off"
+                 value="{{ form.get('suburb', '') }}">
+        </div>
+        <p class="step-error" role="alert" hidden></p>
+        <div class="wiz-nav">
+          <button type="button" class="btn quiet wiz-back">Back</button>
+          <button type="button" class="btn wiz-next">Continue</button>
+        </div>
+      </div>
+
+      <!-- Their details -->
+      <div class="form-block step" data-step="contact">
         <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>Your details</h2>
-        <p class="muted">So I can reach you, and so the Pulse Check has the right van on it.</p>
+        <p class="muted">So I know who I'm helping and where to send your answer.</p>
 
         <div class="field">
           <label for="name">Your name</label>
@@ -81,30 +193,7 @@
           <label for="phone">Mobile</label>
           <input id="phone" type="tel" name="phone" autocomplete="tel"
                  inputmode="tel" value="{{ form.get('phone', '') }}">
-        </div>
-        <div class="field">
-          <label for="van_make">Van make</label>
-          <input id="van_make" type="text" name="van_make" list="van-makes" maxlength="40"
-                 autocomplete="off" placeholder="Jayco" value="{{ form.get('van_make', '') }}">
-          <datalist id="van-makes">{% for m in makes %}<option value="{{ m }}"></option>{% endfor %}</datalist>
-        </div>
-        <div class="field van-two">
-          <div>
-            <label for="van_model">Model</label>
-            <input id="van_model" type="text" name="van_model" maxlength="60" autocomplete="off"
-                   placeholder="Silverline" value="{{ form.get('van_model', '') }}">
-          </div>
-          <div>
-            <label for="van_year">Year</label>
-            <input id="van_year" type="text" name="van_year" maxlength="4" inputmode="numeric" autocomplete="off"
-                   placeholder="2018" value="{{ form.get('van_year', '') }}">
-          </div>
-          <p class="help">Not sure of the year? Your best guess is fine.</p>
-        </div>
-        <div class="field">
-          <label for="suburb">Where is the van?</label>
-          <input id="suburb" type="text" name="suburb" placeholder="Town or suburb"
-                 value="{{ form.get('suburb', '') }}">
+          <p class="help">I text your answer to this number.</p>
         </div>
         <div class="field" style="margin-bottom:0">
           <label for="email">Email <small>(optional)</small></label>
@@ -118,61 +207,8 @@
         </div>
       </div>
 
-      <!-- Step 4: the story -->
-      <div class="form-block step" data-step>
-        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>What is happening?</h2>
-        <p class="muted">In your own words. When it started, what you have tried, and what changes it.</p>
-        <div class="field">
-          <label for="device"><span id="device-label">Brand and model of the faulty part</span> <small>(optional)</small></label>
-          <input id="device" type="text" name="device" maxlength="120" autocomplete="off"
-                 value="{{ form.get('device', '') }}" aria-describedby="device-help">
-          <p class="help" id="device-help">It helps me name the right part and price. Can't find it? Leave this blank.</p>
-        </div>
-        <div class="field" style="margin-bottom:0">
-          <label for="story">The story</label>
-          <textarea id="story" name="story" rows="6"
-            placeholder="The fridge works on 240V but not on 12V while driving. Started about a month ago. The battery shows 12.4V in the morning.">{{ form.get('story', '') }}</textarea>
-        </div>
-        <p class="step-error" role="alert" hidden></p>
-        <div class="wiz-nav">
-          <button type="button" class="btn quiet wiz-back">Back</button>
-          <button type="button" class="btn wiz-next">Continue</button>
-        </div>
-      </div>
-
-      <!-- Step 5: photos and video -->
-      <div class="form-block step" data-step>
-        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Photos and video</h2>
-        <p class="muted">
-          Good photos make all the difference. Take them in daylight, get close, and
-          don't tidy anything up first. I need to see it as it is.
-        </p>
-        <div class="field">
-          <label for="photos">Photos <small>(at least one)</small></label>
-          <input id="photos" type="file" name="photos" multiple
-                 accept="image/*,.heic,.heif">
-          <p class="help">
-            Six to ten is plenty: the fault itself, the panel or fuse box, the battery and
-            its terminals, the plug or charger, and any label with a model number on it.
-          </p>
-        </div>
-        <div class="field" style="margin-bottom:0">
-          <label for="video">A short video <small>(optional, but worth it)</small></label>
-          <input id="video" type="file" name="video" accept="video/*">
-          <p class="help">
-            Sixty seconds is plenty. Film what's happening, then any meter or screen.
-            Talk through what you're doing as you go.
-          </p>
-        </div>
-        <p class="step-error" role="alert" hidden></p>
-        <div class="wiz-nav">
-          <button type="button" class="btn quiet wiz-back">Back</button>
-          <button type="button" class="btn wiz-next">Continue</button>
-        </div>
-      </div>
-
-      <!-- Step 6: pay and send -->
-      <div class="form-block step" data-step>
+      <!-- Pay and send -->
+      <div class="form-block step" data-step="pay">
         <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Pay and send</h2>
         <div class="wiz-summary" id="wiz-summary" hidden></div>
         <div class="agree" style="margin-bottom:16px">
@@ -202,6 +238,7 @@
         </p>
       </div>
     </form>
+    <p class="wiz-call">Stuck, or rather talk it through? <a href="tel:{{ phone_link }}">Call Ben on {{ phone }}</a></p>
 
     <!-- Safety pop-up: shown the moment a danger answer is picked. The full
          stop page still exists for the no-JavaScript path. -->
@@ -253,6 +290,8 @@
   var bar = document.getElementById("wiz-bar");
   var count = document.getElementById("wiz-count");
   var current = 0;
+  var STEP = {};
+  steps.forEach(function (s, i) { STEP[s.getAttribute("data-step")] = i; });
 
   form.classList.add("wizard");
 
@@ -395,7 +434,7 @@
     "Hot water": ["Hot water heater brand and model", "Suburban SW6DEA", "Look on the outside cover, or behind it when it's cold."],
     "Gas, cooking and heating": ["Brand and model of the stove or heater", "Swift 500 Series", "Look under the stove lid, inside the oven door or on the heater."],
     "Air-conditioning": ["Air-conditioner brand and model", "Truma Aventa Comfort", "It's on the inside panel or the remote."],
-    "240V power": ["Brand and model of what trips or stops", "The item's label", "If the whole van is out, leave this blank."],
+    "240V power": ["Brand and model of what trips or stops", "", "If the whole van is out, leave this blank."],
     "Brakes, wheels and towing": ["Brake controller, axle or hitch brand", "Redarc Tow-Pro, AL-KO 10 inch", "Only if you can see it from outside. Please don't get under the van."],
     "Awning, doors and windows": ["Brand and model of the awning, door or window", "Dometic 8700", "Look for a sticker on the awning arm, or a name on the glass."],
     "Toilet": ["Toilet brand and model", "Thetford C250", "It's inside the cassette door, outside the van."]
@@ -405,37 +444,206 @@
     var fixture = checked("category") !== "Leaks, roof and body";
     document.getElementById("device").closest(".field").hidden = !fixture;
     document.getElementById("device-label").textContent = d ? d[0] : "Brand and model of the faulty item";
-    document.getElementById("device").placeholder = d ? d[1] : "";
     document.getElementById("device-help").textContent = (d ? d[2] : "It's usually on a sticker or plate.") +
-      " Can't find it? Leave it blank.";
+      (d && d[1] ? " For example, " + d[1] + "." : "") + " Can't find it? Leave it blank.";
   }
   form.querySelectorAll('input[name="category"]').forEach(function (r) {
-    r.addEventListener("change", wordDevice);
+    r.addEventListener("change", function () { wordDevice(); qAt = 0; writeTaps(); });
   });
   wordDevice();
 
+  // ---- the tap questions ----
+  // Only the ones that fit their category and their answers so far, one per
+  // screen. "unsure" is always offered and counts as no answer.
+  var TRIAGE = {{ triage|tojson }};
+  var taps = {};          // {"q-branch-question": answer id}
+  var qAt = 0;
+  {% for k, v in form.items() if k.startswith('q-') %}taps[{{ k|tojson }}] = {{ v|tojson }};
+  {% endfor %}
+  steps[STEP.taps].hidden = false;
+
+  function tapSet() {
+    return TRIAGE.filter(function (t) { return t.category === checked("category"); })[0] ||
+      { branch: "", questions: [] };
+  }
+  function tapName(set, q) { return "q-" + set.branch + "-" + q.id; }
+  function shownQuestions() {
+    var set = tapSet(), got = {};
+    return set.questions.filter(function (q) {
+      var ask = (q.when || "").split(" ").filter(Boolean).every(function (c) {
+        var i = c.indexOf(":");
+        return c.slice(i + 1).split(",").indexOf(got[c.slice(0, i)] || "unsure") >= 0;
+      });
+      var v = taps[tapName(set, q)];
+      if (ask && v && v !== "unsure") got[q.id] = v;
+      return ask;
+    });
+  }
+  function pickedOption(q) {
+    var v = taps[tapName(tapSet(), q)];
+    return q.options.filter(function (o) { return o.id === v; })[0] || null;
+  }
+  function writeTaps() {
+    var box = document.getElementById("q-fields"), set = tapSet();
+    box.innerHTML = "";
+    shownQuestions().forEach(function (q) {
+      if (!taps[tapName(set, q)]) return;
+      var h = document.createElement("input");
+      h.type = "hidden"; h.name = tapName(set, q); h.value = taps[h.name];
+      box.appendChild(h);
+    });
+  }
+  function flagParts(o) {
+    var f = ((o && o.flag) || "").split(";");
+    return { kind: f[0], text: f.slice(1).join(";") };
+  }
+  function showWarn(q) {
+    var f = flagParts(pickedOption(q)), w = document.getElementById("q-warn");
+    w.textContent = f.kind === "stop" ? f.text : "";
+    w.hidden = !w.textContent;
+  }
+  function setSafety(v) {
+    form.querySelectorAll('input[name="safety"]').forEach(function (x) { x.checked = x.value === v; });
+  }
+  var tapDanger = false;
+  function renderQuestion() {
+    var list = shownQuestions(), set = tapSet();
+    qAt = Math.max(0, Math.min(qAt, list.length - 1));
+    var q = list[qAt], box = document.getElementById("q-options");
+    if (!q) return;
+    document.getElementById("q-ask").textContent = q.ask;
+    box.innerHTML = "";
+    q.options.concat([{ id: "unsure", label: "Not sure", flag: "" }]).forEach(function (o) {
+      var l = document.createElement("label"), i = document.createElement("input"), t = document.createElement("span");
+      i.type = "radio"; i.name = "tap"; i.value = o.id; i.checked = taps[tapName(set, q)] === o.id;
+      i.addEventListener("change", function () {
+        taps[tapName(set, q)] = o.id;
+        writeTaps(); showWarn(q); showError(steps[STEP.taps], ""); keep();
+        var f = flagParts(o);
+        if (f.kind === "danger") { tapDanger = true; setSafety(f.text); openSafety(f.text); }
+        else if (tapDanger) { tapDanger = false; setSafety("No"); }
+      });
+      tapOn(i, function () { return !flagParts(o).text; });
+      t.textContent = o.label;
+      l.appendChild(i); l.appendChild(t); box.appendChild(l);
+    });
+    showWarn(q);
+  }
+
+  // A tap on an answer moves on by itself. Keyboard users press Continue, so
+  // arrowing through the answers never skips a page.
+  var lastTouch = 0;
+  form.addEventListener("pointerup", function () { lastTouch = Date.now(); });
+  function tapOn(input, ok) {
+    input.addEventListener("click", function () {
+      if (Date.now() - lastTouch > 600 || !ok()) return;
+      var at = current, q = qAt;
+      setTimeout(function () { if (current === at && qAt === q) advance(); }, 260);
+    });
+  }
+  form.querySelectorAll('input[name="category"]').forEach(function (r) {
+    tapOn(r, function () { return true; });
+  });
+
   // What each step needs before Continue. Returns a plain message or "".
-  var validators = [
-    function () { return ""; },
-    function () { return checked("category") ? "" : "Pick the closest one, or choose Something else if you are not sure."; },
-    function () {
-      var missing = [];
-      if (!val("name")) missing.push("your name");
-      if (!val("phone")) missing.push("a mobile number");
-      if (missing.length) return "Still needed: " + missing.join(" and ") + ".";
+  var need = {
+    category: function () { return checked("category") ? "" : "Pick the closest one, or choose Something else if you are not sure."; },
+    taps: function () {
+      var q = shownQuestions()[qAt];
+      return !q || taps[tapName(tapSet(), q)] ? "" : "Tap the closest answer, or Not sure.";
+    },
+    story: function () { return val("story") ? "" : "Tell me what is happening, even in a sentence or two."; },
+    photos: function () { return photoCount() ? "" : "Add at least one photo. That is the part the answer is built on."; },
+    van: function () {
       var y = val("van_year");
       return !y || (/^(19[5-9]\d|20\d\d)$/.test(y) && +y <= new Date().getFullYear() + 1)
         ? "" : "Check the year. It should be four numbers, like 2018, or leave it blank.";
     },
-    function () { return val("story") ? "" : "Tell me what is happening, even in a sentence or two."; },
-    function () {
-      var f = document.getElementById("photos");
-      return f && f.files && f.files.length ? "" : "Add at least one photo. That is the part the answer is built on.";
+    contact: function () {
+      var missing = [];
+      if (!val("name")) missing.push("your name");
+      if (!val("phone")) missing.push("a mobile number");
+      if (missing.length) return "Still needed: " + missing.join(" and ") + ".";
+      return val("phone").replace(/\D/g, "").length >= 8 ? "" : "Check the mobile number. It looks too short.";
     },
-    function () {
-      return document.getElementById("agree").checked ? "" : "Tick the box to agree, then continue to payment.";
-    }
-  ];
+    pay: function () { return document.getElementById("agree").checked ? "" : "Tick the box to agree, then continue to payment."; }
+  };
+  var validators = steps.map(function (s) {
+    return need[s.getAttribute("data-step")] || function () { return ""; };
+  });
+
+  // ---- photos: picking again adds to the ones already there ----
+  var photoInput = document.getElementById("photos"), videoInput = document.getElementById("video");
+  var photos = [];
+  var canStack = false;
+  try { canStack = !!new DataTransfer().items; } catch (e) { /* old phone: picking again replaces */ }
+  function photoCount() { return photoInput.files ? photoInput.files.length : 0; }
+  function drawPhotos() {
+    var box = document.getElementById("photo-picks");
+    box.querySelectorAll("img").forEach(function (im) { URL.revokeObjectURL(im.src); });
+    box.innerHTML = "";
+    Array.prototype.forEach.call(photoInput.files || [], function (f, i) {
+      var d = document.createElement("div"), im = document.createElement("img");
+      d.className = "photo-pick";
+      im.alt = "Photo " + (i + 1);
+      im.onerror = function () { im.remove(); d.insertBefore(document.createTextNode(f.name), d.firstChild); };
+      im.src = URL.createObjectURL(f);
+      d.appendChild(im);
+      if (canStack) {
+        var b = document.createElement("button");
+        b.type = "button"; b.textContent = "Remove"; b.setAttribute("aria-label", "Remove photo " + (i + 1));
+        b.addEventListener("click", function () { photos.splice(i, 1); putPhotos(); });
+        d.appendChild(b);
+      }
+      box.appendChild(d);
+    });
+    document.getElementById("photo-add").textContent = photoCount() ? (canStack ? "Add more photos" : "Choose different photos") : "Take or choose photos";
+  }
+  function putPhotos() {
+    var dt = new DataTransfer();
+    photos.forEach(function (f) { dt.items.add(f); });
+    photoInput.files = dt.files;
+    drawPhotos();
+  }
+  photoInput.addEventListener("change", function () {
+    showError(steps[STEP.photos], "");
+    if (!canStack) { drawPhotos(); return; }
+    Array.prototype.forEach.call(photoInput.files, function (f) {
+      var same = photos.some(function (p) { return p.name === f.name && p.size === f.size && p.lastModified === f.lastModified; });
+      if (!same) photos.push(f);
+    });
+    putPhotos();
+  });
+  videoInput.addEventListener("change", function () {
+    var f = videoInput.files[0], p = document.getElementById("video-pick");
+    p.hidden = !f; p.textContent = f ? "Video added: " + f.name : "";
+    document.getElementById("video-add").textContent = f ? "Choose a different video" : "Film or choose a video";
+  });
+  [photoInput, videoInput].forEach(function (x) { x.classList.add("file-tucked"); });
+  document.getElementById("photo-add").hidden = document.getElementById("video-add").hidden = false;
+
+  // ---- answers are kept on this phone for three days, in case they get interrupted ----
+  var KEPT = "vanpulse-form", KEEP_IDS = ["device", "story", "van_make", "van_model", "van_year", "suburb", "name", "phone", "email"];
+  function keep() {
+    var o = { at: Date.now(), category: checked("category"), taps: taps, f: {} };
+    KEEP_IDS.forEach(function (id) { o.f[id] = val(id); });
+    try { localStorage.setItem(KEPT, JSON.stringify(o)); } catch (e) { /* private window */ }
+  }
+  function bringBack() {
+    var o = null;
+    try { o = JSON.parse(localStorage.getItem(KEPT) || "null"); } catch (e) { return; }
+    if (!o || Date.now() - o.at > 3 * 864e5 || !o.category) return;
+    form.querySelectorAll('input[name="category"]').forEach(function (r) { r.checked = r.value === o.category; });
+    KEEP_IDS.forEach(function (id) { if (o.f && o.f[id]) document.getElementById(id).value = o.f[id]; });
+    taps = o.taps || {};
+    wordDevice(); writeTaps();
+    document.getElementById("wiz-kept").hidden = false;
+  }
+  form.addEventListener("input", keep);
+  document.getElementById("wiz-restart").addEventListener("click", function () {
+    try { localStorage.removeItem(KEPT); } catch (e) {}
+    location.reload();
+  });
 
   function showError(step, msg) {
     var box = step.querySelector(".step-error");
@@ -444,36 +652,42 @@
     box.hidden = !msg;
   }
 
+  // Everything they're about to send, each with a way back to change it.
   function summary() {
     var box = document.getElementById("wiz-summary");
-    if (!box) return;
-    var story = val("story");
-    if (story.length > 140) story = story.slice(0, 140) + "…";
-    var photos = document.getElementById("photos");
-    var n = photos && photos.files ? photos.files.length : 0;
-    var lines = [];
-    lines.push("<p><strong>" + (val("name") || "Name not given") +
-      "</strong> · " + (checked("category") || "Problem not picked") + "</p>");
+    var story = val("story"), n = photoCount();
+    if (story.length > 140) story = story.slice(0, 140) + "\u2026";
     var van = [val("van_year"), val("van_make"), val("van_model")].filter(Boolean).join(" ");
-    var vanLine = [van, val("suburb")].filter(Boolean).join(" · ");
-    if (vanLine) lines.push("<p>" + vanLine.replace(/</g, "&lt;") + "</p>");
-    if (val("device")) lines.push("<p>" + val("device").replace(/</g, "&lt;") + "</p>");
-    if (story) lines.push("<p>“" + story.replace(/</g, "&lt;") + "”</p>");
-    lines.push("<p>" + (n ? n + (n === 1 ? " photo" : " photos") : "No photos added yet") +
-      " · ${{ price }} on the next screen</p>");
-    box.innerHTML = lines.join("");
+    box.innerHTML = "";
+    [["category", "Problem", checked("category")],
+     ["story", "What's happening", story],
+     ["photos", "Photos", n + (n === 1 ? " photo" : " photos") + (videoInput.files.length ? " and a video" : "")],
+     ["van", "Van", [van, val("suburb")].filter(Boolean).join(", ") || "Not given"],
+     ["contact", "You", [val("name"), val("phone")].filter(Boolean).join(", ")]
+    ].forEach(function (row) {
+      var d = document.createElement("div"), t = document.createElement("p"), b = document.createElement("button");
+      var k = document.createElement("b");
+      d.className = "sum-row"; k.textContent = row[1]; t.appendChild(k); t.appendChild(document.createTextNode(row[2]));
+      b.type = "button"; b.className = "linkish"; b.textContent = "Change";
+      b.setAttribute("aria-label", "Change " + row[1].toLowerCase());
+      b.addEventListener("click", function () { qAt = 0; show(STEP[row[0]]); });
+      d.appendChild(t); d.appendChild(b); box.appendChild(d);
+    });
     box.hidden = false;
   }
 
   function show(i, scroll) {
     current = Math.max(0, Math.min(i, steps.length - 1));
     steps.forEach(function (s, k) { s.classList.toggle("active", k === current); });
-    bar.style.width = ((current + 1) / steps.length * 100) + "%";
+    if (current === STEP.taps) renderQuestion();
+    var part = current === STEP.taps ? (qAt + 1) / (shownQuestions().length || 1) : 1;
+    bar.style.width = ((current + part) / steps.length * 100) + "%";
     count.textContent = "Step " + (current + 1) + " of " + steps.length;
     if (current === steps.length - 1) summary();
     var h = steps[current].querySelector("h2");
     if (h) h.focus({ preventScroll: true });
-    if (scroll !== false) steps[current].scrollIntoView({ block: "start" });
+    if (current > 0) document.getElementById("wiz-kept").hidden = true;
+    if (scroll !== false) form.scrollIntoView({ block: "start" });
   }
 
   function advance() {
@@ -481,6 +695,12 @@
     var msg = validators[current]();
     showError(steps[current], msg);
     if (msg) return;
+    if (current === STEP.taps) {
+      var list = shownQuestions(), f = flagParts(list[qAt] && pickedOption(list[qAt]));
+      if (f.kind === "danger") { openSafety(f.text); return; }
+      if (qAt < list.length - 1) { qAt += 1; show(current); return; }
+    }
+    if (current === STEP.category) qAt = 0;
     show(current + 1);
   }
 
@@ -488,7 +708,12 @@
     var next = step.querySelector(".wiz-next");
     var back = step.querySelector(".wiz-back");
     if (next) next.addEventListener("click", advance);
-    if (back) back.addEventListener("click", function () { show(i - 1); });
+    if (back) back.addEventListener("click", function () {
+      showError(step, "");
+      if (i === STEP.taps && qAt > 0) { qAt -= 1; show(i); return; }
+      if (i === STEP.taps + 1) qAt = shownQuestions().length - 1;
+      show(i - 1);
+    });
   });
 
   // Enter anywhere except the last step means Continue, not submit.
@@ -503,8 +728,18 @@
       e.preventDefault();
       showError(steps[steps.length - 1], msg);
       document.getElementById("agree").focus();
+      return;
     }
+    // Photos can take a while on a phone connection. Say so, and stop a second tap.
+    form.querySelectorAll(".wiz-submit").forEach(function (b) {
+      b.disabled = true;
+      b.textContent = "Sending your photos\u2026";
+    });
+    var note = steps[current].querySelector(".step-error");
+    note.textContent = "This can take a minute or two. Please keep this page open.";
+    note.classList.add("calm"); note.hidden = false;
   });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) location.reload(); });
 
   // If the server sent the form back with a warning, reopen at the first
   // step that is still incomplete rather than making them start again.
@@ -513,7 +748,10 @@
     for (var i = 0; i < validators.length; i++) {
       if (validators[i]()) { start = i; break; }
     }
+  } else {
+    bringBack();
   }
+  writeTaps();
   show(start, false);
 })();
 </script>

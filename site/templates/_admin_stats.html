@@ -16,6 +16,17 @@
       <p class="muted time-note">Medians from {{ time_stats.build_n }} Pulse Check{{ '' if time_stats.build_n == 1 else 's' }} &middot; {{ time_stats.send_n }} sent &middot; {{ time_stats.reply_n }} brief repl{{ 'y' if time_stats.reply_n == 1 else 'ies' }}.</p>
     </section>
 
+    {% if draft_stats.n or draft_stats.unsure %}
+    <section class="card dash-times" aria-label="Automatic drafts">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Automatic drafts</h2>
+      <div class="time-row">
+        <div class="time-stat"><span class="tile-n">{{ draft_stats.first }} of {{ draft_stats.n }}</span><span class="tile-l">Right</span><span class="tile-s">same main fault as yours</span></div>
+        <div class="time-stat"><span class="tile-n">{{ draft_stats.listed }} of {{ draft_stats.n }}</span><span class="tile-l">Close</span><span class="tile-s">in your top three</span></div>
+        <div class="time-stat"><span class="tile-n">{{ draft_stats.unsure }}</span><span class="tile-l">Not sure</span><span class="tile-s">left blank for you</span></div>
+      </div>
+    </section>
+    {% endif %}
+
     <section class="card" aria-label="VanPulse earnings">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>VanPulse earnings</h2>
       {% set stats_id = 'stats-earnings' %}
@@ -52,7 +63,7 @@
             </dl>
           </div>
         </div>
-        <p class="muted" style="margin:14px 0 0;font-size:.88em">Before Stripe's charges and any refunds.</p>
+        <p class="muted" style="margin:14px 0 0;font-size:.88em">Money counts on the day it's paid. Booking fees not paid yet are listed separately. Before Stripe's charges and any refunds.</p>
       </div>
       {% include "_stats_tabs_js.html" %}
     </section>

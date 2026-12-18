@@ -419,5 +419,79 @@ check("cause check suggestions exist",
     " causes, " + R.PARTS.length + " parts");
 }
 
+
+// ---------------------------------------------------------------- the tap questions
+// Every answer combination an owner can give, for every fault type.
+const TRIAGE = require("./triage-questions.json");
+const draftFails = [];
+const want = (ok, what) => { if (!ok) draftFails.push(what); };
+want(!/\u2014|\u2013/.test(JSON.stringify(TRIAGE)), "a dash in the tap questions");
+for (const b of R.BRANCHES) {
+  const qs = TRIAGE[b.id] || [], ps = qs.map(R.parseQuestion), ids = R.CAUSE_OPTIONS[b.id].map((c) => c.id);
+  want(new Set(ps.map((q) => q.id)).size === ps.length, b.id + ": question ids repeat");
+  ps.forEach((q, i) => {
+    const at = b.id + "." + q.id;
+    want(q.ask.endsWith("?"), at + ": not a question");
+    want(new Set(q.options.map((o) => o.id)).size === q.options.length, at + ": answer ids repeat");
+    want(!q.options.some((o) => o.id === "unsure"), at + ": Not sure is added by the form");
+    q.when.split(" ").filter(Boolean).forEach((w) => {
+      const [k, v] = w.split(":"), from = ps.slice(0, i).find((p) => p.id === k);
+      want(from && v.split(",").every((x) => x === "unsure" || from.options.some((o) => o.id === x)), at + ": bad condition " + w);
+    });
+    q.options.forEach((o) => Object.keys(o.points).forEach((k) =>
+      want((k === "*" || ids.includes(k)) && !isNaN(o.points[k]), at + "." + o.id + ": bad points for " + k)));
+  });
+  let combos = [[{}, 0]];
+  ps.forEach((q, i) => {
+    const next = [];
+    combos.forEach(([c, n]) => {
+      if (!R.asked(qs[i], c)) { next.push([c, n]); return; }
+      [null, ...q.options].forEach((o) => next.push([o ? Object.assign({}, c, { [q.id]: o.id }) : c, n + 1]));
+    });
+    combos = next;
+  });
+  want(Math.max(...combos.map((c) => c[1])) <= 5, b.id + ": can ask more than 5");
+  combos.forEach(([c]) => {
+    const d = R.draft(b.id, qs, c, "", ""), at = b.id + " " + JSON.stringify(c);
+    want(!Object.keys(c).length ? !d.clear : true, b.id + ": a draft from no answers");
+    if (d.clear) {
+      want(d.because.length && !/undefined|\u2014/.test(d.why), at + ": no reason given");
+      want(!d.ranked.some((r) => R.causeFlag(b.id, r.id, "S")) || d.stop, at + ": should say stop");
+    }
+  });
+}
+[["hotwater", { source: "gas", symptom: "cold" }, "element"],
+ ["hotwater", { symptom: "smell" }, "anode"],
+ ["gas", { what: "all", flame: "none", bottle: "low" }, "empty"],
+ ["gas", { what: "stove", flame: "goesout" }, "thermocouple"],
+ ["gas", { what: "diesel", diesel: "battery" }, "diesel-volts"],
+ ["fridge", { type: "three", works: "no12", panel: "yes" }, "element"],
+ ["fridge", { type: "three", works: "no12", panel: "no" }, "feed"],
+ ["fridge", { type: "three", works: "nogas", gas: "goesout" }, "thermocouple"],
+ ["12v", { what: "charge", charging: "drive", plug: "burnt" }, "anderson"],
+ ["12v", { what: "charge", charging: "mains" }, "ac-charger"],
+ ["240v", { what: "trips", unplugged: "stays" }, "appliance"],
+ ["water", { what: "cycles", damp: "yes" }, "leak"],
+ ["water", { what: "none", pump: "silent" }, "power"],
+ ["aircon", { what: "leak", leak: "rain" }, "seal"],
+ ["brakes", { what: "hot", side: "one" }, "binding"],
+ ["leaks", { where: "window", when: "rain" }, "window-seal"],
+ ["fittings", { what: "awning", problem: "torn" }, "awning-fabric"],
+ ["toilet", { what: "leak", leak: "cassette" }, "lip-seal"],
+ ["other", { what: "electrical", how: "intermittent", before: "fitted" }, "aftermarket"]
+].forEach(([b, a, id]) => {
+  const d = R.draft(b, TRIAGE[b], a, "", "");
+  want(d.clear && d.ranked[0].id === id, b + " " + JSON.stringify(a) + ": wanted " + id + ", got " + (d.clear ? d.ranked[0].id : "not sure"));
+});
+want(!R.draft("fridge", TRIAGE.fridge, {}, "works on gas, not on 12v, element blown", "").clear, "a draft from the story alone");
+want(R.draft("fridge", TRIAGE.fridge, { type: "three", works: "no12", panel: "yes" }, "", "Dometic RM2555").part === "dometic12", "Dometic part");
+want(R.draft("fridge", TRIAGE.fridge, { type: "three", works: "no12", panel: "yes" }, "", "").needsBrand, "part needs a brand");
+// A name the builder uses but nothing defines leaves a new job's page blank.
+const tpl = require("fs").readFileSync(__dirname + "/report-page.template.html", "utf8");
+new Set(tpl.match(/(?<![.\w"'#-])[A-Z][A-Z_]{3,}(?=[[.(])/g) || []).forEach((n) =>
+  want(new RegExp("var " + n + "\\b").test(tpl) || n === "JSON", "the builder uses " + n + ", which isn't defined"));
+draftFails.slice(0, 20).forEach((f) => console.log("DRAFT FAIL " + f));
+if (draftFails.length) process.exit(1);
+
 console.log(failed ? "\n" + failed + " check(s) failed" : "\nall checks passed");
 process.exit(failed ? 1 : 0);

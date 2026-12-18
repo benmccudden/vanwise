@@ -1196,6 +1196,7 @@ body.home main { padding-bottom: 84px; }
                 border-radius: 99px; overflow: hidden; margin: 20px 0 8px; }
 .wiz-count { display: none; font-size: .85em; color: var(--muted);
              font-weight: 600; margin: 0 0 16px; }
+form.wizard { scroll-margin-top: 74px; }
 form.wizard .wiz-progress { display: block; }
 form.wizard .wiz-count { display: block; }
 .wiz-bar {
@@ -1234,6 +1235,32 @@ form.wizard .wiz-plain-submit { display: none; }
                padding: 14px 16px; margin-bottom: 16px; font-size: .93em; }
 .wiz-summary p { margin: 0 0 4px; }
 .wiz-summary p:last-child { margin-bottom: 0; }
+.sum-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 10px 0; border-top: 1px solid #bdeef5; }
+.sum-row:first-child { border-top: 0; padding-top: 0; }
+.sum-row:last-child { padding-bottom: 0; }
+.wiz-summary .sum-row p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.sum-row b { display: block; }
+.linkish { background: none; border: 0; padding: 12px 8px; margin: -10px -8px; font: inherit; font-weight: 700;
+  color: var(--accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; flex: 0 0 auto; }
+.wiz-kept { margin: 0 0 14px; padding: 12px 16px; background: var(--accent-soft); border-radius: 12px; }
+.wiz-kept[hidden] { display: none; }
+.wiz-kept .linkish { margin: -10px 0; }
+.wiz-call { text-align: center; color: var(--muted); margin: 18px 0 0; }
+.wiz-call a { display: inline-block; padding: 8px 4px; font-weight: 700; color: var(--accent); }
+.q-warn { margin: 14px 0 0; padding: 14px 16px; border-radius: 12px; border: 1px solid #e0c3b8; background: var(--warn-soft); color: var(--warn); font-weight: 650; }
+.q-warn[hidden], .photo-add[hidden] { display: none; }
+#q-options { margin-top: 14px; }
+/* The file pickers stay in the page for keyboards and screen readers; the button above them does the work. */
+.file-tucked { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; opacity: 0; }
+.file-tucked:focus-visible + .photo-add { outline: 3px solid rgba(0, 207, 232, .5); outline-offset: 2px; }
+.field label.photo-add { display: flex; border-color: var(--accent); margin: 0; }
+.photo-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-top: 12px; }
+.photo-picks:empty { display: none; }
+.photo-pick { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: .85em; overflow-wrap: anywhere; background: #fff; }
+.photo-pick img { display: block; width: 100%; height: 96px; object-fit: cover; }
+.photo-pick button { width: 100%; min-height: 44px; border: 0; border-top: 1px solid var(--line); background: #fff; font: inherit; font-weight: 650; color: var(--ink-soft); cursor: pointer; }
+.photo-video { margin: 10px 0 0; font-weight: 650; overflow-wrap: anywhere; }
+.step-error.calm { background: var(--accent-soft); border-color: #bdeef5; color: var(--accent); }
 
 /* ------------------------------------------------------------ safety page */
 

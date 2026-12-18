@@ -1627,7 +1627,8 @@ def start():
     if atype in ("Concierge", "Repairer"):
         return redirect(url_for(_home_for_type(atype)))
     return render_template("intake.html", danger=DANGER, categories=CATEGORIES,
-                           csrf=csrf_token(), price=price_of(3900), form={}, makes=VAN_MAKES)
+                           csrf=csrf_token(), price=price_of(3900), form={}, makes=VAN_MAKES,
+                           triage=_triage_by_category())
 
 
 @app.post("/start")
@@ -1649,6 +1650,8 @@ def submit():
     story = clean(request.form.get("story"), 1500)
     device = clean(request.form.get("device"), 120)
     agree = request.form.get("agree")
+    taps = _triage_answers(request.form, category)
+    safety = _triage_danger(category, taps) or safety
 
     if safety in DANGER:
         job_id, token = db.new_job(
@@ -1658,7 +1661,7 @@ def submit():
             intake_json=json.dumps({"safety": safety, "name": name, "phone": phone,
                                     "email": email, "suburb": suburb, "van": van,
                                     "category": category, "device": device,
-                                    "story": story},
+                                    "story": story, "triage": taps},
                                    ensure_ascii=False),
         )
         db.update(con, job_id, status="closed")
@@ -1688,12 +1691,13 @@ def submit():
     if problems:
         flash("Still needed: " + ", ".join(problems) + ".", "error")
         return render_template("intake.html", danger=DANGER, categories=CATEGORIES,
-                               csrf=csrf_token(), price=price_of(3900), form=request.form, makes=VAN_MAKES)
+                               csrf=csrf_token(), price=price_of(3900), form=request.form,
+                               makes=VAN_MAKES, triage=_triage_by_category())
 
     intake = {
         "safety": safety, "name": name, "phone": phone, "email": email,
         "suburb": suburb, "van": van, "category": category, "device": device,
-        "story": story,
+        "story": story, "triage": taps,
     }
     job_id, token = db.new_job(
         con, name=name, phone=phone, email=email, suburb=suburb, van=van,
@@ -1713,6 +1717,69 @@ def submit():
                + (story or "")[:300])
 
     return redirect(url_for("thanks", token=token))
+
+
+# The tap questions, shared by the owner's form, the server and the draft.
+with open(os.path.join(TOOLS, "triage-questions.json"), encoding="utf-8") as _f:
+    TRIAGE = {k: v for k, v in json.load(_f).items() if k != "_"}
+
+
+def _asked(question, answers):
+    """Whether a tap question is asked, given the answers so far. The same rule
+    as asked() in report-assemble.js and the owner's form."""
+    for cond in (question[3] if len(question) > 3 else "").split():
+        qid, _, allowed = cond.partition(":")
+        if answers.get(qid, "unsure") not in allowed.split(","):
+            return False
+    return True
+
+
+def _triage_answers(form, category):
+    """The tap answers for this kind of fault: {question id: answer id}.
+    Anything that isn't one of our answers is dropped."""
+    branch = BRANCH.get(category.lower(), "other")
+    got = {}
+    for q in TRIAGE.get(branch, []):
+        if not _asked(q, got):
+            continue
+        val = form.get(f"q-{branch}-{q[0]}", "")
+        if any(o.split("|")[0] == val for o in q[2]):
+            got[q[0]] = val
+    return got
+
+
+def _triage_by_category():
+    """For the owner's form: each category, its branch and its tap questions."""
+    out = []
+    for c in CATEGORIES:
+        branch = BRANCH.get(c.lower(), "other")
+        out.append({"category": c, "branch": branch, "questions": [
+            {"id": q[0], "ask": q[1], "when": q[3] if len(q) > 3 else "",
+             "options": [dict(zip(("id", "label", "flag"), (f[0], f[1], f[4] if len(f) > 4 else "")))
+                         for f in (o.split("|") for o in q[2])]}
+            for q in TRIAGE.get(branch, [])]})
+    return out
+
+
+def _triage_danger(category, taps):
+    """The danger a tap answer names, such as smelling gas, or ""."""
+    for q in TRIAGE.get(BRANCH.get(category.lower(), "other"), []):
+        for o in q[2]:
+            f = o.split("|")
+            if taps.get(q[0]) == f[0] and len(f) > 4 and f[4].startswith("danger;"):
+                return f[4].split(";", 1)[1]
+    return ""
+
+
+def _told(job):
+    """What the owner told us, with their tap answers as plain questions and answers."""
+    intake = json.loads(job["intake_json"] or "{}")
+    taps = intake.pop("triage", None) or {}
+    for q in TRIAGE.get(BRANCH.get((job["category"] or "").lower(), "other"), []):
+        for o in q[2]:
+            if taps.get(q[0]) == o.split("|")[0]:
+                intake[q[1]] = o.split("|")[1]
+    return intake
 
 
 @app.get("/thanks/<token>")
@@ -3256,10 +3323,30 @@ def _earnings(tzname):
             "coming": money(coming), "next_invoice": _short_date(_next_invoice_day(today))}
 
 
+def _draft_stats():
+    """How often the automatic draft matched what was published. Only Pulse
+    Checks that started from a draft count."""
+    out = {"n": 0, "first": 0, "listed": 0, "unsure": 0}
+    for job in con.execute("SELECT * FROM jobs WHERE report_ready = 1"):
+        state = db.report_state(job)
+        draft = state.get("draft")
+        final = [c for c in state.get("rankedCauses") or [] if c]
+        if not isinstance(draft, dict) or not final:
+            continue
+        if not draft.get("causes"):
+            out["unsure"] += 1
+            continue
+        out["n"] += 1
+        out["first"] += draft["causes"][0] == final[0]
+        out["listed"] += draft["causes"][0] in final
+    return out
+
+
 def _admin_stats():
     """Everything the dashboard's stats cards show."""
     tzname = os.environ.get("CONCIERGE_TZ", DEFAULT_TZ)
     return dict(totals=_all_periods(_ref_events(), tzname), earnings=_earnings(tzname),
+                draft_stats=_draft_stats(),
                 time_stats=_time_stats([dict(j) for j in db.listing(con, "all")]))
 
 
@@ -3438,7 +3525,7 @@ def admin_job(job_id):
         abort(404)
     _mark_messages_read(job_id, "admin")
     files = db.uploads(con, job_id)
-    intake = json.loads(job["intake_json"] or "{}")
+    intake = _told(job)
     message = (
         f"Hi {(job['name'] or 'there').split()[0]}, it's Ben from VanPulse.\n\n"
         "Good news, your VanPulse answer is ready. You can read it here: "
@@ -6313,6 +6400,7 @@ def _shared_chrome_css():
         _CHROME_CSS["mtime"] = mtime
     return ("<style>\n:root { --line-soft: #eae6df; --radius: 12px; --accent-soft: #e6f9fc; --ink-soft: #3d444a; --page-w: 1040px; }\n"
             ".site-head, .loggedin-bottomnav { font-size: 15px; line-height: 1.55; }\n"
+            ".site-head .wrap-wide { width: 100%; max-width: var(--page-w); margin: 0 auto; }\n"
             + _CHROME_CSS["css"]
             + "\n@media (min-width: 821px) and (max-width: 1239px) { body:has(.loggedin-bottomnav) .stage { padding-left: 120px; } }\n"
             "</style>")
@@ -6331,7 +6419,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
     sentences = re.split(r"(?<=[.!?])\s+", story) if story else []
     told_trim = tidy_text(story)
     fault_trim = sentences[0][:180] if sentences else ""
-    intake = json.loads(job["intake_json"] or "{}")
+    intake = _told(job)
     cat = (job["category"] or "").lower()
     today = datetime.datetime.now().strftime(DAY_FMT)
     defaults = {
@@ -6370,6 +6458,9 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
         "saved": dict(db.report_state(job),
                       ownerVideo=any(u["kind"] == "video" for u in db.uploads(con, job["id"]))),
         "answers": answers,
+        "questions": [] if readonly else TRIAGE.get(defaults["branch"], []),
+        "triage": {} if readonly else (json.loads(job["intake_json"] or "{}").get("triage") or {}),
+        "device": intake.get("device") or "",
         "media": ([] if readonly else [
             {"url": url_for("admin_upload", upload_id=u["id"]),
              "kind": u["kind"], "name": u["original"]}
@@ -6387,7 +6478,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
                         + (job["id"] if not only else "\u00b7 " + (job["van"] or "your van")))
     page = page.replace("__ASSEMBLE__", assemble)
     page = page.replace("__SITE_CHROME__",
-                        render_template("_site_header.html")
+                        render_template("_icons.html") + render_template("_site_header.html")
                         + render_template("_loggedin_bottomnav.html"))
     page = page.replace("__SITE_CHROME_CSS__", _shared_chrome_css())
     page = page.replace("__DATA__", payload)
@@ -6717,6 +6808,8 @@ def _server_error(e):
 
 
 def pretty_label(key):
+    if key.endswith("?"):  # a tap question, already in plain words
+        return key
     return LABELS.get(key, key.replace("_", " ").title())
 
 

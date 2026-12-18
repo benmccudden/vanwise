@@ -1,0 +1,464 @@
+{
+  "_": [
+    "The tap questions on the owner's form, and what each answer says about the fault.",
+    "Each answer is: id | what the owner taps | how the draft repeats it back | points | flag",
+    "Points are fault ids from report-assemble.js. 5 or more points strongly to a fault, 1 to 3 leans that way, a minus counts against it. * means every fault not named in that answer.",
+    "Flags: stop = the draft says stop using it. stop;text = also shows that warning to the owner. danger;name = opens the safety page for that danger.",
+    "A 4th part says when to ask it: what:flat,charge means only after those answers. A space means both must be true.",
+    "Every question also gets a Not sure answer worth nothing. Saved jobs keep answer ids, so add new ones and don't rename old ones."
+  ],
+  "12v": [
+    ["what", "Which is closest?", [
+      "all|Everything on 12V is dead|everything on 12V is dead|isolator:6 main-fuse:6 bms:4 battery:1 *:-5",
+      "one|One thing doesn't work|only one thing has stopped working|device:4 feed:4 termination:2 led:2 switch-panel:0 wiring:1 earth:0 *:-6",
+      "flat|The battery keeps going flat|the battery keeps going flat|battery:4 drain:4 charger:3 cell:2 solar:1 anderson:1 ac-charger:1 panel:0 regulator:0 smart-alternator:1 ignition:1 profile:1 bms:0 monitor:0 *:-5",
+      "charge|The battery won't charge|the battery won't charge|charger:4 anderson:2 ac-charger:2 battery:1 solar:1 main-fuse:1 panel:1 regulator:1 smart-alternator:1 ignition:1 profile:1 bms:0 cell:0 *:-5",
+      "dim|Lights flicker or go dim|the lights flicker or go dim|earth:5 termination:5 battery:2 led:1 wiring:1 *:-4",
+      "erratic|The control panel is blank or playing up|the control panel is blank or playing up|switch-panel:7 monitor:4 main-fuse:0 *:-5",
+      "inverter|The inverter cuts out|the inverter cuts out|inverter:6 overload:4 battery:2 *:-5",
+      "light|An LED light or strip is dim or flickers|it's only an LED light|led:9 *:-5",
+      "reading|The battery reading looks wrong|the battery reading looks wrong|monitor:9 *:-5"
+    ]],
+    ["same", "Does anything else on the same switch or fuse still work?", [
+      "yes|Yes, the rest works|everything else on that circuit still works|device:4 feed:-3",
+      "no|No, they're dead too|other things on that circuit are dead too|feed:4 device:-4"
+    ], "what:one"],
+    ["load", "When does the inverter cut out?", [
+      "big|With a kettle, microwave or similar|it cuts out with something big like a kettle|overload:7",
+      "any|With anything at all|it cuts out with anything plugged in|inverter:3 overload:-5",
+      "low|Only when the battery is low|it only cuts out when the battery is low|battery:6 overload:-2"
+    ], "what:inverter"],
+    ["lithium", "Is it a lithium battery?", [
+      "yes|Yes|it's a lithium battery|bms:5",
+      "no|No|it isn't a lithium battery|bms:-8"
+    ], "what:all"],
+    ["charging", "Which way of charging isn't working?", [
+      "drive|Driving|it doesn't charge while you're driving|anderson:4 ignition:3 smart-alternator:3 charger:4 ac-charger:-6 solar:-4 panel:-5 regulator:-5",
+      "mains|Plugged into 240V|it doesn't charge on mains power|ac-charger:8 anderson:-5 smart-alternator:-6 ignition:-6 charger:-4 solar:-4 panel:-5 regulator:-5",
+      "solar|Solar|the solar isn't charging it|regulator:5 panel:4 solar:3 ac-charger:-6 anderson:-5 smart-alternator:-6 ignition:-6 charger:-4",
+      "none|None of them charge it|nothing charges it|battery:4 main-fuse:3 isolator:2 bms:3 cell:1",
+      "fine|Charging seems fine|charging seems fine|drain:2 battery:1 charger:-6 ac-charger:-6 anderson:-6 smart-alternator:-6 ignition:-6 solar:-5 panel:-5 regulator:-5"
+    ], "what:flat,charge,unsure"],
+    ["plug", "With the engine running, which is true?", [
+      "burnt|The Anderson plug is hot, browned or loose|the Anderson plug is hot, browned or loose|anderson:8|stop;Leave that plug disconnected until it has been looked at.",
+      "dark|The van's charger shows no lights|the van's charger shows no lights with the engine running|ignition:7 charger:1 smart-alternator:-2",
+      "short|It charges for a bit, then stops|it charges for a bit, then stops|smart-alternator:7 charger:1",
+      "fine|The plug and charger look fine|the plug and charger look fine|anderson:-4 ignition:-2"
+    ], "charging:drive"],
+    ["overnight", "With everything turned off, is it flat by morning?", [
+      "yes|Yes|it goes flat overnight with everything off|drain:4 battery:3 cell:3",
+      "no|No, it holds|it holds its charge overnight|drain:-7 battery:-2 cell:-3"
+    ], "what:flat charging:fine,none,unsure"],
+    ["age", "How old is the battery?", [
+      "new|Under 2 years|the battery is under two years old|profile:2 battery:-4 cell:-1",
+      "mid|2 to 5 years|the battery is two to five years old|",
+      "old|Over 5 years|the battery is more than five years old|battery:4 cell:1"
+    ], "what:flat,unsure"],
+    ["changed", "Did anything change just before it started?", [
+      "battery|New battery|a new battery was fitted just before it started|profile:6 termination:2 isolator:1 bms:1",
+      "car|Different car|you changed cars just before it started|smart-alternator:7 ignition:3 anderson:1",
+      "stored|It had been in storage|the van had been in storage|isolator:3 battery:2 cell:1",
+      "wet|Rain, or it was washed|it started after the van got wet|wiring:6 earth:2",
+      "no|Nothing I know of||"
+    ]]
+  ],
+  "240v": [
+    ["what", "Which is closest?", [
+      "trips|The safety switch or breaker trips|the safety switch or breaker trips|appliance:3 hws-trip:2 moisture:2 overload:2 rcd:1 cable:1 *:-4",
+      "dead|The whole van has no 240V|the whole van has no 240V|lead:5 inlet-burnt:2 rcd:2 changeover:2 *:-4",
+      "one|One power point is dead|only one power point is dead|gpo:9 *:-5",
+      "tingle|I get a tingle or shock|you get a tingle or a shock|polarity:9 *:-4|stop;Unplug the van at the post now and stay off it until it has been tested.",
+      "burnt|The plug or inlet is hot or melted|the plug or inlet is hot or melted|inlet-burnt:9 lead:3 *:-4|stop;Turn it off at the post and don't use that lead or inlet again."
+    ]],
+    ["unplugged", "With everything unplugged, does the switch stay on?", [
+      "stays|Yes, it stays on|it stays on with everything unplugged|appliance:6 overload:2 rcd:-5 cable:-5 moisture:-3",
+      "trips|No, it still trips|it still trips with everything unplugged|rcd:6 moisture:2 cable:3 hws-trip:3 appliance:-9 overload:-7|stop"
+    ], "what:trips,unsure"],
+    ["when", "When does it happen?", [
+      "hws|When the hot water is on|it happens when the hot water is on|hws-trip:9",
+      "load|When a few big things are on|it happens when a few big things are running|overload:8",
+      "rain|After rain or washing the van|it happens after the van gets wet|moisture:8|stop",
+      "moved|After driving or moving the van|it happens after the van has been moved|cable:6|stop",
+      "any|Any time||overload:-4 moisture:-2"
+    ], "what:trips,unsure"],
+    ["elsewhere", "Have you tried another lead or outlet?", [
+      "fixed|Yes, and the van worked|the van works on another lead or outlet|lead:10 *:-5",
+      "same|Yes, no different|another lead or outlet made no difference|lead:-9 rcd:1",
+      "no|Haven't tried||"
+    ], "what:trips,dead,burnt,unsure"],
+    ["source", "Does it only happen on an inverter or generator?", [
+      "inv|Only on the inverter|it only happens on the inverter|changeover:8 lead:-5",
+      "gen|Only on a generator|it only happens on a generator|polarity:5 changeover:2",
+      "no|No, on normal power too||changeover:-4"
+    ], "what:trips,dead,tingle,unsure"]
+  ],
+  "fridge": [
+    ["type", "What sort of fridge is it?", [
+      "three|Gas, 240V and 12V||compressor:-9 low-volts:-9 regas:-9",
+      "comp|12V compressor|it's a compressor fridge|compressor:3 low-volts:3 regas:2 element:-9 gas:-9 thermocouple:-9 igniter:-9 flue:-9 240:-9 ammonia:-9 cooling:-9 level:-4",
+      "house|Household 240V|it's a household fridge|regas:4 compressor:2 low-volts:-6 element:-9 feed:-9 gas:-9 thermocouple:-9 igniter:-9 flue:-9 240:-9 ammonia:-9 cooling:-9 level:-4"
+    ]],
+    ["works", "When does it cool?", [
+      "no12|On everything except 12V|it cools on everything except 12V|element:6 feed:5 *:-7",
+      "nogas|On everything except gas|it cools on everything except gas|gas:5 thermocouple:4 igniter:4 flue:3 *:-7",
+      "no240|On everything except 240V|it cools on everything except 240V|240:9 board:1 *:-7",
+      "none|It doesn't cool at all|it doesn't cool at all|cooling:6 level:3 board:2 compressor:4 low-volts:2 regas:2 feed:0 *:-5",
+      "weak|It cools, but not enough|it cools, but not enough|level:4 fan:4 seal:3 settings:2 cooling:1 regas:4 low-volts:1 *:-5",
+      "cold|It gets too cold|it gets too cold|freezing:9 board:2 *:-6"
+    ], "type:three,unsure"],
+    ["cools", "Which is closest?", [
+      "none|It doesn't cool at all|it doesn't cool at all|compressor:4 low-volts:2 regas:2 *:-3",
+      "weak|It cools, but not enough|it cools, but not enough|regas:4 fan:4 seal:3 settings:2 low-volts:1 *:-3",
+      "cold|It gets too cold|it gets too cold|freezing:9 board:2 *:-4"
+    ], "type:comp,house"],
+    ["panel", "On 12V, do its lights or panel come on?", [
+      "yes|Yes|its panel comes on when it's on 12V|element:2 compressor:2 low-volts:1 feed:-3",
+      "no|No, nothing|nothing lights up when it's on 12V|feed:5 element:-2 compressor:-1",
+      "off|They come on, then cut out|it comes on, then cuts out|low-volts:6 compressor:1 feed:1"
+    ], "works:no12"],
+    ["cuts", "Does it run, or cut out?", [
+      "runs|It runs all the time|it runs all the time|regas:4 compressor:-1 low-volts:-3",
+      "cuts|It starts, then cuts out|it starts, then cuts out|low-volts:6 compressor:1 regas:-3",
+      "dead|It never starts|it never starts|compressor:3 feed:3 regas:-4"
+    ], "type:comp cools:none,weak,unsure"],
+    ["gas", "What happens on gas?", [
+      "noclick|No click or spark|there's no click or spark on gas|igniter:7 gas:1",
+      "clicks|It clicks but doesn't light|it clicks but doesn't light|gas:5 igniter:2 flue:1",
+      "goesout|It lights, then goes out|it lights, then goes out|thermocouple:8 gas:1",
+      "yellow|Yellow flame or soot|the flame is yellow or leaves soot|flue:8 gas:2|stop;Switch the fridge off gas until it has been checked.",
+      "fine|It works, or it has no gas||gas:-5 thermocouple:-6 igniter:-6 flue:-4"
+    ], "works:nogas,none,weak,unsure"],
+    ["notice", "Have you noticed any of these?", [
+      "warm|It's set low, or was just filled with warm food|it's set low or was just filled with warm food|settings:8",
+      "smell|Ammonia smell or yellow powder|there's an ammonia smell or yellow powder|ammonia:12 cooling:2|stop;Switch the fridge off, open every door and window, and stay out until the smell clears.",
+      "ice|Ice or sweat around the door|there's ice or sweat around the door|seal:6",
+      "door|The door won't shut properly|the door won't shut properly|latch:9 seal:2",
+      "hot|It's worse on hot days|it's worse on hot days|fan:5 level:1 settings:1",
+      "lean|The van isn't level|the van isn't level|level:6",
+      "code|It beeps or shows a code|it beeps or shows a code|board:6 compressor:2",
+      "none|None of these||ammonia:-5 seal:-2 latch:-5"
+    ]]
+  ],
+  "water": [
+    ["what", "Which is closest?", [
+      "none|No water comes out|no water comes out|power:3 pump:3 switch:3 airlock:2 tank-empty:2 intake:1 *:-4",
+      "weak|It's weak or splutters|the water is weak or splutters|intake:4 filter:4 airlock:4 pump:1 tank-empty:1 *:-4",
+      "leak|Something's leaking|something is leaking|leak:3 tank-leak:2 tap:2 frozen:2 pressure:1 mains-valve:1 *:-6",
+      "cycles|The pump runs with the taps off|the pump runs with every tap off|leak:6 switch:5 tap:1 *:-4",
+      "overfill|The tank overfills on mains water|the tank overfills on mains water|mains-valve:10 *:-7",
+      "noisy|The pump is noisy|the pump is noisy|pump-noise:7 airlock:1 *:-3",
+      "hot|Only the hot side is the problem|only the hot side is the problem|hws:9 tap:1 *:-6",
+      "drain|It won't drain away|the water won't drain away|drain:10 *:-7",
+      "gauge|The tank gauge is wrong|the tank gauge is wrong|gauge:9 tank-empty:1 *:-7",
+      "smell|It smells or tastes bad|the water smells or tastes bad|taste:10 filter:1 *:-7"
+    ]],
+    ["where", "Where is it leaking?", [
+      "tank|Under the van, from a tank|it's leaking from a tank|tank-leak:8 leak:-1",
+      "tap|At a tap or the shower|it's leaking at a tap or the shower|tap:7 leak:-1",
+      "inside|In a cupboard or on the floor|it's leaking in a cupboard or on the floor|leak:4 frozen:1"
+    ], "what:leak"],
+    ["damp", "Can you find any water or damp inside?", [
+      "yes|Yes|you found water or damp inside|leak:6",
+      "no|No, it's dry everywhere|it's dry everywhere inside|switch:4 leak:-4"
+    ], "what:cycles"],
+    ["pump", "When you open a tap, what does the pump do?", [
+      "silent|Nothing, it's silent|the pump is silent when you open a tap|power:5 switch:3 pump:1 airlock:-5 intake:-5",
+      "runs|It runs, but little comes out|the pump runs but little comes out|airlock:4 pump:3 intake:3 tank-empty:4 power:-9 switch:-6",
+      "normal|It sounds normal|the pump sounds normal|power:-7 pump:-5 switch:-2"
+    ], "what:none,weak,unsure"],
+    ["mains", "Is it different on the park or garden tap?", [
+      "onlypump|Fine on the tap, bad on the pump|it's fine on mains water but not on the pump|pump:2 intake:3 airlock:2 power:2 switch:2 tank-empty:2 tap:-5 pressure:-7 mains-valve:-4 filter:-2 frozen:-4",
+      "onlymains|It only happens on the tap|it only happens on mains water|pressure:7 mains-valve:3 pump:-6 power:-6 switch:-5 airlock:-5 intake:-5 tank-leak:-3",
+      "same|The same on both|it's the same on mains water and the pump|tap:2 filter:3 frozen:2 pump:-5 power:-5 switch:-4 intake:-4",
+      "no|Haven't tried||"
+    ], "what:none,weak,leak,unsure"],
+    ["taps", "Is it one tap or all of them?", [
+      "one|One tap|it's only one tap|tap:7 pump:-5 power:-7 switch:-6 airlock:-4 intake:-5 tank-empty:-7",
+      "all|All of them|it's every tap|tap:-7 filter:1",
+      "na|It isn't about a tap||tap:-5"
+    ], "what:none,weak,unsure"],
+    ["before", "What happened just before it started?", [
+      "dry|The tank ran dry or was refilled|the tank had just run dry or been refilled|airlock:5 tank-empty:2",
+      "rough|A rough road|it started after a rough road|frozen:3 tank-leak:4 leak:2 pump-noise:2",
+      "cold|Freezing weather or storage|it started after freezing weather or storage|frozen:6 filter:1",
+      "no|Nothing I know of||"
+    ], "what:none,weak,leak,noisy,unsure"]
+  ],
+  "hotwater": [
+    ["source", "What does it heat on?", [
+      "gas|Gas, but not 240V|it heats on gas but not on 240V|element:6 thermostat:3 *:-7",
+      "elec|240V, but not gas|it heats on 240V but not on gas|ignite:5 no-gas:4 board:3 blocked:2 *:-7",
+      "neither|Neither|it doesn't heat on gas or 240V|bypass:3 empty:3 thermostat:3 switch:3 board:2 *:-2",
+      "both|Both work|it heats on both gas and 240V|relief:2 anode:2 tank:2 mix:3 bypass:1 thermostat:1 *:-8",
+      "onetried|I've only tried one||"
+    ]],
+    ["symptom", "Which is closest?", [
+      "cold|No hot water at all|there's no hot water at all|element:1 ignite:1 no-gas:1 empty:2 board:1 switch:1 bypass:1 thermostat:0 blocked:0 *:-5",
+      "luke|Lukewarm, or it goes cold|the water is lukewarm or goes cold|bypass:4 mix:6 thermostat:1 element:0 *:-3",
+      "toohot|Far too hot|the water gets far too hot|thermostat:10 *:-6|stop;Switch the heater off and let the water cool. Keep children away from the hot taps.",
+      "leak|It's leaking|it's leaking|relief:4 tank:4 *:-7",
+      "smell|The water smells|the hot water smells|anode:10 *:-7"
+    ]],
+    ["gas", "When you turn it on with gas, what happens?", [
+      "nothing|Nothing, no click|there's no click when you turn it on|board:4 switch:4 ignite:-1 no-gas:-3",
+      "clicks|It clicks but doesn't light|it clicks but doesn't light|ignite:4 no-gas:3 board:-1 switch:-6",
+      "goesout|It lights, then goes out|it lights, then goes out|ignite:5 blocked:2 no-gas:-2 switch:-6",
+      "stays|It lights and stays on|the burner lights and stays on|bypass:3 mix:2 ignite:-9 no-gas:-9 board:-6 blocked:-4 switch:-6",
+      "soot|It pops, roars or leaves black marks|it pops, roars or leaves black marks|blocked:9 ignite:1|stop;Turn the heater's gas off and don't light it again until it has been checked.",
+      "na|Haven't tried gas||"
+    ], "source:elec,neither,onetried,unsure symptom:cold,luke,unsure"],
+    ["before", "Was the van drained, stored or just refilled?", [
+      "yes|Yes|the van was just drained, stored or refilled|empty:6 bypass:4",
+      "no|No|it wasn't drained or stored|empty:-3 bypass:-2"
+    ], "source:neither,onetried,unsure symptom:cold,luke,unsure"],
+    ["stove", "Does the gas stove light?", [
+      "yes|Yes|the stove lights, so there's gas in the line|no-gas:-9 ignite:1",
+      "no|No|the stove won't light either|no-gas:8 ignite:-5 board:-4",
+      "na|No gas stove||"
+    ], "source:elec,neither,onetried symptom:cold,luke,unsure"],
+    ["leak", "If it's leaking, where from?", [
+      "none|It isn't leaking||relief:-7 tank:-7",
+      "valve|The valve outside|the water comes from the valve outside|relief:6 tank:-3",
+      "case|The heater itself, or inside the van|the water comes from the heater itself|tank:6 relief:-5|stop"
+    ], "symptom:leak"]
+  ],
+  "gas": [
+    ["what", "What's playing up?", [
+      "all|Everything on gas|every gas appliance has the same problem|empty:4 safety-valve:3 regulator:4 pigtail:0 leak:0 *:-7",
+      "stove|The stove|it's the stove|thermocouple:2 igniter:2 burner:2 tap:1 co:0 empty:-1 *:-5",
+      "oven|The oven or grill|it's the oven or grill|oven:7 thermocouple:1 igniter:1 co:0 *:-6",
+      "gasheater|The gas heater|it's the gas heater|gas-heater:8 co:1 *:-6",
+      "diesel|The diesel heater|it's the diesel heater|diesel-glow:3 diesel-volts:3 diesel-fuel:3 *:-9",
+      "bbq|The outside gas point|it's only the outside gas point|bayonet:10 *:-6",
+      "alarm|A gas or carbon monoxide alarm|an alarm has been going off|detector:6 co:3 leak:3 *:-6|stop;Turn the gas off at the bottle and open the van up. If anyone feels sick, sleepy or has a headache, get everyone out and call 000.",
+      "smell|I can smell gas|you can smell gas|leak:10 pigtail:4 *:-6|danger;Smell of gas"
+    ]],
+    ["flame", "What does the flame do?", [
+      "nospark|No spark, but a lighter works|there's no spark, but it lights with a lighter|igniter:9 empty:-7 regulator:-5 safety-valve:-5 thermocouple:-3",
+      "goesout|It lights, then goes out|it lights, then goes out|thermocouple:7 oven:2 gas-heater:2 empty:-3 igniter:-5",
+      "weak|It's low or weak|the flame is low or weak|regulator:4 safety-valve:4 burner:2 empty:2 igniter:-6 thermocouple:-3",
+      "yellow|It's yellow or leaves soot|the flame is yellow or leaves soot|co:7 burner:3 igniter:-6|stop;Turn that appliance off, open the van up and don't use it. If anyone has a headache or feels sick, get everyone out and call 000.",
+      "none|It won't light, even with a lighter|it won't light, even with a lighter|empty:4 tap:2 safety-valve:1 igniter:-7 thermocouple:-3",
+      "stiff|The knob is stiff or stuck|the knob is stiff or stuck|tap:9|stop",
+      "na|The flame is fine, or there isn't one||"
+    ], "what:all,stove,oven,gasheater,unsure"],
+    ["bottle", "What about the gas bottle?", [
+      "changed|I've just changed it|the bottle was just changed|safety-valve:6 empty:-2 pigtail:1",
+      "low|It might be empty|the bottle might be empty|empty:6",
+      "full|It has gas in it|the bottle has gas in it|empty:-8 regulator:2",
+      "fast|It runs out faster than it should|the gas runs out faster than it should|leak:8 pigtail:4 empty:-3|stop;Keep the gas turned off at the bottle until it has been tested for a leak.",
+      "hose|The hose looks old or cracked|the hose looks old or cracked|pigtail:10|stop;Turn the gas off at the bottle and leave it off until the hose is replaced."
+    ], "what:all,stove,oven,gasheater,bbq,smell,alarm,unsure"],
+    ["diesel", "What does the diesel heater do?", [
+      "no|It isn't a diesel heater||diesel-glow:-9 diesel-volts:-9 diesel-fuel:-9",
+      "smoke|White smoke, then it stops|it makes white smoke, then stops|diesel-glow:7",
+      "battery|It only starts on mains or with the engine on|it only starts on mains power or with the engine running|diesel-volts:9",
+      "ticks|It ticks but makes no heat|it ticks but makes no heat|diesel-fuel:7"
+    ], "what:diesel,unsure"]
+  ],
+  "aircon": [
+    ["what", "Which is closest?", [
+      "warm|It runs but blows warm|it runs but blows warm|capacitor:4 gas-leak:4 filter:1 low-supply:1 reverse:1 compressor:1 *:-4",
+      "weak|Not much air comes out|not much air comes out|filter:7 fan-motor:3 *:-4",
+      "dead|It's dead|it's completely dead|board:6 remote:2 *:-4",
+      "remote|It ignores the remote|it ignores the remote|remote:8 board:2 *:-5",
+      "leak|Water drips inside|water drips inside|drain:4 seal:4 *:-8",
+      "noisy|It's noisy or rattles|it's noisy or rattles|mounting:5 fan-motor:5 *:-4",
+      "stops|It cuts out after a while|it cuts out after a while|low-supply:4 sensor:4 filter:2 compressor:1 *:-4",
+      "trips|It trips the power|it trips the power|compressor:7 low-supply:4 capacitor:1 *:-5|stop",
+      "oneway|It only heats, or only cools|it works one way but not the other|reverse:9 *:-5"
+    ]],
+    ["sound", "When it's set to cool, what do you hear?", [
+      "fan|Only the fan|you only hear the fan|capacitor:4 compressor:2 low-supply:1 gas-leak:-5",
+      "hums|A hum or click, but it won't start|it hums or clicks but won't start|capacitor:5 low-supply:2 compressor:2 gas-leak:-5",
+      "runs|The fan and the motor both run|the fan and motor both run|gas-leak:5 filter:2 reverse:1 capacitor:-7 compressor:-5",
+      "squeal|A squeal or grinding|it squeals or grinds|fan-motor:6",
+      "rattle|A rattle|it rattles|mounting:6",
+      "nothing|Nothing|you don't hear anything|board:2 remote:1 filter:-4 gas-leak:-5"
+    ], "what:warm,weak,noisy,stops,dead,trips,unsure"],
+    ["power", "What's it plugged into?", [
+      "weak|A generator, inverter or long lead|it's on a generator, inverter or long lead|low-supply:6",
+      "good|A normal 15A outlet and lead||low-supply:-3 sensor:3"
+    ], "what:warm,stops,trips,dead,unsure"],
+    ["filters", "When were the filters last cleaned?", [
+      "recent|In the last few months||filter:-5 gas-leak:1",
+      "ages|A long time ago, or never|the filters haven't been cleaned in a long time|filter:4"
+    ], "what:warm,weak,stops,unsure"],
+    ["leak", "When does the water drip?", [
+      "none|It doesn't drip||drain:-7 seal:-7",
+      "rain|When it rains|it drips when it rains|seal:8 drain:-5",
+      "cooling|When it's cooling|it drips while it's cooling|drain:8 seal:-5"
+    ], "what:leak,unsure"]
+  ],
+  "brakes": [
+    ["what", "Which is closest?", [
+      "weak|The van's brakes are weak or don't work|the van's brakes are weak or don't work|magnets:3 adjust:3 controller:3 wiring:3 plug:2 shoes:2 *:-6",
+      "hot|A wheel gets hot, smokes or smells|a wheel gets hot, smokes or smells|binding:8 bearings:5 shoes:1 adjust:0 *:-6|stop",
+      "shudder|It shudders or pulses when braking|it shudders or pulses under brakes|drum:8 shoes:1 magnets:0 *:-5",
+      "noise|It makes a noise|it makes a noise|bearings:3 spring:3 coupling:2 shock:2 *:-4",
+      "sway|It sways or wanders|it sways or wanders|sway:7 tyre:1 coupling:1 alignment:1 *:-5",
+      "lights|The lights don't work properly|the lights don't work properly|lights:4 plug:3 earth:3 wiring:0 *:-7",
+      "tyres|The tyres are wearing or damaged|the tyres are wearing or damaged|tyre:5 alignment:4 *:-6",
+      "handbrake|The handbrake|it's the handbrake|handbrake:10 *:-6",
+      "breakaway|The breakaway box|it's the breakaway box|breakaway:10 *:-6",
+      "hitch|The hitch or tow coupling|it's the hitch or coupling|coupling:8 jockey:-1 *:-5",
+      "jockey|The jockey wheel|it's the jockey wheel|jockey:10 *:-7",
+      "legs|The stabiliser legs|it's the stabiliser legs|legs:10 *:-7",
+      "chassis|There's a crack or rust|there's a crack or rust|chassis:11 spring:1 *:-6|stop;Please don't tow it until it has been looked at.",
+      "low|It sits low or leans|it sits low or leans|spring:9 shock:1 chassis:2 tyre:1 *:-6"
+    ]],
+    ["button", "When you press the brake button in the car?", [
+      "nothing|Nothing happens|nothing happens when you press the brake button|controller:4 plug:3 wiring:2 adjust:-3 shoes:-3",
+      "weak|It brakes, but weakly|it brakes weakly on the brake button|magnets:3 adjust:4 shoes:2 controller:-2",
+      "good|It brakes well|it brakes well on the brake button|controller:-7 magnets:-5 adjust:-5 plug:-4 wiring:-4",
+      "na|No button, or it isn't about brakes||"
+    ], "what:weak,shudder,unsure"],
+    ["wiggle", "Does moving the trailer plug change anything?", [
+      "yes|Yes|it changes when you move the trailer plug|plug:8",
+      "no|No|moving the trailer plug makes no difference|plug:-4",
+      "na|Haven't tried||"
+    ], "what:weak,lights,unsure"],
+    ["side", "Is it one wheel or side, or all of them?", [
+      "one|One wheel or side|it's only on one wheel or side|magnets:2 wiring:3 binding:2 bearings:2 lights:3 spring:1 controller:-7 earth:-5 adjust:-2",
+      "all|All of them|it's all of them|controller:3 earth:4 adjust:1 plug:1 wiring:-3 lights:-5 magnets:-1",
+      "na|Doesn't apply||"
+    ], "what:weak,hot,lights,unsure"],
+    ["sound", "If there's a noise, what's it like?", [
+      "none|No noise||",
+      "rumble|A rumble or grinding|it rumbles or grinds|bearings:7",
+      "clunk|A clunk over bumps|it clunks over bumps|spring:7 shock:2",
+      "bounce|It bounces or bangs|it bounces or bangs|shock:7 spring:1",
+      "hitch|A knock at the hitch|there's a knock at the hitch|coupling:8"
+    ], "what:noise,unsure"],
+    ["service", "When were the brakes last serviced?", [
+      "recent|In the last year|they were serviced in the last year|shoes:-4 adjust:-1",
+      "ages|Longer ago, or never|they haven't been serviced in over a year|shoes:5 adjust:4"
+    ], "what:weak"],
+    ["wear", "How are the tyres wearing?", [
+      "edge|On one edge|the tyres are wearing on one edge|alignment:8",
+      "even|All over|the tyres are worn all over|tyre:6 alignment:-3",
+      "split|Cracked, bulging or split|a tyre is cracked, bulging or split|tyre:9 alignment:-5|stop;Please don't tow on it until the tyre is replaced."
+    ], "what:tyres"]
+  ],
+  "leaks": [
+    ["where", "Where is it?", [
+      "ceiling|The ceiling|it's on the ceiling|roof-seal:5 hatch-seal:1 aircon:1 *:-3",
+      "hatch|Around a roof hatch|it's around a roof hatch|hatch-seal:9 roof-seal:2 *:-4",
+      "aircon|Around the air-conditioner|it's around the air-conditioner|aircon:10 *:-4",
+      "window|Around a window|it's around a window|window-seal:9 condensation:1 *:-4",
+      "corner|A wall, corner or edge|it's along a wall, corner or edge|moulding:6 window-seal:1 delam:1 rot:1 *:-3",
+      "floor|The floor|it's on the floor|plumbing:4 rot:2 door:1 *:-3",
+      "door|The entry door|it's at the entry door|door:9 *:-4",
+      "boot|The boot or tunnel|it's in the boot or tunnel|boot:9 *:-4",
+      "all|It's damp all over|it's damp all over|condensation:7 *:-4",
+      "cupboard|A cupboard, bed or shelf|it's a cupboard, bed or shelf|cabinet:10 *:-7"
+    ]],
+    ["when", "When is it wet?", [
+      "rain|After rain, while parked|it's wet after rain while parked|roof-seal:2 hatch-seal:2 window-seal:2 moulding:2 aircon:1 plumbing:-7 condensation:-6",
+      "driving|After driving in the rain|it's wet after driving in the rain|moulding:2 window-seal:1 door:2 boot:2 plumbing:-5 condensation:-6",
+      "dry|Even in dry weather|it's wet even in dry weather|plumbing:7 condensation:1 roof-seal:-7 hatch-seal:-7 window-seal:-7 moulding:-6 boot:-6 door:-6",
+      "cold|On cold mornings|it's wet on cold mornings|condensation:8 plumbing:-3",
+      "never|It isn't wet||delam:1 hail:1 impact:1 dust:1 cabinet:1 *:-6"
+    ], "where:ceiling,hatch,aircon,window,corner,floor,door,boot,all,unsure"],
+    ["feel", "How does the spot feel?", [
+      "soft|Soft or spongy|it feels soft or spongy|rot:9|stop",
+      "bubble|Bubbled or wavy|it's bubbled or wavy|delam:9",
+      "firm|Firm|it still feels firm|rot:-6 delam:-6"
+    ], "where:ceiling,window,corner,floor,unsure"],
+    ["before", "Did any of these happen first?", [
+      "hail|Hail or a branch|it was hit by hail or a branch|hail:9",
+      "bump|A bump or scrape|it had a bump or scrape|impact:9",
+      "dust|Dust gets in on dirt roads|dust gets in on dirt roads|dust:10",
+      "no|None of these||hail:-4 impact:-4 dust:-5"
+    ], "where:ceiling,hatch,corner,door,boot,unsure"]
+  ],
+  "fittings": [
+    ["what", "What is it?", [
+      "awning|The awning|it's the awning|awning-fabric:2 awning-arm:2 awning-spring:2 awning-lock:2 awning-motor:1 awning-bracket:1 *:-12",
+      "door|The entry door|it's the entry door|door-lock:3 hinge:3 *:-12",
+      "screen|The screen door|it's the screen door|screen-door:10 *:-12",
+      "window|A window|it's a window|window-stay:3 window-glass:2 *:-12",
+      "blind|A blind or flyscreen|it's a blind or flyscreen|blind:10 *:-12",
+      "hatch|A roof hatch or its fan|it's a roof hatch|hatch:3 hatch-fan:1 *:-12",
+      "step|The entry step|it's the entry step|step:10 *:-12",
+      "poptop|The pop-top roof|it's the pop-top roof|poptop:10 *:-12",
+      "bed|A bed lift or slide-out|it's a bed lift or slide-out|bed:10 *:-12"
+    ]],
+    ["problem", "What's wrong with it?", [
+      "torn|Torn, cracked or broken|it's torn, cracked or broken|awning-fabric:6 window-glass:6 hatch:5",
+      "bent|Bent or sagging|it's bent or sagging|awning-arm:7 hinge:6 awning-bracket:1",
+      "stuck|Won't open, close or roll up|it won't open, close or roll up|awning-spring:6 window-stay:5 door-lock:3 hatch:3 awning-motor:1",
+      "shut|Won't lock or stay shut|it won't lock or stay shut|awning-lock:7 door-lock:6 window-stay:5 hatch:4",
+      "pulled|Coming away from the wall|it's coming away from the wall|awning-bracket:8 hinge:5 window-glass:2",
+      "power|The motor or fan doesn't run|the motor or fan doesn't run|awning-motor:9 hatch-fan:9"
+    ]],
+    ["secure", "Can you close and secure it for driving?", [
+      "yes|Yes||",
+      "no|No|it can't be secured for driving||stop;Please don't drive with it until it's secured.",
+      "na|Doesn't apply||"
+    ]]
+  ],
+  "toilet": [
+    ["what", "Which is closest?", [
+      "noflush|It won't flush|it won't flush|pump:3 no-water:3 fuse:3 panel:2 *:-6",
+      "leak|It leaks or smells|it leaks or smells|lip-seal:5 cassette:2 bowl:2 *:-5",
+      "handle|The handle or blade is stuck|the handle or blade is stuck|blade:10 *:-6",
+      "runs|The water keeps running|the water keeps running|valve:9 panel:1 *:-6",
+      "light|A light stays on|a light stays on|switch:9 panel:1 *:-6",
+      "empty|It won't empty or the valve is jammed|it won't empty|macerator:8 blade:1 *:-6"
+    ]],
+    ["flush", "What happens when you press flush?", [
+      "silent|Nothing, it's silent|it's silent when you press flush|fuse:2 pump:3 panel:2 no-water:-5",
+      "hums|The pump runs, but no water|the pump runs but no water comes|no-water:5 pump:3 fuse:-9 panel:-5",
+      "hard|Only works if pressed hard|it only works when pressed hard|panel:8 fuse:-6",
+      "fine|It flushes fine||pump:-7 fuse:-7 no-water:-7 panel:-3"
+    ], "what:noflush,unsure"],
+    ["lights", "Does its panel light up?", [
+      "no|No lights at all|there are no lights on its panel|fuse:6 pump:-4 switch:-5",
+      "yes|Yes|its panel lights up|fuse:-8 pump:2",
+      "na|It has no panel||"
+    ], "what:noflush,unsure"],
+    ["tank", "Is there water in its flush tank?", [
+      "yes|Yes|there's water in the flush tank|no-water:-6 pump:1",
+      "no|No, or low|the flush tank is low or empty|no-water:7",
+      "na|It uses the van's water||"
+    ], "what:noflush,unsure"],
+    ["leak", "If it leaks, where?", [
+      "none|It doesn't leak||cassette:-5 bowl:-5",
+      "cassette|At the cassette|it leaks at the cassette|lip-seal:5 cassette:3 bowl:-5",
+      "base|Around the base inside|it leaks around the base|bowl:8 lip-seal:-4 valve:1",
+      "cracked|The cassette is cracked|the cassette is cracked|cassette:10 lip-seal:-4"
+    ], "what:leak,unsure"]
+  ],
+  "other": [
+    ["what", "What is it?", [
+      "tv|TV or antenna|it's the TV or antenna|tv:9 fuse:1 *:-5",
+      "fan|A 12V fan|it's a 12V fan|fan:9 fuse:1 *:-5",
+      "usb|A USB or 12V outlet|it's a USB or 12V outlet|usb:9 fuse:1 *:-5",
+      "stereo|Stereo or speakers|it's the stereo or speakers|stereo:9 fuse:1 *:-5",
+      "camera|Reversing camera|it's the reversing camera|camera:9 *:-5",
+      "smoke|Smoke alarm|it's the smoke alarm|smoke-alarm:10 *:-6",
+      "washer|Washing machine|it's the washing machine|washer:10 *:-6",
+      "microwave|Microwave|it's the microwave|microwave:10 *:-6",
+      "rangehood|Rangehood|it's the rangehood|range-hood:9 fuse:1 *:-5",
+      "monitor|A tank, battery or tyre monitor|it's a monitor or display|monitor:9 *:-5",
+      "electrical|Something else electrical|it's something electrical|fuse:2 earth:1 terminal:1 device:1 wiring:1 aftermarket:1 load-knock:0 *:-9",
+      "none|None of these||*:-3"
+    ]],
+    ["how", "What does it do?", [
+      "dead|It's completely dead|it's completely dead|fuse:4 device:1",
+      "intermittent|It comes and goes|it comes and goes|terminal:5 earth:3 wiring:1",
+      "poor|It works, but badly|it works, but badly|device:3 terminal:2 earth:1 fuse:-6"
+    ], "what:tv,fan,usb,stereo,camera,washer,microwave,rangehood,monitor,electrical,unsure"],
+    ["others", "Has anything else stopped at the same time?", [
+      "yes|Yes|other things stopped at the same time|fuse:6 earth:3 device:-6",
+      "no|No, only this|nothing else has stopped|device:4 fuse:-3 earth:-2"
+    ], "what:electrical,tv,fan,usb,stereo,unsure"],
+    ["before", "What happened just before it started?", [
+      "rough|A rough road|it started after a rough road|load-knock:7 terminal:2",
+      "fitted|Something new was fitted|something new was fitted just before it started|aftermarket:8",
+      "wet|It got wet|it got wet|wiring:8",
+      "no|Nothing I know of||"
+    ], "what:electrical,tv,fan,usb,stereo,camera,monitor,unsure"]
+  ]
+}

@@ -1086,6 +1086,156 @@
     return ((CAUSE_FLAGS[branch] || {})[causeId] || "").indexOf(flag) >= 0;
   }
 
+  // ---------------------------------------------------------------- the draft
+  // Works out a first answer from the owner's tap answers and their story. No
+  // photos, no outside service: only the points in tools/triage-questions.json.
+  // A person checks every one before it's published.
+
+  // What an owner writes that points to the original causes. The library's own
+  // words are in LIBRARY.
+  var BASE_WORDS = {
+    "12v": {
+      feed: ["not on 12v", "works on 240", "works on gas", "only on 240", "only on gas", "while driving", "while towing"],
+      device: ["works on gas", "works on 240"],
+      termination: ["dim", "flicker", "under load", "when the pump"],
+      earth: ["flicker", "intermittent"],
+      battery: ["flat", "keeps going flat", "won't hold", "died overnight"],
+      charger: ["not charging", "never charges", "won't charge"],
+      solar: ["solar", "panel"],
+      monitor: ["display", "gauge", "reading wrong"],
+      inverter: ["inverter"],
+      wiring: ["water", "corrod"],
+      bms: ["bms", "lithium", "shutdown"]
+    },
+    fridge: {
+      element: ["works on gas", "works on 240", "fine on gas"],
+      feed: ["not on 12v", "while driving", "while towing", "only on 240", "only on gas"],
+      cooling: ["not on gas", "on any", "all sources"],
+      gas: ["gas", "burner", "ignition"],
+      level: ["level", "vent"],
+      board: ["error code", "beeps", "display"],
+      "240": ["only on 12v", "not on 240", "240v"]
+    },
+    water: {
+      switch: ["keeps running", "won't stop", "clicks"],
+      pump: ["no water", "silent", "pump runs"],
+      airlock: ["splutter", "air", "refill", "ran dry"],
+      power: ["no power", "fuse"],
+      leak: ["leak", "cycling", "dripping"],
+      intake: ["weak flow", "trickle"],
+      hws: ["hot water"]
+    },
+    other: {
+      fuse: ["nothing works", "dead"],
+      earth: ["flicker", "intermittent"],
+      terminal: ["dim", "loose", "corrod"],
+      wiring: ["water", "damage", "rodent"],
+      device: ["stopped", "failed"],
+      aftermarket: ["wired", "modified"]
+    }
+  };
+
+  function parsePoints(text) {
+    var out = {};
+    idList(text).forEach(function (p) {
+      var i = p.lastIndexOf(":");
+      out[p.slice(0, i)] = +p.slice(i + 1);
+    });
+    return out;
+  }
+
+  // One question: [id, what it asks, ["id|tap|repeat back|points|flag", ...]]
+  function parseQuestion(q) {
+    return { id: q[0], ask: q[1], when: q[3] || "", options: q[2].map(function (o) {
+      var f = o.split("|");
+      var flag = (f[4] || "").split(";");
+      return { id: f[0], label: f[1], echo: f[2] || "", points: parsePoints(f[3]),
+               flag: flag[0], text: flag.slice(1).join(";") };
+    }) };
+  }
+
+  // Whether a question is asked, given the answers so far: "what:flat,charge".
+  function asked(q, answers) {
+    return idList(q[3] || "").every(function (c) {
+      var i = c.indexOf(":");
+      return c.slice(i + 1).split(",").indexOf(answers[c.slice(0, i)] || "unsure") >= 0;
+    });
+  }
+
+  // The best part for a cause. A part made by one brand is only offered when the
+  // owner named that brand; otherwise it's left for a person to pick.
+  function draftPart(branch, causeId, device) {
+    var m = (PART_MATCH[branch] || {})[causeId] || {};
+    var said = (device || "").toLowerCase(), needsBrand = false;
+    var best = Object.keys(m).filter(function (id) { return m[id] === "highly"; });
+    var named = [], plain = [];
+    best.forEach(function (id) {
+      var p = find(PARTS, id);
+      var brand = p && /dometic|thetford|suburban|truma/i.exec(p.label);
+      if (!brand) plain.push(id);
+      else if (said.indexOf(brand[0].toLowerCase()) >= 0) named.push(id);
+      else needsBrand = true;
+    });
+    if (named.length) return { id: named[0], needsBrand: false };
+    if (needsBrand) return { id: "", needsBrand: true };
+    return { id: plain[0] || "none", needsBrand: false };
+  }
+
+  var LEVEL_POINTS = { highly: 3, likely: 2, possible: 1, unlikely: 0, "highly-unlikely": -1 };
+
+  // questions: this branch's list from triage-questions.json. answers: {question
+  // id: answer id}. Returns the causes in order, whether one stands out, and why.
+  function draft(branch, questions, answers, story, device) {
+    var causes = CAUSE_OPTIONS[branch] || [], told = [], stop = false, n = 0;
+    var score = {}, tapped = {};
+    causes.forEach(function (c) { score[c.id] = LEVEL_POINTS[c.level] || 0; tapped[c.id] = 0; });
+    (questions || []).map(parseQuestion).forEach(function (q) {
+      var o = find(q.options, (answers || {})[q.id]);
+      if (!o) return;
+      n++;
+      if (o.flag) stop = true;
+      told.push({ ask: q.ask, label: o.label, echo: o.echo, points: o.points });
+      causes.forEach(function (c) {
+        var p = o.points[c.id] !== undefined ? o.points[c.id] : (o.points["*"] || 0);
+        score[c.id] += p;
+        tapped[c.id] += p;
+      });
+    });
+    var words = (story || "").toLowerCase();
+    causes.forEach(function (c) {
+      var list = ((BASE_WORDS[branch] || {})[c.id] || []).concat((CAUSE_WORDS[branch] || {})[c.id] || []);
+      var hits = list.filter(function (w) { return w && words.indexOf(w) >= 0; }).length;
+      score[c.id] += Math.min(hits, 2) * 1.5;
+    });
+    var order = causes.slice().sort(function (a, b) { return score[b.id] - score[a.id]; });
+    var top = order[0], second = order[1];
+    var lead = top ? score[top.id] - (second ? score[second.id] : 0) : 0;
+    // Clear only when the taps themselves point there, not the story or the usual odds.
+    var clear = !!top && n > 0 && tapped[top.id] >= 4 && score[top.id] >= 6;
+    var ranked = !clear ? [] : order.slice(0, 3).filter(function (c, i) {
+      return !i || (tapped[c.id] >= 3 && score[c.id] >= score[top.id] - 4);
+    }).map(function (c, i) {
+      return { id: c.id, label: c.label, score: score[c.id],
+               level: i ? "possible" : lead >= 2 && score[c.id] >= 8 ? "likely" : "possible" };
+    });
+    // Any fault still in the running that needs a stop makes the draft say stop.
+    (clear ? ranked : order.slice(0, 3)).forEach(function (c) {
+      if (n && causeFlag(branch, c.id, "S")) stop = true;
+    });
+    var part = clear ? draftPart(branch, top.id, device) : { id: "", needsBrand: false };
+    var because = clear ? told.filter(function (t) { return t.echo && (t.points[top.id] || 0) > 0; })
+      .sort(function (a, b) { return b.points[top.id] - a.points[top.id]; }).slice(0, 3) : [];
+    var said = because.map(function (t) { return t.echo; });
+    return {
+      answered: n, clear: clear, top: top ? top.label : "", ranked: ranked, stop: stop,
+      part: part.id, needsBrand: part.needsBrand, because: because,
+      why: !clear ? "" : "You told me " +
+        (said.length > 1 ? said.slice(0, -1).join(", ") + " and " + said[said.length - 1] : said[0]) +
+        ". From that, the most likely cause is that " +
+        (/^[A-Z][a-z ]/.test(top.label) ? top.label.charAt(0).toLowerCase() + top.label.slice(1) : top.label)
+    };
+  }
+
   function find(list, id) {
     for (var i = 0; i < list.length; i++) {
       if (list[i].id === id) return list[i];
@@ -1666,6 +1816,10 @@
     DIY: DIY,
     CAUSE_WORDS: CAUSE_WORDS,
     partsFor: partsFor,
+    BASE_WORDS: BASE_WORDS,
+    parseQuestion: parseQuestion,
+    asked: asked,
+    draft: draft,
     causeFlag: causeFlag,
     LEVELS: LEVELS,
     levelIndex: levelIndex,

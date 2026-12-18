@@ -298,6 +298,70 @@
     border-color: var(--accent); background: #eefbfd;
   }
 
+  /* ---------- the builder, in the same frame as the job pages ---------- */
+  .auto-note { background: #e6f9fc; border: 1px solid #bdeef5; border-radius: 12px; padding: 14px 18px; margin-bottom: 14px; }
+  .auto-note b { display: block; }
+  .auto-note p { margin: 4px 0 0; }
+  .auto-note ul { margin: 6px 0 0; padding-left: 20px; }
+  @media screen {
+    body:not(.readonly) { background: #fff; font-size: 15px; line-height: 1.55; }
+    body:not(.readonly) .app { display: block; min-height: 0; }
+    body:not(.readonly) .pane { width: 100%; max-width: 1040px; height: auto; margin: 0 auto; padding: 22px 20px 60px;
+      overflow: visible; background: none; border: 0; box-shadow: none; }
+    .b-head, body:not(.readonly) .bstep fieldset, .bstep .answers, .bstep .warns, .bstep .publish-row {
+      background: #fff; border: 1px solid #eae6df; border-radius: 12px; padding: 18px; margin: 0 0 14px; min-width: 0;
+      box-shadow: 0 1px 2px rgba(22, 25, 28, .06), 0 8px 24px rgba(22, 25, 28, .05); }
+    .b-head { border-radius: 16px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(18, 48, 71, .05); }
+    .b-title { display: flex; align-items: baseline; gap: 12px; }
+    .b-title h1 { flex: 1 1 auto; min-width: 0; font-size: 30px; line-height: 1.2; letter-spacing: -.01em; margin: 0; overflow-wrap: anywhere; }
+    .pane .b-head .sub { margin: 4px 0 14px; font-size: 13.8px; }
+    .saved { flex: 0 0 auto; font-size: 13px; }
+    .b-head .wiz-count { margin: 0; font-size: 13.8px; font-weight: 700; letter-spacing: 0; color: var(--accent); }
+    /* A floated legend sits inside the card instead of on its border. */
+    body:not(.readonly) .bstep legend, .bstep .warns h2 { float: left; width: 100%; display: flex; align-items: center; gap: 9px; margin: 0 0 10px; padding: 0;
+      font-size: 17.25px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; text-transform: none; color: #16191c; }
+    body:not(.readonly) .bstep legend + *, .bstep .warns h2 + * { clear: both; }
+    .leg-icon { width: 20px; height: 20px; margin: 0; flex: 0 0 auto; }
+    .pane label, .pane .hint, .rank-summary, .opt-hint, .opt-sub, .less-likely summary { font-size: 13.8px; }
+    .pane label { color: var(--ink); font-weight: 650; margin: 14px 0 5px; }
+    .pane .hint, .opt-hint { line-height: 1.45; }
+    .pane input[type="text"], .pane select, .pane textarea { font-size: 16px; min-height: 48px; }
+    .pane select { background-position: calc(100% - 17px) 21px, calc(100% - 12px) 21px; }
+    .pane .checks { gap: 8px; }
+    .pane .checks label { margin: 0; min-height: 48px; padding: 10px 14px; font-size: 15px; font-weight: 400; gap: 11px; border-radius: 12px; }
+    .pane .checks input { width: 20px; height: 20px; margin: 0; flex: 0 0 auto; accent-color: var(--accent); }
+    .opt { padding: 14px; }
+    .opt-label { font-size: 15px; }
+    .like-badge, .suggest-badge, .rank-badge { font-size: 11.5px; }
+    button.step-btn { width: 40px; height: 40px; font-size: 18px; }
+    body:not(.readonly) .pane button:not(.step-btn) { min-height: 48px; padding: 10px 20px; font-size: 15px; letter-spacing: 0; }
+    .pane button.ghost { border-width: 1.5px; }
+    .intro-list { margin-bottom: 14px; }
+    .intro-row { grid-template-columns: 180px 1fr; padding: 11px 14px; font-size: 15px; min-height: 48px; }
+    .pane label.intro-row { margin: 0; }
+    .intro-k { font-size: 13.8px; font-weight: 650; letter-spacing: 0; text-transform: none; }
+    .pane .intro-row input[type="text"], .pane .intro-row select { min-height: 36px; padding: 4px 0; font-size: 15px; font-weight: 400; }
+    .pane .intro-row select { background-position: calc(100% - 14px) 15px, calc(100% - 9px) 15px; }
+    .intro-media { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+    .intro-thumb img, .intro-video { height: 170px; }
+    .intro-story p { font-size: 15px; }
+    .opt-note summary, details.answers summary, details.answers dl, .warns li, .warns .clear, .add-row { font-size: 15px; }
+    .pane .wiz-nav { margin: 0; gap: 12px; }
+    body:not(.readonly) .pane .wiz-nav button { min-height: 54px; font-size: 15.3px; font-weight: 700; }
+    .wiz-nav #wiz-back { flex: 0 0 auto; padding-left: 26px; padding-right: 26px; }
+    .wiz-nav #wiz-back[hidden], .wiz-nav #wiz-next[hidden] { display: none; }
+    @media (min-width: 821px) and (max-width: 1239px) {
+      body:not(.readonly):has(.loggedin-bottomnav) .pane { padding-left: 120px; }
+    }
+    @media (max-width: 760px) {
+      body:not(.readonly) .pane { padding: 16px 16px 32px; }
+      .b-title h1 { font-size: 26px; }
+      .intro-row { grid-template-columns: 110px 1fr; }
+      .intro-media { grid-template-columns: repeat(2, 1fr); }
+      .intro-thumb img, .intro-video { height: 120px; }
+    }
+  }
+
   /* ---------- the preview ---------- */
   .stage {
     flex: 1 1 auto; min-width: 0; padding: 26px; display: flex; flex-direction: column;
@@ -726,21 +790,16 @@ __SITE_CHROME__
 <div class="app" data-view="edit">
 
   <div class="pane">
-    <h1 id="pane-title">Pulse Check builder</h1>
-    <div class="sub" id="pane-sub"></div>
-
-    <div class="toolbar">
-      <span class="spacer"></span>
-      <span class="saved" id="saved"></span>
-
-    </div>
-
-    <div class="wiz-bar-wrap"><div class="wiz-bar" id="wiz-bar"></div></div>
-    <div class="wiz-count" id="wiz-count" aria-live="polite"></div>
+    <header class="b-head">
+      <div class="b-title"><h1 id="pane-title">Pulse Check builder</h1><span class="saved" id="saved" aria-live="polite"></span></div>
+      <p class="sub" id="pane-sub"></p>
+      <div class="wiz-bar-wrap"><div class="wiz-bar" id="wiz-bar"></div></div>
+      <div class="wiz-count" id="wiz-count" aria-live="polite"></div>
+    </header>
 
     <div class="bstep" data-title="Customer">
       <fieldset>
-        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>What the Customer Sent</legend>
+        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>What the customer sent</legend>
         <div class="hidden-field">
           <input id="f-ref" type="text"><input id="f-date" type="text">
         </div>
@@ -756,14 +815,16 @@ __SITE_CHROME__
         </div>
         <div id="intro-media" class="intro-media"></div>
         <div id="intro-story" class="intro-story"></div>
+        <div id="intro-taps" class="intro-list" hidden></div>
         <div class="hidden-field"><textarea id="f-told" rows="3"></textarea></div>
-        <p class="hint">Have a good look through their photos, video and words, then tap &rarr; to start the Pulse Check.</p>
+        <p class="hint">Have a good look through their photos, video and words, then tap Continue to start the Pulse Check.</p>
       </fieldset>
     </div>
 
     <div class="bstep" data-title="Cause">
+      <div id="auto-note" class="auto-note" role="note" hidden></div>
       <fieldset>
-        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>2 · What I think it is</legend>
+        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>What I think it is</legend>
         <div class="hint" style="margin-top:0">Tap up to 3 causes, most likely first. Step likelihoods up or down for what the photos show.</div>
         <input class="opt-find" id="cause-find" type="search" placeholder="Search faults" aria-label="Search faults">
         <div class="opt-list" id="cause-list"></div>
@@ -797,7 +858,7 @@ __SITE_CHROME__
 
     <div class="bstep" data-title="Why and checks">
       <fieldset>
-        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>3 · Why I think that</legend>
+        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Why I think that</legend>
         <label for="f-why">The sentence, citing photo and video</label>
         <textarea id="f-why" rows="5"></textarea>
         <button type="button" class="ghost" id="why-draft-btn">Draft it for me</button>
@@ -806,7 +867,7 @@ __SITE_CHROME__
       </fieldset>
 
       <fieldset>
-        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>5 · Try this first</legend>
+        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>Try this first</legend>
         <div class="checks" id="f-checks"></div>
         <details class="opt-note" id="checks-note-details">
           <summary>Add another check (optional)</summary>
@@ -818,7 +879,7 @@ __SITE_CHROME__
 
     <div class="bstep" data-title="Safety">
       <fieldset>
-        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z"/></svg>4 · Safety and travel</legend>
+        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z"/></svg>Safety and travel</legend>
         <div class="opt-list" id="safety-list"></div>
         <div class="hidden-field"><select id="f-safety"></select></div>
         <details class="opt-note" id="safety-note-details">
@@ -831,7 +892,7 @@ __SITE_CHROME__
 
     <div class="bstep" data-title="Fix and cost">
       <fieldset>
-        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>6 · What it’ll take to fix</legend>
+        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>What it’ll take to fix</legend>
         <div class="hint" style="margin-top:0">Tap up to 3 parts, most likely first. Likelihoods follow the cause you picked.</div>
         <input class="opt-find" id="part-find" type="search" placeholder="Search all parts" aria-label="Search all parts">
         <div class="opt-list" id="part-list"></div>
@@ -853,10 +914,10 @@ __SITE_CHROME__
           <input id="f-part-other" type="text">
         </div>
         <div><label for="f-labour">Labour</label><select id="f-labour"></select></div>
-        <div><label for="f-band-exact">Fitted Price Band</label>
+        <div><label for="f-band-exact">Fitted price band</label>
              <input id="f-band-exact" type="text" placeholder="$250–$450"></div>
         <div class="hidden-field"><select id="f-band"></select></div>
-        <div><label for="f-fixer">Who Should Fix It</label><select id="f-fixer"></select></div>
+        <div><label for="f-fixer">Who should fix it</label><select id="f-fixer"></select></div>
         <button type="button" class="ghost icon-btn" id="band-auto-btn" aria-label="Use automatic band" title="Use automatic band"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg></button>
         <p class="hint">Automatic band uses the part price plus labour at the selected fixer's rate. Type your own exact band to override it.</p>
         <label for="f-higher">Could go higher if</label>
@@ -866,7 +927,7 @@ __SITE_CHROME__
 
     <div class="bstep" data-title="DIY and review">
       <fieldset>
-        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>7 · DIY or licensed</legend>
+        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>DIY or licensed</legend>
         <div class="opt-list" id="diy-list"></div>
         <button type="button" class="ghost add-btn icon-btn" id="diy-add-btn" aria-label="Add another verdict" title="Add another verdict">+</button>
         <div class="add-box" id="diy-add-box" hidden>
@@ -892,7 +953,7 @@ __SITE_CHROME__
       </fieldset>
 
       <fieldset>
-        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.7c2.3.2 4 1.6 4.6 4.3"/></svg>8 · Repair brief</legend>
+        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.7c2.3.2 4 1.6 4.6 4.3"/></svg>Repair brief</legend>
         <details class="opt-note" id="brief-details">
           <summary>Repair brief (auto-filled)</summary>
         <label for="f-fault">Fault, one line</label>
@@ -906,7 +967,7 @@ __SITE_CHROME__
       </fieldset>
 
       <fieldset>
-        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>9 · What would change my mind</legend>
+        <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>What would change my mind</legend>
         <div class="opt-list" id="change-list"></div>
         <div class="hidden-field"><select id="f-change"></select></div>
         <label for="f-change-other">Or write it</label>
@@ -920,7 +981,7 @@ __SITE_CHROME__
       </details>
 
     <div class="warns">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Before You Print</h2>
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/></svg>Before you publish</h2>
       <div id="warns"></div>
     </div>
     <div class="publish-row">
@@ -930,8 +991,8 @@ __SITE_CHROME__
     </div>
 
     <div class="wiz-nav">
-      <button type="button" id="wiz-back" class="ghost icon-btn" aria-label="Back" title="Back">&#8592;</button>
-      <button type="button" id="wiz-next" class="icon-btn" aria-label="Continue" title="Continue">&#8594;</button>
+      <button type="button" id="wiz-back" class="ghost">Back</button>
+      <button type="button" id="wiz-next" >Continue</button>
     </div>
 
   </div>
@@ -1138,8 +1199,60 @@ __ASSEMBLE__
     return null;
   }
 
+  // ---- the automatic draft, from the owner's tap answers ----
+  // Kept with the Pulse Check so the dashboard can show how often it was right.
+  var autoDraft = (DATA.saved && DATA.saved.draft) || null;
+  // The reason as the draft last wrote it, to tell it from one typed by hand.
+  var autoWhy = autoDraft ? autoDraft.why || "" : null;
+  // Read now: init() fills the blanks in DATA.saved, so it looks started after that.
+  var STARTED = !!(DATA.meta.published || (DATA.saved && DATA.saved.branch));
+
+  function applyAutoDraft() {
+    if (READONLY || STARTED) return;
+    var d = R.draft(branch(), DATA.questions, DATA.triage, $("f-told").value, DATA.device);
+    if (!d.answered) return;    // an older job, with no tap answers
+    autoDraft = {
+      causes: d.ranked.map(function (c) { return c.label; }), part: d.part, stop: d.stop, why: d.why,
+      needsBrand: d.needsBrand, at: new Date().toISOString(),
+      because: d.because.map(function (b) { return b.ask + " " + b.label; })
+    };
+    rankedState.cause = autoDraft.causes.slice();
+    rankedState.part = d.clear && d.part ? [d.part] : [];
+    d.ranked.forEach(function (c) { matchState.cause[c.label] = c.level; });
+    syncPrimaryFields("part");
+    syncPrimaryFields("cause");
+    applyCauseSuggestions();
+    $("f-why").value = autoWhy = d.why;
+    if (d.ranked.length > 1) draftChange();
+    else if (d.clear) {
+      $("f-change").value = "";
+      $("f-change-other").value = "If the first checks come up fine, this diagnosis changes. Tell me what you find before you buy anything.";
+    }
+    syncCustomInputs();
+    renderLists();
+  }
+
+  function showAutoNote() {
+    var box = $("auto-note");
+    if (!box || !autoDraft) return;
+    var clear = autoDraft.causes.length;
+    box.appendChild(el("b", "", clear ? "Drafted from their answers" : "Not sure from their answers"));
+    box.appendChild(el("p", "", clear
+      ? "Check it against the photos and video, then change anything that's wrong. The draft can't see either."
+      : "Their answers don't point clearly to one fault, so it's blank for you to pick."));
+    if (clear) {
+      var ul = el("ul");
+      autoDraft.because.forEach(function (t) { ul.appendChild(el("li", "", t)); });
+      box.appendChild(ul);
+    }
+    if (autoDraft.needsBrand) box.appendChild(el("p", "", "The part depends on the brand, and they didn't give one that matches, so no part is picked."));
+    if (autoDraft.stop) box.appendChild(el("p", "", "Safety is set to stop using it, because of what they told you or the faults it could be."));
+    box.hidden = false;
+  }
+
   function suggestSafety() {
     if (READONLY || safetyTouched) return;
+    if (autoDraft && autoDraft.stop) { $("f-safety").value = "stop"; return; }
     var p0 = rankedState.part[0];
     var part = (p0 && p0 !== CUSTOM_KEY) ? findPart(p0) : null;
     var cid = causeIdFor(primaryCauseLabel());
@@ -1214,52 +1327,10 @@ __ASSEMBLE__
 
   function lower1st(s) { return s ? s.charAt(0).toLowerCase() + s.slice(1) : s; }
 
-  var SUGGEST_RULES = {
-    "12v": {
-      feed: ["not on 12v", "works on 240", "works on gas", "only on 240", "only on gas", "while driving", "while towing"],
-      device: ["works on gas", "works on 240"],
-      termination: ["dim", "flicker", "under load", "when the pump"],
-      earth: ["flicker", "intermittent"],
-      battery: ["flat", "keeps going flat", "won't hold", "died overnight"],
-      charger: ["not charging", "never charges", "won't charge"],
-      solar: ["solar", "panel"],
-      monitor: ["display", "gauge", "reading wrong"],
-      inverter: ["inverter"],
-      wiring: ["water", "corrod"],
-      bms: ["bms", "lithium", "shutdown"]
-    },
-    fridge: {
-      element: ["works on gas", "works on 240", "fine on gas"],
-      feed: ["not on 12v", "while driving", "while towing", "only on 240", "only on gas"],
-      cooling: ["not on gas", "on any", "all sources"],
-      gas: ["gas", "burner", "ignition"],
-      level: ["level", "vent"],
-      board: ["error code", "beeps", "display"],
-      "240": ["only on 12v", "not on 240", "240v"]
-    },
-    water: {
-      switch: ["keeps running", "won't stop", "clicks"],
-      pump: ["no water", "silent", "pump runs"],
-      airlock: ["splutter", "air", "refill", "ran dry"],
-      power: ["no power", "fuse"],
-      leak: ["leak", "cycling", "dripping"],
-      intake: ["weak flow", "trickle"],
-      hws: ["hot water"]
-    },
-    other: {
-      fuse: ["nothing works", "dead"],
-      earth: ["flicker", "intermittent"],
-      terminal: ["dim", "loose", "corrod"],
-      wiring: ["water", "damage", "rodent"],
-      device: ["stopped", "failed"],
-      aftermarket: ["wired", "modified"]
-    }
-  };
-
   function computeSuggestedCause() {
     if (rankedState.cause.length) return null;
     var story = ($("f-told").value + " " + $("f-van").value).toLowerCase();
-    var rules = SUGGEST_RULES[branch()] || {};
+    var rules = R.BASE_WORDS[branch()] || {};
     var best = null, bestScore = -1;
     (R.CAUSE_OPTIONS[branch()] || []).forEach(function (o) {
       var score = (4 - R.levelIndex(levelFor("cause", o.label, o.level))) * 10;
@@ -1389,7 +1460,20 @@ __ASSEMBLE__
     else if (arr.length < 3) { arr.push(key); added = true; }
     else return;
     syncPrimaryFields(kind);
-    if (kind === "cause") applyCauseSuggestions();
+    if (kind === "cause") {
+      applyCauseSuggestions();
+      // The drafted reason and part belong to the drafted fault, so they go when
+      // it does. Anything typed or picked by hand stays.
+      if (autoDraft && autoWhy !== null && $("f-why").value === autoWhy) {
+        $("f-why").value = autoWhy = rankedState.cause[0] === autoDraft.causes[0] ? autoDraft.why
+          : rankedState.cause.length ? whyDraftText() : "";
+        if (rankedState.cause[0] !== autoDraft.causes[0] && autoDraft.part &&
+            rankedState.part.join() === autoDraft.part) {
+          rankedState.part = [];
+          syncPrimaryFields("part");
+        }
+      }
+    }
     renderLists();
     render();
   }
@@ -1595,6 +1679,11 @@ __ASSEMBLE__
     if (customState.cause && customState.cause.label.trim()) {
       items.push({ key: CUSTOM_KEY, label: customState.cause.label.trim(),
                    hint: "Your addition", level: storedLevel(customState.cause) });
+    }
+    // Drafted faults go first, so they're not buried in a long list.
+    if (autoDraft) {
+      var isDrafted = function (it) { return autoDraft.causes.indexOf(it.key) >= 0; };
+      items = items.filter(isDrafted).concat(items.filter(function (it) { return !isDrafted(it); }));
     }
     renderOptList("cause-list", items, "cause", null, function (key) {
       toggleRank("cause", key);
@@ -1835,11 +1924,9 @@ __ASSEMBLE__
     }
     $("wiz-count").textContent = "Step " + (stepIdx + 1) + " of " + steps.length +
       " · " + (steps[stepIdx].getAttribute("data-title") || "");
-    $("wiz-back").style.visibility = stepIdx === 0 ? "hidden" : "visible";
-    $("wiz-next").style.visibility =
-      stepIdx === steps.length - 1 ? "hidden" : "visible";
-    var pane = document.querySelector(".pane");
-    if (pane) pane.scrollTop = 0;
+    $("wiz-back").hidden = stepIdx === 0;
+    $("wiz-next").hidden = stepIdx === steps.length - 1;
+    if (READY) window.scrollTo(0, 0);
     updateWarnHighlights();
   }
 
@@ -1899,6 +1986,17 @@ __ASSEMBLE__
     var storyText = (DATA.defaults && DATA.defaults.toldYou) ||
       storyAns || "(nothing written)";
     storyBox.appendChild(el("p", "", storyText));
+    var taps = $("intro-taps");
+    (DATA.questions || []).map(R.parseQuestion).forEach(function (q) {
+      q.options.forEach(function (o) {
+        if ((DATA.triage || {})[q.id] !== o.id) return;
+        var row = el("div", "intro-row");
+        row.appendChild(el("span", "intro-k", q.ask));
+        row.appendChild(el("span", "intro-v", o.label));
+        taps.appendChild(row);
+        taps.hidden = false;
+      });
+    });
   }
 
   function initWizard() {
@@ -1953,11 +2051,21 @@ __ASSEMBLE__
         var body = new URLSearchParams();
         body.set("csrf", window.REPORT_CSRF || "");
         body.set("action", "ready");
-        fetch(window.REPORT_PUBLISH_URL, {
+        // Save what's on screen first, so nothing typed just before is missed.
+        clearTimeout(saveTimer);
+        fetch(window.REPORT_SAVE_URL, {
           method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: body.toString(),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(read()),
           credentials: "same-origin"
+        }).then(function (r) {
+          if (!r.ok) throw new Error("not saved");
+          return fetch(window.REPORT_PUBLISH_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: body.toString(),
+            credentials: "same-origin"
+          });
         }).then(function (r) {
           if (r.ok) {
             pb.textContent = "Published \u2713";
@@ -1970,6 +2078,7 @@ __ASSEMBLE__
         }).catch(function () {
           pb.disabled = false;
           pb.textContent = "Publish Pulse Check";
+          $("saved").textContent = "publish failed, check connection";
         });
       });
     }
@@ -2073,7 +2182,8 @@ __ASSEMBLE__
       change: $("f-change-other").value.trim() || $("f-change").value,
       scores: { cause: causeScores(), part: partScores(), diy: diyScores() },
       match: matchState,
-      custom: customState
+      custom: customState,
+      draft: autoDraft
     };
   }
 
@@ -2194,7 +2304,7 @@ __ASSEMBLE__
     syncPrimaryFields("cause");
     syncPrimaryFields("part");
     if (!rankedState.cause.length) applyCauseSuggestions();
-    if (!(s.why || "").trim()) {
+    if (!(s.why || "").trim() && !s.draft) {
       var wd = whyDraftText();
       if (wd) $("f-why").value = wd;
     }
@@ -2503,8 +2613,8 @@ __ASSEMBLE__
 
     var tb = $("top-brand");
     if (tb && location.protocol.indexOf("http") === 0) tb.href = "/";
-    $("pane-title").textContent = "Pulse Check builder";
-    $("pane-sub").textContent = DATA.meta.label || "";
+    $("pane-title").textContent = DATA.defaults.van || "Van not given";
+    $("pane-sub").textContent = "Pulse Check builder \u00b7 " + (DATA.meta.id || "");
     $("f-answers").innerHTML = "";
     (DATA.answers || []).forEach(function (a) {
       $("f-answers").appendChild(el("dt", "", a.q));
@@ -2565,6 +2675,8 @@ __ASSEMBLE__
       }
     });
 
+    applyAutoDraft();
+    showAutoNote();
     initWizard();
     render();
     READY = true;
