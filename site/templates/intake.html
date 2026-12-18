@@ -108,6 +108,12 @@
       <div class="form-block step" data-step>
         <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>What is happening?</h2>
         <p class="muted">In your own words. When it started, what you have tried, and what changes it.</p>
+        <div class="field">
+          <label for="device"><span id="device-label">Brand and model of the faulty part</span> <small>(optional)</small></label>
+          <input id="device" type="text" name="device" maxlength="120" autocomplete="off"
+                 value="{{ form.get('device', '') }}" aria-describedby="device-help">
+          <p class="help" id="device-help">It helps me name the right part and price. Can't find it? Leave this blank.</p>
+        </div>
         <div class="field" style="margin-bottom:0">
           <label for="story">The story</label>
           <textarea id="story" name="story" rows="6"
@@ -366,6 +372,34 @@
     });
   });
 
+  // Brand and model question, worded for what they picked:
+  // [question, example, where to find it].
+  var DEVICE = {
+    "Power and battery": ["Brand and model of the battery or charger", "Redarc BCDC1225D", "It's on the label of the battery, charger or control panel."],
+    "Fridge not cooling": ["Fridge brand and model", "Dometic RMD8555", "Look for a sticker inside the fridge, on the side wall."],
+    "Water, pumps and plumbing": ["Brand and model of the pump or tap", "Shurflo 4009", "It's on the label on top of the pump."],
+    "Hot water": ["Hot water heater brand and model", "Suburban SW6DEA", "Look on the outside cover, or behind it when it's cold."],
+    "Gas, cooking and heating": ["Brand and model of the stove or heater", "Swift 500 Series", "Look under the stove lid, inside the oven door or on the heater."],
+    "Air-conditioning": ["Air-conditioner brand and model", "Truma Aventa Comfort", "It's on the inside panel or the remote."],
+    "240V power": ["Brand and model of what trips or stops", "The item's label", "If the whole van is out, leave this blank."],
+    "Brakes, wheels and towing": ["Brake controller, axle or hitch brand", "Redarc Tow-Pro, AL-KO 10 inch", "Only if you can see it from outside. Please don't get under the van."],
+    "Awning, doors and windows": ["Brand and model of the awning, door or window", "Dometic 8700", "Look for a sticker on the awning arm, or a name on the glass."],
+    "Toilet": ["Toilet brand and model", "Thetford C250", "It's inside the cassette door, outside the van."]
+  };
+  function wordDevice() {
+    var d = DEVICE[checked("category")];
+    var fixture = checked("category") !== "Leaks, roof and body";
+    document.getElementById("device").closest(".field").hidden = !fixture;
+    document.getElementById("device-label").textContent = d ? d[0] : "Brand and model of the faulty item";
+    document.getElementById("device").placeholder = d ? d[1] : "";
+    document.getElementById("device-help").textContent = (d ? d[2] : "It's usually on a sticker or plate.") +
+      " Can't find it? Leave it blank.";
+  }
+  form.querySelectorAll('input[name="category"]').forEach(function (r) {
+    r.addEventListener("change", wordDevice);
+  });
+  wordDevice();
+
   // What each step needs before Continue. Returns a plain message or "".
   var validators = [
     function () { return ""; },
@@ -405,6 +439,7 @@
       "</strong> · " + (checked("category") || "Problem not picked") + "</p>");
     var vanLine = [val("van"), val("suburb")].filter(Boolean).join(" · ");
     if (vanLine) lines.push("<p>" + vanLine + "</p>");
+    if (val("device")) lines.push("<p>" + val("device").replace(/</g, "&lt;") + "</p>");
     if (story) lines.push("<p>“" + story.replace(/</g, "&lt;") + "”</p>");
     lines.push("<p>" + (n ? n + (n === 1 ? " photo" : " photos") : "No photos added yet") +
       " · ${{ price }} on the next screen</p>");

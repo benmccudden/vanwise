@@ -210,6 +210,12 @@
   .wiz-nav #wiz-next { flex: 1; }
   .hidden-field { display: none; }
 
+  .opt-find {
+    display: block; width: 100%; margin-top: 10px; padding: 10px 12px;
+    font: inherit; font-size: 16px; color: var(--ink); background: #fff;
+    border: 1.5px solid var(--line); border-radius: 10px; -webkit-appearance: none; appearance: none;
+  }
+  .opt-find:focus { outline: none; border-color: var(--accent); }
   .opt-list { display: grid; gap: 8px; margin: 10px 0 12px; }
   .opt {
     border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px;
@@ -759,6 +765,7 @@ __SITE_CHROME__
       <fieldset>
         <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>2 · What I think it is</legend>
         <div class="hint" style="margin-top:0">Tap up to 3 causes, most likely first. Step likelihoods up or down for what the photos show.</div>
+        <input class="opt-find" id="cause-find" type="search" placeholder="Search faults" aria-label="Search faults">
         <div class="opt-list" id="cause-list"></div>
         <div class="rank-summary" id="cause-rank-summary" aria-live="polite"></div>
         <button type="button" class="ghost add-btn icon-btn" id="cause-add-btn" aria-label="Add another cause" title="Add another cause">+</button>
@@ -826,6 +833,7 @@ __SITE_CHROME__
       <fieldset>
         <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>6 · What it’ll take to fix</legend>
         <div class="hint" style="margin-top:0">Tap up to 3 parts, most likely first. Likelihoods follow the cause you picked.</div>
+        <input class="opt-find" id="part-find" type="search" placeholder="Search all parts" aria-label="Search all parts">
         <div class="opt-list" id="part-list"></div>
         <div class="rank-summary" id="part-rank-summary" aria-live="polite"></div>
         <button type="button" class="ghost add-btn icon-btn" id="part-add-btn" aria-label="Add another part" title="Add another part">+</button>
@@ -993,11 +1001,25 @@ __ASSEMBLE__
       fillSelect($("f-branch"), R.BRANCHES, function (b) { return b.id; },
                  function (b) { return b.label; });
       $("f-branch").addEventListener("change", function () {
+        // Picks from the old branch don't belong to the new one.
+        var parts = R.partsFor(branch()).map(function (p) { return p.id; });
+        rankedState.cause = rankedState.cause.filter(function (k) {
+          return k === CUSTOM_KEY || (R.CAUSES[branch()] || []).indexOf(k) >= 0;
+        });
+        rankedState.part = rankedState.part.filter(function (k) {
+          return k === CUSTOM_KEY || parts.indexOf(k) >= 0;
+        });
+        $("cause-find").value = $("part-find").value = "";
         renderCauses();
         renderChecks();
         renderChanges();
+        syncPrimaryFields("cause");
+        syncPrimaryFields("part");
         renderLists();
         render();
+      });
+      ["cause-find", "part-find"].forEach(function (id) {
+        $(id).addEventListener("input", renderLists);
       });
     },
     confidence: function () {
@@ -1117,21 +1139,23 @@ __ASSEMBLE__
   }
 
   function suggestSafety() {
-    if (safetyTouched) return;
+    if (READONLY || safetyTouched) return;
     var p0 = rankedState.part[0];
     var part = (p0 && p0 !== CUSTOM_KEY) ? findPart(p0) : null;
     var cid = causeIdFor(primaryCauseLabel());
     $("f-safety").value =
-      ((part && part.id === "hws-element") || cid === "240") ? "stop" : "limits";
+      ((part && part.id === "hws-element") || R.causeFlag(branch(), cid, "S")) ? "stop"
+        : R.causeFlag(branch(), cid, "O") ? "safe" : "limits";
   }
 
   function suggestFixer() {
-    if (fixerTouched) return;
+    if (READONLY || fixerTouched) return;
     var p0 = rankedState.part[0];
     var part = (p0 && p0 !== CUSTOM_KEY) ? findPart(p0) : null;
     var cid = causeIdFor(primaryCauseLabel());
     var fx = "mobile";
-    if ((part && part.hazard) || cid === "240") fx = "licensed";
+    if ((part && part.hazard) || R.causeFlag(branch(), cid, "T")) fx = "licensed";
+    else if (R.causeFlag(branch(), cid, "W")) fx = "workshop";
     else if ($("f-diy").value === "licensed" && part &&
              ["dometic12", "thetford12", "dometic-board", "thetford-board"].indexOf(part.id) >= 0) {
       fx = "workshop";
@@ -1140,12 +1164,15 @@ __ASSEMBLE__
   }
 
   function suggestDiy() {
-    if (diyTouched) return;
+    if (READONLY || diyTouched) return;
     var p0 = rankedState.part[0];
     var part = (p0 && p0 !== CUSTOM_KEY) ? findPart(p0) : null;
     var hrs = (R.LABOUR_HOURS || {})[$("f-labour").value];
     var d = "licensed";
-    if ((part && part.hazard) || (hrs && hrs[0] >= 2)) d = "licensed";
+    var cid = causeIdFor(primaryCauseLabel());
+    if ((part && part.hazard) || R.causeFlag(branch(), cid, "T")) d = "trade";
+    else if (R.causeFlag(branch(), cid, "O")) d = "owner";
+    else if (hrs && hrs[0] >= 2) d = "licensed";
     else if (p0 === "none" && hrs && hrs[0] === 0) d = "owner";
     $("f-diy").value = d;
     $("f-diy-other").value = "";
@@ -1236,7 +1263,7 @@ __ASSEMBLE__
     var best = null, bestScore = -1;
     (R.CAUSE_OPTIONS[branch()] || []).forEach(function (o) {
       var score = (4 - R.levelIndex(levelFor("cause", o.label, o.level))) * 10;
-      (rules[o.id] || []).forEach(function (k) {
+      (rules[o.id] || []).concat((R.CAUSE_WORDS[branch()] || {})[o.id] || []).forEach(function (k) {
         if (story.indexOf(k) >= 0) score += 20;
       });
       if (score > bestScore) { bestScore = score; best = o.label; }
@@ -1430,8 +1457,11 @@ __ASSEMBLE__
   }
 
   function partScores() {
-    var o = {};
-    R.PARTS.forEach(function (p) { o[p.id] = partLevelFor(p.id); });
+    var o = {}, inBranch = {};
+    R.partsFor(branch()).forEach(function (p) { inBranch[p.id] = 1; });
+    R.PARTS.forEach(function (p) {
+      if (inBranch[p.id] || rankedState.part.indexOf(p.id) >= 0) o[p.id] = partLevelFor(p.id);
+    });
     return o;
   }
 
@@ -1466,6 +1496,17 @@ __ASSEMBLE__
     var host = $(hostId);
     if (!host) return;
     host.innerHTML = "";
+    var finder = kind && $(kind + "-find");
+    var find = finder ? finder.value.trim().toLowerCase() : "";
+    if (find) {
+      items = items.filter(function (it) {
+        var hay = [it.label, it.hint, it.sub].join(" ").toLowerCase();
+        return find.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+      });
+      if (!items.length) {
+        host.appendChild(el("p", "hint", "Nothing matches. Try another word, or add your own with +."));
+      }
+    }
 
     function rankIdxOf(it) {
       return rankedKeys ? rankedKeys.indexOf(it.key)
@@ -1473,7 +1514,7 @@ __ASSEMBLE__
     }
     function isLess(it) {
       if (!kind || !it.level || it.key === CUSTOM_KEY) return false;
-      if (rankIdxOf(it) >= 0) return false;
+      if (find || rankIdxOf(it) >= 0) return false;
       return R.levelIndex(it.level) >= 3;
     }
     function makeRow(it) {
@@ -1563,10 +1604,15 @@ __ASSEMBLE__
   }
 
   function renderPartList() {
-    var items = R.PARTS.map(function (p) {
+    // The list shows this branch's parts; searching looks through all of them.
+    var near = R.partsFor(branch()), finding = !!$("part-find").value.trim();
+    var items = R.PARTS.filter(function (p) {
+      return finding || near.indexOf(p) >= 0 || rankedState.part.indexOf(p.id) >= 0;
+    }).map(function (p) {
       return { key: p.id,
                label: p.oem ? p.label + " · " + p.oem : p.label,
-               sub: p.band ? "Typically " + p.band + ", supply only" : "",
+               sub: !p.band ? "" : p.band.indexOf("$") < 0 ? "No set price, type one in"
+                 : "Typically " + p.band + ", supply only",
                level: partLevelFor(p.id) };
     });
     if (customState.part && customState.part.label.trim()) {

@@ -100,7 +100,53 @@ can price a fitted band. Replace each with your invoice price as water jobs come
 
 ---
 
-## 4. Keeping it true
+## 4. The wider library (checked 18 Dec 2026)
+
+Every part in the builder that isn't listed below has no sourced price yet. It prints
+"quoted at the time" and the builder asks for a typed price. Don't fill one in from memory:
+add a row here first. Prices came from retailer listings in search results, so open the page
+before you rely on one for a big job.
+
+| Part | Band in the builder | Seen at |
+|---|---|---|
+| 12V water pump | $140 to $220 (unchanged) | Bunnings (Shurflo 4009 pack $212.95), My Generator ($140 to $149), CaravanMods (Seaflo $139) |
+| Mixer tap | $75 to $170 | A2Z Mart $73.50, Caravan RV Camping $129 to $169 |
+| AGM battery, 100Ah | $200 to $470 | Jaycar $199 to $239, BCF $219.99, Wiltronics $269 to $429, Solar 4 RVs $471.27 |
+| Lithium battery, 100Ah | $360 to $750 | MyDeal $359.25, BCF $449, Altronics $725, Bunnings $749.25 |
+| DC-DC charger, 25A (Redarc BCDC1225D) | $400 to $680 | Kogan $398.88, Autocave $467.50, Award RV $549, AutoPro $543.20 to $679 |
+| Power inlet, 15A | about $50 | BCF and Supercheap Auto $49.99 |
+| Power inlet with safety switch | $180 to $220 | Campervan Builders $180, Award RV $219.95 |
+| Truma UltraRapid element, 70020-00272 | about $399 | Everything Caravans |
+| Suburban thermostat | about $133 | Everything Caravans |
+| Suburban wall switch | $60 to $63 | Outback Equipment |
+| Suburban anode | $18 to $30 | Award RV $18, CaravanMods $26.50, Jayco $30 |
+| Hot water heater, whole unit (Truma UltraRapid) | $850 to $935 | My Generator $849 to $934 |
+| Gas regulator kit, twin bottle | $115 to $200 | Plumber Supplies $113.44, Caravan RV Camping $139, Cass Brothers $173 to $201 |
+| Cooktop thermocouple | $58 to $95 | Everything Caravans $57.50 to $94.50 |
+| Gas alarm, 12V | $60 to $99 | My Generator, Caravan RV Camping, Suncoast Caravan Service |
+| Roof air-conditioner, whole unit | $1,745 to $2,800 | Carac, My Generator, Everything Caravans, BCF |
+| Brake magnet, 10 inch | $19 to $44 each | Couplemate $18.50 to $29.50, Supercheap Auto $43.99 |
+| Brake shoes, 10 inch | about $29 a pair | Couplemate $28.95 |
+| Complete brake assembly, 10 inch | $139 to $225 a wheel | Couplemate $139, Caravan RV Camping $225 |
+| Brake drum, 10 inch | $149 to $193 each | Couplemate |
+| Brake controller (Tow-Pro Elite) | $330 to $415 | AutoPro $329.99, Redarc $415 |
+| Wheel bearing kit, LM or parallel | $25 to $80 a kit | Couplemate $25 to $78.50 |
+| Wheel bearing kit, 2 to 3 tonne | $110 to $185 a kit | Couplemate |
+| Breakaway kit | $70 to $140 | Vic Offroad $71.96, Couplemate $138.25 |
+| Breakaway switch | about $20 | Couplemate $19.50 |
+| Roof hatch, 400 x 400 mm | $299 to $399 | Caravan RV Camping, My Generator |
+| Roof hatch, 600 mm or larger | $480 to $541 | Camec Four Seasons, several retailers |
+| Awning slider catch / top bracket | about $45 / about $90 | Everything Caravans $44.95 / $89.90 |
+| Toilet flush pump (Thetford) | about $81 | Bunnings marketplace $80.85 |
+| Toilet sensor switch (C250) | about $120 | Parts360 $119.95 |
+| Cassette tank (Thetford) | $205 to $240 | Award RV $205 to $239.95, Everything Caravans $239 |
+
+Prices are for one item. The builder adds one part plus labour, so for jobs that need
+several (brake magnets on both axles, two batteries), type your own price.
+
+---
+
+## 5. Keeping it true
 
 - **Recheck quarterly**, or before any month where you write more than ten reports. Update
   the date, not the whole row.

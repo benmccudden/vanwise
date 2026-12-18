@@ -71,11 +71,39 @@ CATEGORIES = [
     "Power and battery",
     "Fridge not cooling",
     "Water, pumps and plumbing",
+    "Hot water",
+    "Gas, cooking and heating",
+    "Air-conditioning",
+    "240V power",
+    "Brakes, wheels and towing",
+    "Leaks, roof and body",
+    "Awning, doors and windows",
+    "Toilet",
     "Something else",
 ]
 
-BRANCH = {"power and battery": "12v", "fridge not cooling": "fridge",
-          "water, pumps and plumbing": "water"}
+# Which Pulse Check branch each category opens, with older names kept.
+BRANCH = {"power and battery": "12v", "12v / battery": "12v",
+          "fridge not cooling": "fridge", "fridge": "fridge",
+          "water, pumps and plumbing": "water", "water": "water",
+          "hot water": "hotwater", "gas, cooking and heating": "gas", "gas": "gas",
+          "air-conditioning": "aircon", "240v power": "240v",
+          "brakes, wheels and towing": "brakes", "brakes / running gear": "brakes",
+          "leaks, roof and body": "leaks", "awning, doors and windows": "fittings",
+          "toilet": "toilet"}
+
+# What suits each branch in a repairer's work categories, for "best match".
+BRANCH_WORK = {
+    "fridge": (["fridge"], "Fridge work"),
+    "water": (["water pump", "plumb"], "Water work"),
+    "hotwater": (["hot water"], "Hot water work"),
+    "gas": (["gas"], "Gas work"),
+    "aircon": (["air-con"], "Air-conditioning work"),
+    "brakes": (["brake", "running gear"], "Brakes and running gear"),
+    "12v": (["12v", "power", "battery", "solar", "charg"], "12V / power work"),
+    "240v": (["12v", "power"], "Power work"),
+    "toilet": (["plumb"], "Plumbing work"),
+}
 
 
 def secret_key():
@@ -1564,6 +1592,7 @@ def submit():
     van = clean(request.form.get("van"), 120)
     category = clean(request.form.get("category"), 60)
     story = clean(request.form.get("story"), 1500)
+    device = clean(request.form.get("device"), 120)
     agree = request.form.get("agree")
 
     if safety in DANGER:
@@ -1572,7 +1601,8 @@ def submit():
             category=category, story=story, safety=safety, amount_cents=0,
             intake_json=json.dumps({"safety": safety, "name": name, "phone": phone,
                                     "email": email, "suburb": suburb, "van": van,
-                                    "category": category, "story": story},
+                                    "category": category, "device": device,
+                                    "story": story},
                                    ensure_ascii=False),
         )
         db.update(con, job_id, status="closed")
@@ -1606,7 +1636,8 @@ def submit():
 
     intake = {
         "safety": safety, "name": name, "phone": phone, "email": email,
-        "suburb": suburb, "van": van, "category": category, "story": story,
+        "suburb": suburb, "van": van, "category": category, "device": device,
+        "story": story,
     }
     job_id, token = db.new_job(
         con, name=name, phone=phone, email=email, suburb=suburb, van=van,
@@ -1621,6 +1652,7 @@ def submit():
                "New VanPulse job " + job_id + " (not paid yet)",
                (name or "?") + " · " + (phone or "?") + "\n"
                + (category or "?") + ((" · " + suburb) if suburb else "") + "\n"
+               + ((device + "\n") if device else "")
                + (story or "")[:300])
 
     return redirect(url_for("thanks", token=token))
@@ -3378,15 +3410,9 @@ def admin_job(job_id):
         d["texted"] = _texted_state(comms_rows, "repairer:" + d["id"] + ":")
         repairer_rows.append(d)
     state0 = db.report_state(job)
-    _cat = (job["category"] or "").lower()
-    if "fridge" in _cat:
-        _words, _cat_label = ["fridge"], "Fridge work"
-    elif "water" in _cat:
-        _words, _cat_label = ["water", "pump", "plumb"], "Water work"
-    elif "power" in _cat:
-        _words, _cat_label = ["12v", "power", "battery", "solar", "charg"], "12V / power work"
-    else:
-        _words, _cat_label = ["fridge", "water", "12v", "power"], "General repairs"
+    # The branch Ben settled on wins over what the owner picked.
+    _branch = state0.get("branch") or BRANCH.get((job["category"] or "").lower(), "other")
+    _words, _cat_label = BRANCH_WORK.get(_branch, (["general"], "General repairs"))
     _regions = AREA_REGIONS
     _suburb_low = (job["suburb"] or "").lower()
     _fx = state0.get("fixerType") or state0.get("rateType") or ""
@@ -6204,7 +6230,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
         "branch": BRANCH.get(cat, "other"),
         "ref": job["id"],
         "date": today,
-        "van": job["van"] or "",
+        "van": " \u00b7 ".join(x for x in (job["van"], intake.get("device")) if x),
         "owner": (_first_name(job["name"]) if only == "repairer" else job["name"]) or "",
         "toldYou": told_trim,
         "cause": "", "confidence": "", "settle": "", "why": "",
@@ -6527,7 +6553,8 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
 
 LABELS = {
     "name": "Name", "phone": "Mobile", "email": "Email", "suburb": "Where the van is",
-    "van": "Van", "category": "What's not working", "story": "In their words",
+    "van": "Van", "category": "What's not working",
+    "device": "Brand and model", "story": "In their words",
 }
 
 

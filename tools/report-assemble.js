@@ -85,7 +85,7 @@
       id: "owner", level: "possible", hint: "Safe 12V or settings work only",
       label: "Owner DIY \u2013 steps in the video",
       short: "Owner DIY",
-      line: "This is owner-safe 12V work: no gas, no 240V, nothing that holds pressure."
+      line: "This one is safe to do yourself: no gas, no 240V, nothing that holds pressure."
     },
     {
       id: "licensed", level: "highly", hint: "Hands-on work, tools or trade care needed",
@@ -94,6 +94,14 @@
       line:
         "This needs hands on it. Nothing here is a licensed trade job, but it isn't a " +
         "first-timer's job either."
+    },
+    {
+      id: "trade", level: "possible", hint: "Gas, 240V or refrigerant: licence required",
+      label: "Licensed trade only",
+      short: "Licensed trade",
+      line:
+        "This is gas, 240V or refrigerant work, so it has to be done by someone " +
+        "licensed for it. Please don't open it up yourself."
     }
   ];
 
@@ -508,6 +516,576 @@
     other: {}
   };
 
+  // ---------------------------------------------------------------- library
+  // The wider fault library. One line per cause:
+  //   [id, cause, level, what points to it, checks, parts, flags, story words]
+  // checks: ids from CHECKS for that branch. parts: best matches | other fits.
+  // flags: S = stop until it's looked at, T = licensed trade only (gas, 240V or
+  // refrigerant), W = workshop job, O = the owner can safely do it.
+  // story words: what an owner writes that should push this cause up the list.
+  // Prices and where they came from: triage/parts-prices.md. Saved Pulse Checks
+  // keep the cause wording, so add new lines rather than rewording old ones.
+  var LIBRARY = {
+    "12v": {
+      causes: [
+        ["isolator", "The battery isolator or main switch is off, or has failed inside.", "possible", "Everything 12V is dead at once, battery posts read fine", "isolator volts", "isolator|none fuse", "", "everything dead,no 12v at all,nothing works,isolator"],
+        ["main-fuse", "The main battery fuse or breaker has blown, so nothing downstream gets power.", "possible", "Good volts on the battery side of the fuse, none on the other", "fuse volts", "main-fuse|cable", "", "everything dead,no power,nothing works"],
+        ["anderson", "The Anderson plug between the car and van is burnt, loose or corroded.", "possible", "Plug housing browned, or one contact pushed back", "wiggle heat charger", "anderson|cable fuse", "", "anderson,plug melted,not charging when driving"],
+        ["smart-alternator", "The car has a smart alternator, so its voltage drops too low to charge the van without a DC-DC charger.", "possible", "Newer tow vehicle, charges for a few minutes then stops", "charger volts", "dcdc25|dcdc cable", "", "new car,new ute,stops charging"],
+        ["ignition", "The DC-DC charger is not getting its ignition signal, so it never switches on.", "possible", "Charger has input volts but no lights with the engine running", "charger", "fuse cable|dcdc", "", "no lights on the charger"],
+        ["ac-charger", "The 240V battery charger has failed, so the battery does not charge on mains power.", "possible", "On mains, battery volts stay under 13V", "ac-charger volts", "charger240|battery", "T", "plugged in,on mains,on 240"],
+        ["cell", "One battery in the bank has a failed cell and is pulling the others down.", "unlikely", "One battery warmer or lower than its neighbours after resting", "volts battery-rest", "battery-agm battery-lithium|battery", "", "two batteries,one battery"],
+        ["profile", "The charger is set to the wrong battery type, so the battery never fills properly.", "unlikely", "Recent battery change, charger setting never touched", "profile volts", "none|dcdc", "O", "new battery,changed to lithium,upgraded"],
+        ["panel", "A solar panel is damaged, shaded or disconnected on the roof.", "unlikely", "Low or no panel volts at the controller in full sun", "solar", "solar-panel cable|none", "", "solar,panel,hail,shade"],
+        ["regulator", "The solar controller has failed: panel volts go in but no charge comes out.", "unlikely", "Good panel volts, battery volts never rise in full sun", "solar", "mppt|fuse", "", "solar,regulator,controller"],
+        ["switch-panel", "The 12V control panel or its circuit board has failed.", "unlikely", "Several circuits dead or erratic, fuses and battery fine", "fuse volts", "control-panel|fuse", "", "control panel,touch panel,bmpro,display blank"],
+        ["overload", "The inverter is overloaded or too small for the appliance being run.", "unlikely", "Trips the moment a kettle, toaster or microwave starts", "inverter", "none|inverter", "O", "microwave,kettle,toaster,coffee"],
+        ["led", "The light fitting or LED driver has failed on that circuit.", "unlikely", "One light out or flickering, others on the circuit fine", "fuse", "led-light|fuse", "", "light out,lights out,led"]
+      ],
+      checks: [
+        ["isolator", "Battery isolator on", "Find the battery isolator and make sure it's switched on. Cargo in the front boot often knocks it."],
+        ["battery-rest", "Battery volts after resting", "With everything off and no charging for two hours, read the battery volts. Under 12.2V on AGM or 12.8V on lithium means it's low."],
+        ["profile", "Charger battery type", "Check which battery type the charger is set to, and compare it with the label on your battery."]
+      ],
+      changes: ["If the battery holds its volts overnight with the isolator off, something in the van is draining it and the battery is fine."]
+    },
+    "240v": {
+      label: "240V power",
+      causes: [
+        ["appliance", "An appliance has a fault to earth and is tripping the safety switch.", "highly", "Safety switch holds with everything unplugged, trips with one item", "breaker unplug", "none|rcd", "S", "trips,tripping,safety switch,breaker"],
+        ["hws-trip", "The hot water element is leaking to earth and tripping the safety switch.", "likely", "Trips a few minutes after the hot water is switched on", "hws-off unplug", "hws-element truma-element|rcd", "ST", "hot water,trips after"],
+        ["moisture", "Water has got into the power inlet, a power point or the wiring.", "likely", "Trips after rain, washing or a wet drive", "breaker dry", "inlet|gpo rcd", "ST", "rain,wet,washed,damp"],
+        ["lead", "The power lead or the park's outlet is the problem, not the van.", "likely", "Another lead or another outlet brings the van back", "other-outlet lead-look", "lead|inlet", "", "at the park,new site,extension lead,no power"],
+        ["inlet-burnt", "The van's power inlet is burnt or its pins are loose.", "likely", "Browned plastic or a warm plug at the inlet", "lead-look", "inlet inlet-rcbo|lead", "ST", "burnt,melted,hot plug,inlet"],
+        ["rcd", "The safety switch itself has failed and will not reset.", "possible", "Will not reset with every circuit off and everything unplugged", "breaker unplug", "rcd|inlet-rcbo", "ST", "won't reset,wont reset"],
+        ["overload", "Too much is running at once, so the breaker is tripping on load.", "possible", "Trips with the air-conditioner plus a kettle or toaster", "one-at-a-time", "none", "O", "kettle,toaster,aircon and,microwave"],
+        ["gpo", "A power point has failed or has a loose wire behind it.", "possible", "One outlet dead or crackling while the others work", "other-outlet unplug", "gpo|none", "ST", "one power point,crackle,power point"],
+        ["cable", "The fixed 240V wiring is damaged or a joint has come loose.", "unlikely", "Trips when the van is moved or a wall is pressed", "breaker", "none|gpo rcd", "ST", "screw,renovat,after driving"],
+        ["polarity", "The supply has active and neutral reversed, or the earth is missing.", "unlikely", "Polarity light on, or tingles from the van's metal", "power-off other-outlet", "lead|inlet none", "ST", "polarity,tingle,shock,generator"],
+        ["changeover", "The changeover switch between the inverter and mains power has failed.", "unlikely", "Outlets work on one source but not the other", "other-outlet", "changeover|inverter", "ST", "inverter,changeover,generator"]
+      ],
+      checks: [
+        ["power-off", "Unplug the van now", "If anything tingles or shocks you, switch off at the post, unplug the van and stay off it until it's been tested."],
+        ["breaker", "One reset, then leave it", "Reset the safety switch once. If it trips again, leave it off and don't keep trying."],
+        ["unplug", "Everything unplugged, one back at a time", "Unplug everything in the van, reset the switch, then plug one thing back in at a time. The one that trips it is the fault."],
+        ["hws-off", "Hot water switched off", "Switch the hot water's 240V off and reset. If it now holds, tell me, because that points to the element."],
+        ["dry", "Leave it off until it's dry", "If it's been raining or you've washed the van, leave the power disconnected until everything is dry."],
+        ["other-outlet", "Another outlet", "Try a different outlet at the park or at home. If the van works there, the first outlet is the problem."],
+        ["lead-look", "Look at the lead and plug", "With the power off at the post, look for browning or melting on both ends of the lead. If you see any, don't use it again."],
+        ["one-at-a-time", "One big appliance at a time", "Run only one heating or cooling appliance at a time and see if it still trips."]
+      ],
+      changes: [
+        "If it still trips with everything unplugged and every circuit off, the fault is in the van's inlet, switch or wiring.",
+        "If the van works on another outlet with another lead, nothing in the van needs fixing.",
+        "If it only trips in the wet, the job is finding where the water gets in, not replacing the switch."
+      ]
+    },
+    fridge: {
+      causes: [
+        ["thermocouple", "The thermocouple or flame sensor is not holding the gas valve open, so the flame goes out.", "possible", "Lights, then goes out when the knob is released or after a few seconds", "gas other-gas", "fridge-thermocouple|fridge-igniter none", "T", "won't stay lit,goes out,flame goes out"],
+        ["igniter", "The igniter or electrode is not sparking, so the gas never lights.", "possible", "No clicking, or clicking with no flame", "other-gas code", "fridge-igniter|none", "T", "no click,won't light,wont light,not lighting,no spark"],
+        ["flue", "The burner or flue is blocked with soot, rust or an insect nest.", "possible", "Weak yellow flame after the van has sat for months", "vents other-gas", "none|fridge-jet", "T", "yellow flame,been stored,sat for,wasp,soot"],
+        ["fan", "The fridge vent fan has failed, so heat builds up behind it on hot days.", "possible", "Cools at night, struggles on hot afternoons", "vents hot-day", "fridge-fan|none", "", "hot day,hot weather,not cold enough,fan"],
+        ["seal", "The door seal is leaking warm air in.", "possible", "Ice build-up, sweating around the door, a sheet of paper slides out", "paper", "fridge-seal|fridge-latch", "", "icing,frost,sweating,seal"],
+        ["latch", "The door latch or hinge is broken, so the door does not close properly.", "unlikely", "Door pops open on the road or sits crooked", "paper", "fridge-latch|fridge-seal", "", "latch,door won't,hinge,handle,opens while"],
+        ["compressor", "The compressor fridge's control board has failed, so the compressor does not start.", "possible", "Compressor model, light works, no hum, volts are good", "code terminal", "compressor-board|fridge-unit", "", "compressor,no hum,evakool,bushman,12v fridge"],
+        ["low-volts", "The compressor fridge is cutting out because its voltage drops too low.", "possible", "Runs by day, clicks off at night or under load", "terminal code", "cable fuse|battery", "", "cuts out,turns off at night,compressor"],
+        ["regas", "The compressor fridge has lost its refrigerant.", "unlikely", "Compressor runs non-stop, barely cools", "code", "none|fridge-unit", "T", "runs all the time,never stops,compressor runs"],
+        ["ammonia", "The cooling unit is leaking ammonia.", "unlikely", "Sharp ammonia smell or yellow powder behind the fridge", "off-air", "fridge-unit|none", "ST", "ammonia,yellow powder,yellow stain"],
+        ["freezing", "The thermostat or temperature sensor is faulty, so the fridge freezes food or never cycles off.", "unlikely", "Lettuce freezes on the lowest setting", "code", "thetford-board|fridge-thermistor", "", "freezing,too cold,freezes"],
+        ["settings", "The fridge is overloaded or set wrong for the weather.", "unlikely", "Packed full of warm food, or set on low in summer", "hot-day paper", "none", "O", "just loaded,packed,first trip"]
+      ],
+      checks: [
+        ["other-gas", "Does the stove light?", "Try the cooktop. If it won't light either, the problem is the bottle or the gas supply, not the fridge."],
+        ["paper", "Paper test on the door seal", "Close the door on a sheet of paper and pull. If it slides out easily, the seal isn't doing its job there."],
+        ["hot-day", "Night against day", "Write down the inside temperature at night and mid-afternoon. A big gap points to airflow behind the fridge."],
+        ["off-air", "Switch it off and open the van up", "If you smell ammonia, switch the fridge off, open every door and window, and stay out until it clears."]
+      ],
+      changes: ["If the cooktop won't light either, the problem is the gas supply and not the fridge."]
+    },
+    water: {
+      causes: [
+        ["tank-empty", "The tank is empty or the wrong tank is selected, and the gauge is misleading.", "possible", "Gauge shows water, tank sounds hollow when tapped", "tank-tap", "none|tank-sender", "O", "gauge,ran out"],
+        ["gauge", "The tank level sender or gauge has failed.", "possible", "Reading stuck on full or empty whatever is in the tank", "tank-tap", "tank-sender|fuse", "", "gauge,reading,level,always full,always empty"],
+        ["tank-leak", "A water tank is cracked or its outlet fitting is leaking.", "possible", "Drips under the van near the tank, level falls while parked", "under-look", "water-tank water-fittings|none", "", "under the van,tank leak,losing water,dripping under"],
+        ["tap", "The tap or mixer cartridge is worn or cracked.", "possible", "Drips from the spout or weeps at the base of one tap", "one-tap leak", "mixer|water-fittings", "", "tap drips,tap leaks,mixer,shower tap"],
+        ["mains-valve", "The mains water inlet valve is leaking back, or its non-return valve has failed.", "possible", "Tank overfills on mains, or water runs out of the inlet on the pump", "mains-off", "mains-inlet|water-fittings", "", "mains,town water,overflow,inlet"],
+        ["pressure", "The mains pressure is too high and there is no pressure limiter fitted.", "possible", "Leaks only when connected to the park tap", "mains-off", "pressure-limiter|water-fittings", "", "connected to the tap,at the park,burst,high pressure"],
+        ["filter", "The water filter is blocked or overdue.", "possible", "Flow comes back with the filter bypassed or removed", "strainer one-tap", "water-filter|none", "O", "filter,slow,trickle,weak"],
+        ["drain", "The sink or shower drain is blocked, or the grey water outlet is shut.", "possible", "Water pools in the sink or shower base", "drain", "none|drain-kit", "O", "won't drain,pooling,smell from sink,grey water"],
+        ["pump-noise", "The pump is loose on its mounts or knocking against a pipe.", "unlikely", "Pumps fine, rattles loudly", "switch", "none|water-fittings", "", "noisy,loud,rattle,vibrat"],
+        ["frozen", "A pipe has split, often after freezing or a hard knock on the road.", "unlikely", "Sudden flood in one spot after a cold night or rough road", "leak under-look", "water-fittings|none", "", "flood,burst,frozen,freez,rough road,corrugat"],
+        ["taste", "The tank or hoses are contaminated, so the water smells or tastes bad.", "unlikely", "Smell from cold taps too, van has been stored full", "strainer", "water-filter none", "O", "smell,taste,brown,slime"]
+      ],
+      checks: [
+        ["tank-tap", "Tap the side of the tank", "Tap up the side of the tank and listen for where it changes from solid to hollow. That's your real water level."],
+        ["under-look", "Look under the van", "With a full tank, look underneath with a torch and photograph anything dripping."],
+        ["one-tap", "One tap or all of them?", "Check every tap, hot and cold. One bad tap is that tap. All of them is the pump or the supply."],
+        ["mains-off", "Mains against pump", "Disconnect the park tap and run on the pump. If the problem stops, it's on the mains side."],
+        ["drain", "Grey water outlet open", "Check the grey water outlet is open and not blocked, and that the hose runs downhill."]
+      ],
+      changes: ["If it only leaks on the park tap, fit a pressure limiter before replacing anything else."]
+    },
+    hotwater: {
+      label: "Hot water",
+      causes: [
+        ["element", "The 240V element has burnt out.", "highly", "Heats on gas, stays cold on 240V", "hw-other hw-fill", "hws-element truma-element|suburban-thermostat", "ST", "works on gas,not on 240,on electric,element"],
+        ["ignite", "The igniter or flame sensor is faulty, so the gas burner will not stay lit.", "highly", "Clicks, lights for a moment, then shuts down", "hw-stove hw-reset", "hws-igniter|hws-board none", "T", "click,won't light,wont light,fault light,red light,on gas"],
+        ["no-gas", "Gas is not reaching the heater: the bottle is empty or shut, or air is in the line.", "likely", "Cooktop will not light either", "hw-stove hw-reset", "none|gas-regulator", "", "new bottle,changed bottle,changed the bottle,stove won't"],
+        ["thermostat", "The thermostat or high-temperature cut-out has failed or tripped.", "likely", "Dead on one source, or water far too hot", "hw-other", "suburban-thermostat|hws-element hws-board", "ST", "too hot,boiling,cuts out,thermostat"],
+        ["bypass", "The winter bypass valves are set wrong, so hot water never reaches the taps.", "likely", "Hot taps run cold or weak, heater itself is hot", "hw-bypass hw-fill", "none|water-fittings", "O", "lukewarm,runs cold,just bought,after storage"],
+        ["empty", "The heater was switched on before it was filled, and its safety cut-out has shut it down.", "possible", "Switched on before water came from the hot tap", "hw-fill", "none|hws-element", "", "first use,after storage,drained"],
+        ["board", "The heater's control board has failed.", "possible", "No clicking at all, with 12V and gas both present", "hw-reset hw-fuse", "hws-board|hws-switch", "T", "no click,dead,nothing happens,red light"],
+        ["blocked", "The burner tube or flue is blocked by a nest, rust or soot.", "possible", "Roaring, popping or soot on the outside cover", "hw-cover", "none|hws-igniter", "ST", "soot,roar,popping,bang,wasp,nest,black marks"],
+        ["relief", "The pressure relief valve is dripping or stuck.", "possible", "Steady drip from the outside valve long after heating stops", "hw-relief", "hws-relief|none", "", "dripping outside,relief valve,leaking outside,drip"],
+        ["switch", "The heater's wall switch or its 12V supply has failed.", "possible", "Switch light never comes on", "hw-fuse", "hws-switch fuse|hws-board", "", "switch,no light on"],
+        ["tank", "The heater's tank has rusted through or cracked.", "unlikely", "Water runs from the heater case itself, not a fitting", "hw-relief", "hws-unit|none", "ST", "leaking inside,water under the heater,rust"],
+        ["anode", "The anode is used up, so the water smells and the tank is starting to rust.", "unlikely", "Rotten egg smell from hot taps only", "hw-smell", "hws-anode|none", "", "rotten egg,smell,sulphur,brown water"],
+        ["mix", "A mixer tap is letting cold water cross into the hot side.", "unlikely", "Hot starts well then goes lukewarm at every tap", "hw-bypass", "mixer|none", "", "goes cold,lukewarm,warm then cold,outdoor shower"]
+      ],
+      checks: [
+        ["hw-fill", "Water from the hot tap first", "Run a hot tap until water flows steadily. Never switch the heater on before that, because it can burn out the element."],
+        ["hw-other", "Gas against 240V", "Try it on gas, then on 240V, for 30 minutes each. Which one works tells me which side has failed."],
+        ["hw-bypass", "Bypass valves", "Check the bypass valves near the heater are set to normal, and that the outside shower taps are both shut."],
+        ["hw-stove", "Does the stove light?", "Light the cooktop for a minute. If it won't light, the problem is the gas supply."],
+        ["hw-reset", "Off for five minutes, then on", "Switch it off for five minutes, then try again up to three times. After a bottle change it can take a few goes."],
+        ["hw-fuse", "12V fuse for the heater", "Check the heater's 12V fuse. Even on gas it needs 12V to light."],
+        ["hw-cover", "Look at the outside cover", "With it switched off and cold, look for soot, rust or a nest behind the outside grille and send a photo. Don't light it if you see soot."],
+        ["hw-relief", "Where the water comes from", "A small drip from the valve while it heats is normal. Tell me if it keeps dripping once it's cooled down."],
+        ["hw-smell", "Hot only, or cold too?", "Smell the cold water too. If only the hot smells, it's the heater."]
+      ],
+      changes: [
+        "If it heats on gas but not 240V, or the other way round, only that side needs work and the heater is worth keeping.",
+        "If the tank itself is leaking, it's a new heater and not a repair.",
+        "If hot water comes back once the bypass is set right, nothing is broken."
+      ]
+    },
+    gas: {
+      label: "Gas, cooking and heating",
+      causes: [
+        ["empty", "The bottle is empty, shut, or the changeover is pointing at the empty one.", "highly", "Every gas appliance is dead at once", "gas-bottle gas-slow", "none|gas-regulator", "O", "ran out,nothing lights,no gas,all gas"],
+        ["thermocouple", "The cooktop or oven thermocouple has failed, so the flame goes out when the knob is released.", "highly", "One burner lights, then dies when you let go", "gas-hold gas-other", "thermocouple|gas-tap", "T", "goes out,won't stay lit,wont stay lit,let go,release"],
+        ["safety-valve", "The bottle's safety valve has locked because it was opened too quickly.", "likely", "Weak flame everywhere straight after a bottle change", "gas-slow", "none|gas-regulator", "O", "new bottle,changed bottle,changed the bottle,swapped,low flame,weak flame"],
+        ["regulator", "The gas regulator has failed.", "likely", "Low or surging flames on every appliance with a full bottle", "gas-bottle gas-slow", "gas-regulator|gas-pigtail", "T", "low flame,weak flame,surging,regulator"],
+        ["igniter", "The cooktop's spark igniter has failed.", "likely", "No click, but lights with a match or lighter", "gas-match", "stove-igniter|none", "", "no spark,no click,igniter,match"],
+        ["burner", "A burner or jet is blocked with food, grease or rust.", "likely", "One burner uneven or yellow, the others clean blue", "gas-clean gas-other", "none|burner", "", "one burner,uneven,spill"],
+        ["leak", "Gas is leaking at a fitting, hose or appliance.", "possible", "Gas smell, or a bottle that empties while nothing is running", "gas-off", "gas-pigtail gas-regulator|gas-hose", "ST", "smell gas,gas smell,smell of gas,hissing,runs out fast,empties"],
+        ["pigtail", "The hose between the bottle and regulator is cracked, perished or out of date.", "possible", "Cracks when flexed, or an old date stamp", "gas-off gas-hose-look", "gas-pigtail|gas-regulator", "ST", "hose,cracked,perished"],
+        ["tap", "A cooktop gas tap is stiff, seized or leaking.", "possible", "Knob hard to turn or will not push in", "gas-off", "gas-tap|cooktop", "ST", "knob,stiff,seized,hard to turn"],
+        ["co", "An appliance is burning badly and may be making carbon monoxide.", "possible", "Yellow flames, soot, headaches, or the alarm sounding", "gas-air gas-off", "none|co-alarm", "ST", "headache,soot,carbon monoxide,yellow flame"],
+        ["detector", "The gas alarm is at the end of its life or low on power.", "possible", "Chirps with no smell, or is more than five years old", "gas-off gas-alarm", "gas-detector|fuse", "", "beeping,chirp,detector"],
+        ["oven", "The oven or grill's thermostat or flame safety device has failed.", "possible", "Cooktop fine, oven will not heat or hold", "gas-hold gas-other", "thermocouple|cooktop", "T", "oven,grill"],
+        ["diesel-glow", "The diesel heater's glow plug or burn chamber is sooted up.", "possible", "White smoke, several start attempts, then a fault code", "dh-code dh-volts", "dh-service|dh-glow", "", "diesel,white smoke,webasto,eberspacher,autoterm"],
+        ["diesel-volts", "The diesel heater is shutting down on low voltage at start-up.", "possible", "Starts on mains power or with the engine running, fails on battery", "dh-volts dh-code", "cable|battery fuse", "", "diesel,low voltage,starts then stops"],
+        ["diesel-fuel", "Fuel is not reaching the diesel heater: low tank, air in the line or a tired pump.", "possible", "Pump ticks but there is no smoke and no heat", "dh-fuel dh-code", "dh-pump|none", "", "diesel,ticking,fuel"],
+        ["bayonet", "The outdoor gas outlet is faulty or its valve is shut.", "unlikely", "Everything inside works, the outside BBQ does not", "gas-other", "gas-bayonet|none", "T", "bbq,barbecue,outside,bayonet"],
+        ["gas-heater", "The gas space heater's igniter, fan or sensor has failed.", "unlikely", "Fan runs without heat, or it locks out after a few tries", "gas-bottle gas-other", "heater-parts|none", "T", "gas heater,no heat,blows cold"]
+      ],
+      checks: [
+        ["gas-off", "Gas off at the bottle", "Turn the gas off at the bottle now and leave it off. Open the doors and windows, and don't use switches or flames until the smell has gone."],
+        ["gas-bottle", "Bottle open and not empty", "Check the bottle is open, has gas in it, and the changeover points to the full one. Lifting it is the easiest way to tell."],
+        ["gas-slow", "Close it, wait, open slowly", "Turn every appliance off, close the bottle for a minute, then open it slowly. Opening it quickly can lock the safety valve."],
+        ["gas-hold", "Hold the knob for 15 seconds", "Light it and hold the knob in for a full 15 seconds. If it still dies when you let go, it's the flame safety device."],
+        ["gas-match", "Try a lighter", "Try lighting it with a long match or gas lighter. If it burns normally, only the spark is faulty."],
+        ["gas-other", "One appliance or all of them?", "Try each gas appliance in turn. One dead is that appliance. All dead is the bottle or regulator."],
+        ["gas-clean", "Clean the burner cap", "With the gas off and the stove cold, lift off the burner cap and clean it. Don't poke the jet with anything."],
+        ["gas-hose-look", "Photo of the hose and its date", "With the bottle off, take a photo of the hose and any date stamped on it."],
+        ["gas-air", "Everyone out, fresh air", "Turn every gas appliance off and don't use them. If anyone has a headache, feels sick or drowsy, get everyone outside and call 000."],
+        ["gas-alarm", "Date on the alarm", "Look for a date on the back or side of the alarm and send me a photo."],
+        ["dh-code", "Fault code on the controller", "Write down the heater's fault code, or count the flashes, and send it to me."],
+        ["dh-volts", "Try it on mains power", "Start it with the van plugged into mains. If it lights then, the battery supply is too weak at start-up."],
+        ["dh-fuel", "Fuel level", "Check the fuel level. Many heaters stop drawing at about a quarter of a tank."]
+      ],
+      changes: [
+        "If every gas appliance has the same problem, it's the bottle, hose or regulator and not the appliance.",
+        "If it lights with a match and stays lit, only the spark igniter needs fixing.",
+        "If you can smell gas at any point, stop, turn it off at the bottle and treat it as a leak until it's been tested."
+      ]
+    },
+    aircon: {
+      label: "Air-conditioning",
+      causes: [
+        ["filter", "The filters or outdoor coil are blocked, so it cannot move enough air.", "highly", "Weak airflow, grey furry filters", "ac-filter", "none|aircon-filter", "O", "weak air,not cold enough,dusty,smell"],
+        ["capacitor", "The start capacitor has failed, so the compressor cannot start.", "highly", "Fan blows, unit hums or clicks, air stays warm", "ac-mode ac-listen", "aircon-capacitor|none", "T", "blowing warm,warm air,click,hum,not cold"],
+        ["low-supply", "The power supply is too weak to start the compressor: a long lead, a busy park or a small generator.", "likely", "Cuts out or dims the lights as the compressor starts", "ac-supply ac-listen", "none|soft-start lead", "", "generator,long lead,extension,dims"],
+        ["gas-leak", "The air-conditioner has lost refrigerant through a leak.", "likely", "Compressor runs but air is barely cool, or ice forms on the coil", "ac-filter ac-listen", "none|aircon-unit", "T", "icing,getting worse,regas,barely cool"],
+        ["drain", "The drain is blocked, so water runs back into the van.", "likely", "Drips inside after an hour or two on humid days", "ac-level ac-drain", "none|aircon-seal", "", "drips inside,leaking water,dripping,humid,water inside"],
+        ["seal", "The seal between the air-conditioner and the roof has gone, so rain gets in.", "possible", "Leaks in rain even with the unit switched off", "ac-rain", "aircon-seal|sealant", "", "rain,leaks when it rains"],
+        ["board", "The air-conditioner's control board or display has failed.", "possible", "Dead, or switches modes by itself, with good power", "ac-reset ac-remote", "aircon-board|aircon-remote", "T", "dead,won't turn on,wont turn on,error,code,turns itself"],
+        ["remote", "The remote or its receiver has failed.", "possible", "Works from the button on the unit but not the remote", "ac-remote", "aircon-remote|aircon-board", "O", "remote,doesn't respond"],
+        ["fan-motor", "The fan motor or its bearings are failing.", "possible", "Squeal or grinding that changes with fan speed", "ac-listen", "aircon-fan|aircon-unit", "T", "squeal,grinding,noisy,no air"],
+        ["sensor", "A temperature sensor is faulty, so it cycles off too early.", "unlikely", "Stops within minutes whatever temperature is set", "ac-mode ac-reset", "aircon-sensor|aircon-board", "T", "turns off,short cycle,cuts out after"],
+        ["compressor", "The compressor has failed.", "unlikely", "Trips the breaker at start, or hums and never starts with a good capacitor", "ac-listen ac-supply", "aircon-unit|aircon-capacitor", "ST", "trips,old unit,loud bang"],
+        ["reverse", "The reversing valve is stuck, so it will only heat or only cool.", "unlikely", "Heats well but will not cool, or the other way round", "ac-mode", "none|aircon-unit", "T", "only heats,won't heat,wont heat"],
+        ["mounting", "The unit's mounting bolts or covers are loose.", "unlikely", "Rattles while driving or on every fan speed", "ac-listen", "none|aircon-seal", "", "rattle,vibrat,loose"]
+      ],
+      checks: [
+        ["ac-filter", "Clean the filters", "Slide the filters out, wash them in warm water and let them dry. Then run it for 20 minutes."],
+        ["ac-mode", "Cooling mode, lowest temperature", "Set it to cool, the lowest temperature and high fan, then wait ten minutes. The compressor has a built-in delay."],
+        ["ac-listen", "Listen for the compressor", "Listen for a deeper hum a few minutes after it starts. Fan only, with no change in sound, means the compressor isn't starting."],
+        ["ac-supply", "Short lead, nothing else running", "Try it on a short 15A lead with everything else switched off. If it starts then, the supply is the problem."],
+        ["ac-reset", "Power off for ten minutes", "Turn it off at the breaker for ten minutes, then on again, and note any code it shows."],
+        ["ac-remote", "New remote batteries", "Put new batteries in the remote, and try the button on the unit itself."],
+        ["ac-drain", "Where the water appears", "Photograph where the water drips from, and note whether it's while cooling or while raining."],
+        ["ac-level", "Level the van", "Level the van and run it for an hour. A lean can send the water inside."],
+        ["ac-rain", "Does it leak with the unit off?", "Note whether it leaks in rain with the air-conditioner off. If it does, it's the roof seal and not the unit."]
+      ],
+      changes: [
+        "If it runs properly on a short lead with nothing else on, the supply is too weak and the unit is fine.",
+        "If a new capacitor doesn't start it, the compressor is next, and on an older unit that usually means replacing it.",
+        "If it only leaks when it's raining, it's the roof seal and not the air-conditioner."
+      ]
+    },
+    brakes: {
+      label: "Brakes, wheels and towing",
+      causes: [
+        ["plug", "A pin in the trailer plug or socket is corroded, bent or loose.", "highly", "Fault comes and goes when the plug is moved", "br-plug br-controller", "plug12|fuse cable", "S", "plug,comes and goes,intermittent,connection"],
+        ["earth", "The brake or light circuit has a poor earth between the car and van.", "likely", "Lights glow dimly or flash together", "br-lights br-plug", "plug12 cable|none", "S", "dim,flash together,all the lights"],
+        ["magnets", "The brake magnets are worn out.", "likely", "Brakes weak or grabbing on one side, wiring tests fine", "br-controller br-pull", "brake-magnet brake-plate|brake-shoes", "S", "weak,grab,pulls,one side,not braking"],
+        ["shoes", "The brake shoes are worn or contaminated with grease.", "likely", "Weak brakes after a bearing job, or a burning smell", "br-pull br-heat", "brake-shoes brake-plate|brake-drum", "S", "burning smell,grease,after service"],
+        ["adjust", "The brakes are out of adjustment.", "likely", "Controller needs turning up further than it used to", "br-controller br-pull", "none|brake-shoes", "S", "turned up,not enough,soft"],
+        ["bearings", "A wheel bearing is worn or short of grease.", "likely", "Hot hub, rumbling, or movement in the wheel", "br-heat br-sound", "bearing-lm bearing-heavy|brake-drum", "S", "rumble,hot hub,hot wheel,grinding,bearing,wobble"],
+        ["controller", "The brake controller in the car has failed or is set wrong.", "possible", "No response when the manual override is pressed", "br-controller br-other-van", "brake-controller|fuse", "S", "controller,redarc,tow pro,no light,error"],
+        ["wiring", "A brake wire under the van is chafed or broken.", "possible", "One wheel does not brake, often after a dirt road", "br-controller br-under", "cable|brake-magnet", "S", "dirt road,gravel,corrugat,wire hanging,off road"],
+        ["binding", "A brake is binding and not letting go.", "possible", "One wheel much hotter than the rest", "br-heat", "brake-plate brake-shoes|brake-magnet", "S", "smoke,hot wheel,dragging,stuck,seized,burning"],
+        ["handbrake", "The handbrake cable or lever is stretched, seized or out of adjustment.", "possible", "Van rolls with it on, or drags with it off", "br-park br-heat", "handbrake-cable|none", "S", "handbrake,park brake,rolls"],
+        ["breakaway", "The breakaway battery or switch has failed.", "possible", "Test light stays off, or the brakes lock on after the pin is pulled", "br-break", "breakaway-kit breakaway-switch|fuse", "S", "breakaway,test button"],
+        ["lights", "A tail, brake or indicator light has failed.", "possible", "One light out, the others normal", "br-lights", "tail-light|fuse plug12", "S", "indicator,tail light,brake light,blinker"],
+        ["tyre", "A tyre is worn unevenly, aged or damaged.", "possible", "Worn on one edge, cracked walls, or more than six years old", "br-tyre", "tyre|none", "S", "tyre,tire,blowout,puncture,bald"],
+        ["spring", "A spring is cracked, or its bushes or shackles are worn out.", "possible", "Van sits low on one corner, clunks over bumps", "br-sit br-under", "spring bushes|none", "SW", "clunk,leaning,sits low,spring,shackle,bush"],
+        ["coupling", "The tow coupling is worn, loose or not locking.", "possible", "Knocking at the hitch on take-off and braking", "br-hitch", "coupling|none", "S", "knock,hitch,coupling,do35,tow ball"],
+        ["sway", "The van is loaded badly or is light on the towball, so it sways.", "possible", "Sways at speed or behind trucks, nothing loose underneath", "br-load br-tyre", "none|coupling", "S", "sway,snak,wander,trucks"],
+        ["drum", "The brake drums are out of round or scored.", "unlikely", "Pulsing through the car under brakes", "br-pull br-heat", "brake-drum|brake-shoes", "S", "pulsing,shudder,vibrat"],
+        ["alignment", "The axle or suspension arms are out of alignment.", "unlikely", "Tyres keep wearing on one edge, van tracks sideways", "br-tyre br-under", "none|bushes", "SW", "wearing,crabbing,one edge,tracks"],
+        ["shock", "A shock absorber is leaking or has broken its mount.", "unlikely", "Oil down the shock, or bouncing after a bump", "br-under", "shock|bushes", "S", "bounc,shock"],
+        ["jockey", "The jockey wheel or its clamp is bent or stripped.", "unlikely", "Slips down or will not wind", "br-park br-hitch", "jockey|none", "", "jockey,wind up"],
+        ["legs", "A stabiliser leg is bent or seized.", "unlikely", "Will not wind down, or folds under the van", "br-park", "stabiliser|none", "", "stabiliser,leg"],
+        ["chassis", "The chassis or drawbar is cracked or rusted.", "unlikely", "Rust line or split paint at a weld", "br-under", "none", "SW", "crack,chassis,rust,drawbar,weld"]
+      ],
+      checks: [
+        ["br-plug", "Look at the plug pins", "Unplug the trailer plug and photograph both halves. Look for green, bent or pushed-back pins."],
+        ["br-controller", "Press the manual override", "At walking pace somewhere clear and flat, press the controller's manual button. You should feel the van alone slow you down."],
+        ["br-other-van", "Try another car or trailer", "If you can, plug the van into another car with a controller. If it brakes there, the fault is in your car."],
+        ["br-lights", "Walk around the lights", "Have someone work the indicators, brakes and headlights while you walk around, and write down exactly what fails."],
+        ["br-pull", "Does it pull to one side?", "Tell me whether it pulls left or right under brakes, and whether it's worse hot or cold."],
+        ["br-heat", "Which wheel gets hot?", "Think back to the last drive: was one wheel hotter or smellier than the others? Don't drive it again just to check, and don't touch a hot hub."],
+        ["br-sound", "What you heard, and where", "Tell me what the noise sounds like, which side it's on and whether it changes with speed. Don't tow it again just to check."],
+        ["br-tyre", "Photos of all the tyres", "Photograph the tread across each tyre, and the four-digit date code on the side. Check the pressures cold."],
+        ["br-under", "Photos underneath, without going under", "Hold your phone under each wheel area and take photos. Don't get under the van while it's on a jack."],
+        ["br-sit", "Photo from behind on level ground", "Park on level ground and take a photo from straight behind, so I can see if one side sits lower."],
+        ["br-hitch", "Photo of the hitch", "Photograph the coupling hitched and unhitched, and tell me if there's any movement when you rock it."],
+        ["br-break", "Press the breakaway test button", "Press the test button on the breakaway box and tell me which lights come on."],
+        ["br-park", "Chock the wheels first", "Chock both sides of a wheel before you test the handbrake, the jockey wheel or the legs."],
+        ["br-load", "Where the weight is", "Tell me where the heavy items and full water tanks are, and the ball weight if you know it."]
+      ],
+      changes: [
+        "If the van brakes properly behind another car, the fault is in your car's controller or wiring.",
+        "If one hub runs hot again after the brakes are adjusted, the bearing is the next suspect.",
+        "If the wiring tests good at every wheel, the magnets or shoes are worn and need replacing."
+      ]
+    },
+    leaks: {
+      label: "Leaks, roof and body",
+      causes: [
+        ["roof-seal", "The sealant on a roof joint or fitting has cracked and is letting water in.", "highly", "Cracked or lifting sealant near the stain", "lk-photo lk-rain", "sealant|none", "", "rain,ceiling,roof,stain,drip"],
+        ["hatch-seal", "The seal around a roof hatch has failed.", "highly", "Stain or drips at the hatch frame", "lk-rain lk-hatch", "hatch-seal sealant|hatch", "", "hatch,skylight,roof vent"],
+        ["window-seal", "A window seal or frame is letting water in.", "likely", "Wet wall or bubbling below a window", "lk-hose lk-photo", "window-seal sealant|window", "", "window,wall wet"],
+        ["moulding", "The edge mouldings or their screws have let water in along the corners.", "likely", "Rust on the moulding screws, soft corner inside", "lk-photo lk-press", "sealant moulding|panel", "W", "corner,moulding,edge"],
+        ["plumbing", "The water is coming from the van's own plumbing and not the rain.", "likely", "Damp in dry weather, or worse when the pump runs", "lk-dry", "water-fittings|none", "", "dry weather,under the sink,shower,floor wet"],
+        ["aircon", "Water is coming in around the air-conditioner.", "possible", "Stain at the air-conditioner's inside frame", "lk-rain", "aircon-seal|sealant", "", "air con,aircon,air-con"],
+        ["boot", "The front boot or tunnel door seal is worn.", "possible", "Water or dust in the boot after driving", "lk-hose lk-dust", "door-seal|latch", "", "boot,tunnel"],
+        ["door", "The entry door is out of line or its seal is worn.", "possible", "Daylight around the door, wet step", "lk-hose lk-dust", "door-seal|hinge", "", "door,step,gap"],
+        ["condensation", "The damp is condensation and not a leak.", "possible", "Wet windows and mould on cold mornings, no single source", "lk-vent", "none", "O", "condensation,mould,cold morning,damp"],
+        ["rot", "The wall or floor frame has rotted from a long-term leak.", "possible", "Soft or spongy when pressed, musty smell", "lk-press lk-photo", "panel|sealant", "SW", "soft,spongy,rot,musty"],
+        ["delam", "The wall or floor panel has come apart in layers.", "possible", "Bubbles or waves in the outside wall, creaking floor", "lk-press lk-photo", "panel|sealant", "W", "bubbl,wave,delam,creak,bulge"],
+        ["hail", "The roof or walls have been damaged by hail or a branch.", "unlikely", "Dents or splits after a storm", "lk-photo", "panel|sealant hatch", "W", "hail,storm,branch,tree"],
+        ["impact", "The body has been knocked and the frame or panel is damaged.", "unlikely", "Crease, split or popped moulding after a bump", "lk-photo", "panel moulding|sealant", "W", "scrape,reversed,bump,accident"],
+        ["dust", "The van is drawing in dust through an unsealed gap or vent.", "unlikely", "Dust lines at the gap after a gravel road", "lk-dust", "sealant door-seal|dust-vent", "", "dust,gravel,dirt road"],
+        ["cabinet", "A cupboard, bed or fixing has pulled loose inside.", "unlikely", "Screws pulled out after a rough road", "lk-photo", "fixings|none", "", "cupboard,cabinet,drawer,shelf,screws"]
+      ],
+      checks: [
+        ["lk-photo", "Photos inside and outside", "Photograph the mark inside, then the same spot from outside, so I can match them up."],
+        ["lk-rain", "Only in rain?", "Note whether it's wet after rain while parked, or only after driving in rain. That tells me which side to look at."],
+        ["lk-hose", "Gentle hose test", "With the mains power unplugged and someone inside, run a gentle hose low down first and work up slowly. Stop as soon as water shows."],
+        ["lk-dry", "Dry weather test", "Dry it out, then run the taps for ten minutes. If it's wet again without rain, it's plumbing."],
+        ["lk-press", "Press around the mark", "Press gently with your fingers around the mark and tell me how far the soft area goes."],
+        ["lk-hatch", "Hatch closed and clipped", "Check the hatch closes evenly and every clip holds."],
+        ["lk-vent", "Two nights with a window open", "Leave a hatch and a window slightly open for two nights. If it clears, it's condensation."],
+        ["lk-dust", "Look for the dust trail", "After a dirt road, look for the heaviest line of dust. It points at the gap."]
+      ],
+      changes: [
+        "If it's wet in dry weather, it's plumbing and not the roof.",
+        "If the wall or floor is soft past the stain, the frame needs opening up and the price goes up.",
+        "If it dries out with the van aired, it's condensation and nothing needs sealing."
+      ]
+    },
+    fittings: {
+      label: "Awning, doors and windows",
+      causes: [
+        ["awning-fabric", "The awning fabric is torn or has come out of its track.", "highly", "Visible tear, or fabric hanging from the rail", "fit-photo", "awning-fabric|awning-track", "", "torn,tear,ripped,fabric,wind"],
+        ["awning-arm", "An awning arm is bent or its gas strut has gone.", "highly", "One side sags or will not lift", "fit-photo fit-secure", "awning-arm|awning-bracket", "", "awning arm,sag,bent,strut"],
+        ["awning-spring", "The awning's roller spring has lost tension or broken.", "likely", "Will not roll up, or rolls up violently", "fit-secure", "awning-spring|awning-fabric", "S", "won't roll,wont roll,roll up,spring,tension"],
+        ["awning-lock", "The awning's travel lock or catch is worn, so it can open on the road.", "likely", "Lever does not click, or the awning has opened while driving", "fit-secure", "awning-catch|awning-bracket", "S", "opened while driving,unrolled,catch"],
+        ["door-lock", "The entry door lock is worn or broken.", "likely", "Key turns without catching, or the door opens on the road", "fit-photo", "door-lock|hinge", "", "door lock,key,door won't"],
+        ["window-stay", "A window winder, stay or catch has broken.", "likely", "Window will not hold open or lock shut", "fit-photo", "window-stay|window", "", "window won't,winder,stay,latch"],
+        ["hatch", "A roof hatch lid, handle or winder is broken.", "likely", "Lid cracked, or will not clamp shut", "fit-photo fit-secure", "hatch hatch-large|hatch-seal", "S", "hatch,skylight,lid"],
+        ["awning-motor", "The electric awning's motor, switch or wiring has failed.", "possible", "Clicks or hums without moving, or is completely dead", "fit-fuse fit-secure", "awning-motor|fuse", "", "electric awning,motor"],
+        ["awning-bracket", "An awning bracket has pulled away from the wall.", "possible", "Gap behind the bracket, or loose screws", "fit-photo fit-secure", "awning-bracket|sealant", "S", "pulled off,bracket,coming off"],
+        ["hinge", "A door hinge is bent or its screws have pulled out.", "possible", "Door drops when opened", "fit-photo", "hinge|door-lock", "", "hinge,drops,sagging door"],
+        ["screen-door", "The screen door or its slide is broken.", "possible", "Screen torn, or it will not stay shut", "fit-photo", "screen|door-lock", "", "screen,mesh"],
+        ["window-glass", "A window is cracked or its glass has come away from the frame.", "possible", "Crack, or acrylic lifting from the frame", "fit-photo fit-secure", "window|window-seal", "S", "cracked window,glass,broken window"],
+        ["blind", "A blind or flyscreen has lost its spring or cord.", "possible", "Will not hold down or rewind", "fit-photo", "blind|none", "", "blind,curtain,cord"],
+        ["hatch-fan", "The hatch fan has failed.", "possible", "Lights work, fan dead or squealing", "fit-fuse", "hatch-fan|fuse", "", "hatch fan,vent fan,sirocco"],
+        ["step", "The entry step is bent, seized or its motor has failed.", "possible", "Step will not fold, or moves under weight", "fit-secure fit-fuse", "step|fuse", "S", "step"],
+        ["poptop", "A pop-top lifter, strut or clip has failed.", "unlikely", "Roof hard to lift, or will not stay up", "fit-secure", "poptop-strut|latch", "S", "pop top,pop-top,poptop,roof won't"],
+        ["bed", "A bed lift strut or slide-out mechanism has failed.", "unlikely", "Bed falls shut, or the slide jams halfway", "fit-secure", "poptop-strut|fixings", "S", "bed lift,slide out,slide-out"]
+      ],
+      checks: [
+        ["fit-photo", "Close photos and the maker's label", "Photograph the broken part up close, and any label or number on it, so the right part comes first time."],
+        ["fit-secure", "Make it safe before you drive", "If you can do it safely, close it and strap it so it can't open on the road. If it won't secure, don't drive with it."],
+        ["fit-fuse", "Check its fuse", "Check the 12V fuse for it, and listen for any sound when you press the switch."]
+      ],
+      changes: [
+        "If the maker no longer sells that part, the whole unit needs replacing and the price goes up.",
+        "If the wall behind the fitting is soft, water has got in and that has to be fixed first."
+      ]
+    },
+    toilet: {
+      label: "Toilet",
+      causes: [
+        ["lip-seal", "The cassette's lip seal is worn, dry or dirty.", "highly", "Smell or drips when the cassette is pulled out", "wc-seal", "wc-seal|wc-cassette", "O", "leak,smell,drips,seal"],
+        ["blade", "The blade is stuck, or its handle mechanism has broken.", "likely", "Handle will not turn, or turns without opening", "wc-blade", "wc-blade|wc-cassette", "", "blade,won't open,stuck,handle,lever"],
+        ["pump", "The flush pump has failed.", "likely", "Silent or humming when you press flush, tank has water", "wc-water wc-fuse", "wc-pump|fuse", "", "won't flush,wont flush,no flush,not flushing"],
+        ["no-water", "The toilet's own water tank is empty, or its filter is blocked.", "likely", "Pump runs, no water reaches the bowl", "wc-water", "none|wc-pump", "O", "no water,trickle,pump runs"],
+        ["fuse", "The toilet has no power: a blown fuse or flat internal batteries.", "possible", "No lights on the toilet panel", "wc-fuse", "fuse|wc-panel", "O", "dead,no lights,nothing happens"],
+        ["switch", "The sensor is not seeing the cassette, or the full light is stuck on.", "possible", "Light stays on with an empty cassette", "wc-reseat", "wc-switch|wc-panel", "", "full light,red light,light stays"],
+        ["panel", "The flush button or control panel has failed.", "possible", "Pump works now and then, or only when pressed hard", "wc-fuse", "wc-panel|wc-switch", "", "button,press hard,panel"],
+        ["valve", "The water valve is stuck, so it keeps running or will not fill.", "possible", "Bowl keeps filling after the flush", "wc-water", "wc-valve|wc-panel", "", "keeps running,overflow,overfill,won't stop"],
+        ["cassette", "The cassette tank is cracked or its vent has failed.", "possible", "Leaks with a good seal, or glugs and splashes when opened", "wc-seal wc-reseat", "wc-cassette|wc-seal", "", "cracked,splash,glug"],
+        ["bowl", "The toilet bowl or its mount is cracked.", "unlikely", "Rocks, or water appears at the base", "wc-base", "wc-unit|none", "", "rocks,base,cracked bowl,wobble"],
+        ["macerator", "The macerator or black tank valve is blocked or jammed.", "unlikely", "Ducted system, hums and does not empty", "wc-fuse", "wc-macerator|none", "", "macerator,black tank,ducted,won't empty,dump"]
+      ],
+      checks: [
+        ["wc-seal", "Clean and grease the lip seal", "Take the cassette out, wipe the rubber seal clean and use toilet seal lubricant on it. Don't use cooking oil or petroleum jelly."],
+        ["wc-blade", "Cassette out, try the blade", "With the cassette out and empty, turn its blade by hand. Never force the handle with the cassette in."],
+        ["wc-water", "Fill the flush tank", "Check the toilet's own flush tank has water, or that the van's pump is on if it uses that."],
+        ["wc-fuse", "Fuse and batteries", "Check the toilet's fuse, and look for small batteries in the panel on older models."],
+        ["wc-reseat", "Cassette out, then firmly back in", "Slide the cassette out, wipe the contact points, then push it back until it clicks."],
+        ["wc-base", "Dry it, then flush", "Dry around the base, flush twice and see exactly where water first appears."]
+      ],
+      changes: [
+        "If it still leaks with a clean, greased seal, the seal or the cassette needs replacing.",
+        "If the flush works with the van plugged into mains, the battery supply is the problem and not the toilet."
+      ]
+    },
+    other: {
+      causes: [
+        ["tv", "The TV, antenna or its booster has failed or lost power.", "possible", "Picture missing on every channel, or only in some towns", "retune fuse", "antenna|fuse", "", "tv ,antenna,reception,channels"],
+        ["fan", "A 12V fan has worn out.", "possible", "Slow, noisy or dead while others on the circuit work", "fuse volts", "fan12|fuse", "", "fan "],
+        ["usb", "A USB or 12V outlet has failed.", "possible", "One outlet dead, the rest of the circuit fine", "fuse test", "socket12|fuse", "", "usb,charge phone,12v socket"],
+        ["stereo", "The stereo or its speakers have failed or lost power.", "unlikely", "Loses its settings, or sound from one side only", "fuse test", "stereo|fuse", "", "stereo,radio,speaker,bluetooth"],
+        ["camera", "The reversing camera, its plug or its cable has failed.", "unlikely", "Picture drops out when the hitch is moved", "visual fuse", "camera|cable", "", "camera,reversing"],
+        ["smoke-alarm", "The smoke alarm is flat or past its replacement date.", "unlikely", "Chirps, or is more than ten years old", "test", "smoke-alarm|none", "O", "smoke alarm,chirp"],
+        ["washer", "The washing machine's filter, hose or pump is blocked.", "unlikely", "Fills but will not drain, or shows a code", "test visual", "none|washer-parts", "", "washing machine,washer"],
+        ["microwave", "The microwave has failed.", "unlikely", "Runs but does not heat, with good 240V power", "test", "microwave|none", "", "microwave"],
+        ["range-hood", "The rangehood's fan, switch or light has failed.", "unlikely", "Light works but the fan does not, or the other way round", "fuse test", "rangehood|fuse", "", "rangehood,range hood,exhaust"],
+        ["monitor", "A tank, battery or tyre monitor is reading wrongly.", "unlikely", "Display disagrees with what you can see or measure", "test volts", "monitor|fuse", "", "tyre monitor,tpms,display,monitor"],
+        ["load-knock", "A knock on the road has shaken something loose.", "unlikely", "Started straight after a rough road", "visual fuse", "fixings none|fuse", "", "corrugat,rough road,after driving"]
+      ],
+      checks: [
+        ["retune", "Retune with the booster on", "Switch the antenna booster on, raise and turn the antenna, then run a full channel search."]
+      ],
+      changes: [
+        "If it works when plugged into a supply that's known to be good, the van's wiring is the fault.",
+        "If more than one thing on the same circuit has stopped, look at the fuse and earth before the item itself."
+      ]
+    }
+  };
+
+  // [id, label, supply-only price, labour, hazard, part number]
+  // labour: 0 under 30 min, 1 half to 1 hr, 2 1 to 1.5 hrs, 3 2 to 3 hrs,
+  // 4 half a day or more. A blank price prints "quoted at the time".
+  var MORE_PARTS = [
+    ["main-fuse", "Main battery fuse or breaker", "", 1],
+    ["isolator", "Battery isolator switch", "", 1],
+    ["anderson", "Anderson plug, 50A", "", 1],
+    ["battery-agm", "AGM battery, 100Ah", "$200\u2013$470", 1],
+    ["battery-lithium", "Lithium battery, 100Ah", "$360\u2013$750", 2],
+    ["dcdc25", "DC-DC charger, 25A (Redarc BCDC1225D or similar)", "$400\u2013$680", 3],
+    ["mppt", "Solar controller", "", 1],
+    ["solar-panel", "Solar panel", "", 3],
+    ["charger240", "240V battery charger", "", 2, "240v"],
+    ["control-panel", "12V control panel or board", "", 2],
+    ["led-light", "LED light fitting", "", 0],
+    ["rcd", "Safety switch or circuit breaker", "", 1, "240v"],
+    ["inlet", "Power inlet, 15A", "about $50", 2, "240v"],
+    ["inlet-rcbo", "Power inlet with built-in safety switch, 15A", "$180\u2013$220", 2, "240v"],
+    ["gpo", "Power point", "", 1, "240v"],
+    ["lead", "Power lead, 15A", "", 0],
+    ["changeover", "Inverter and mains changeover switch", "", 2, "240v"],
+    ["fridge-thermocouple", "Fridge thermocouple or flame sensor", "", 2, "gas"],
+    ["fridge-igniter", "Fridge igniter or electrode", "", 2, "gas"],
+    ["fridge-jet", "Fridge gas jet", "", 2, "gas"],
+    ["fridge-fan", "Fridge vent fan kit", "", 2],
+    ["fridge-seal", "Fridge door seal", "", 1],
+    ["fridge-latch", "Fridge door latch or hinge", "", 0],
+    ["fridge-thermistor", "Fridge temperature sensor", "", 1],
+    ["compressor-board", "Compressor fridge control board", "", 2],
+    ["fridge-unit", "Fridge (whole unit)", "", 3],
+    ["tank-sender", "Tank level sender or gauge", "", 2],
+    ["water-tank", "Fresh or grey water tank", "", 3],
+    ["mixer", "Mixer tap", "$75\u2013$170", 1],
+    ["mains-inlet", "Mains water inlet with non-return valve", "", 1],
+    ["pressure-limiter", "Mains water pressure limiter", "", 0],
+    ["water-filter", "Water filter cartridge", "", 0],
+    ["drain-kit", "Drain trap and hose", "", 1],
+    ["truma-element", "Truma UltraRapid element, 240V 1415W", "about $399", 2, "240v", "70020-00272"],
+    ["suburban-thermostat", "Suburban hot water thermostat", "about $133", 2, "240v"],
+    ["hws-igniter", "Hot water igniter or flame sensor", "", 2, "gas"],
+    ["hws-board", "Hot water control board", "", 2, "gas"],
+    ["hws-switch", "Suburban hot water wall switch", "$60\u2013$63", 1],
+    ["hws-relief", "Hot water pressure relief valve", "", 1],
+    ["hws-anode", "Suburban hot water anode", "$18\u2013$30", 1],
+    ["hws-unit", "Hot water heater, gas and 240V (whole unit)", "$850\u2013$935", 3, "gas"],
+    ["gas-regulator", "Gas regulator kit, twin bottle", "$115\u2013$200", 2, "gas"],
+    ["gas-pigtail", "Gas bottle hose (pigtail)", "", 1, "gas"],
+    ["gas-hose", "Gas hose or fitting", "", 2, "gas"],
+    ["gas-tap", "Cooktop gas tap", "", 2, "gas"],
+    ["gas-bayonet", "Outdoor gas outlet", "", 2, "gas"],
+    ["thermocouple", "Cooktop, oven or grill thermocouple", "$58\u2013$95", 2, "gas"],
+    ["stove-igniter", "Cooktop spark igniter", "", 1],
+    ["burner", "Cooktop burner or cap", "", 0],
+    ["cooktop", "Cooktop or oven (whole unit)", "", 3, "gas"],
+    ["gas-detector", "Gas alarm, 12V", "$60\u2013$99", 1],
+    ["co-alarm", "Carbon monoxide alarm", "", 0],
+    ["dh-service", "Diesel heater service kit", "", 3],
+    ["dh-glow", "Diesel heater glow plug", "", 2],
+    ["dh-pump", "Diesel heater fuel pump", "", 2],
+    ["heater-parts", "Gas heater igniter, fan or sensor", "", 2, "gas"],
+    ["aircon-filter", "Air-conditioner filters", "", 0],
+    ["aircon-capacitor", "Air-conditioner capacitor", "", 2, "240v"],
+    ["aircon-board", "Air-conditioner control board", "", 2, "240v"],
+    ["aircon-remote", "Air-conditioner remote", "", 0],
+    ["aircon-sensor", "Air-conditioner temperature sensor", "", 2, "240v"],
+    ["aircon-fan", "Air-conditioner fan motor", "", 3, "240v"],
+    ["aircon-seal", "Air-conditioner roof seal", "", 3],
+    ["soft-start", "Air-conditioner soft starter", "", 2, "240v"],
+    ["aircon-unit", "Roof air-conditioner (whole unit)", "$1,745\u2013$2,800", 3, "240v"],
+    ["brake-magnet", "Brake magnet, 10 inch", "$19\u2013$44 each", 3],
+    ["brake-shoes", "Brake shoes, 10 inch", "about $29 a pair", 3],
+    ["brake-plate", "Complete brake assembly, 10 inch", "$139\u2013$225 a wheel", 3],
+    ["brake-drum", "Brake drum, 10 inch", "$149\u2013$193 each", 3],
+    ["brake-controller", "Brake controller (Redarc Tow-Pro Elite)", "$330\u2013$415", 3],
+    ["bearing-lm", "Wheel bearing kit, LM or parallel", "$25\u2013$80 a kit", 2],
+    ["bearing-heavy", "Wheel bearing kit, 2 to 3 tonne", "$110\u2013$185 a kit", 2],
+    ["handbrake-cable", "Handbrake cable or lever", "", 2],
+    ["breakaway-kit", "Breakaway kit with battery and switch", "$70\u2013$140", 2],
+    ["breakaway-switch", "Breakaway switch", "about $20", 1],
+    ["tail-light", "Tail, brake or indicator light", "", 1],
+    ["tyre", "Tyre", "", 1],
+    ["spring", "Leaf or coil spring", "", 4],
+    ["bushes", "Suspension bushes and shackles", "", 3],
+    ["shock", "Shock absorber", "", 2],
+    ["coupling", "Tow coupling", "", 2],
+    ["jockey", "Jockey wheel or clamp", "", 0],
+    ["stabiliser", "Stabiliser leg", "", 1],
+    ["sealant", "Caravan sealant, to reseal the joint", "", 3],
+    ["hatch-seal", "Roof hatch seal", "", 2],
+    ["hatch", "Roof hatch, 400 x 400 mm", "$299\u2013$399", 3],
+    ["hatch-large", "Roof hatch, 600 mm or larger", "$480\u2013$541", 3],
+    ["hatch-fan", "Roof hatch fan", "", 2],
+    ["window-seal", "Window seal", "", 2],
+    ["window", "Window (whole unit)", "", 3],
+    ["window-stay", "Window winder, stay or catch", "", 1],
+    ["moulding", "Edge moulding and screws", "", 4],
+    ["panel", "Wall, roof or floor panel", "", 4],
+    ["door-seal", "Door or boot seal", "", 1],
+    ["dust-vent", "Dust-proof or pressure vent", "", 2],
+    ["door-lock", "Entry door lock", "", 1],
+    ["latch", "Boot or roof latch", "", 1],
+    ["hinge", "Door hinge", "", 1],
+    ["screen", "Screen door or mesh", "", 1],
+    ["blind", "Blind or flyscreen", "", 1],
+    ["awning-fabric", "Awning fabric", "", 3],
+    ["awning-track", "Awning track or rope", "", 2],
+    ["awning-arm", "Awning arm or strut", "", 2],
+    ["awning-spring", "Awning roller spring", "", 3],
+    ["awning-catch", "Awning slider catch (Dometic 8300 to 9000)", "about $45", 0],
+    ["awning-bracket", "Awning top bracket (Dometic 8300 to 8700)", "about $90", 1],
+    ["awning-motor", "Electric awning motor or switch", "", 3],
+    ["step", "Entry step", "", 2],
+    ["poptop-strut", "Gas strut or lifter", "", 2],
+    ["fixings", "Screws, brackets and fixings", "", 1],
+    ["wc-seal", "Cassette lip seal", "", 0],
+    ["wc-blade", "Cassette blade or handle", "", 1],
+    ["wc-pump", "Toilet flush pump (Thetford)", "about $81", 1],
+    ["wc-switch", "Toilet sensor switch (Thetford C250)", "about $120", 1],
+    ["wc-panel", "Toilet control panel", "", 1],
+    ["wc-valve", "Toilet water valve", "", 1],
+    ["wc-cassette", "Cassette tank (Thetford)", "$205\u2013$240", 0],
+    ["wc-macerator", "Macerator or black tank valve", "", 3],
+    ["wc-unit", "Toilet (whole unit)", "", 3],
+    ["antenna", "TV antenna or booster", "", 2],
+    ["fan12", "12V fan", "", 1],
+    ["socket12", "USB or 12V outlet", "", 0],
+    ["stereo", "Stereo or speakers", "", 1],
+    ["camera", "Reversing camera or cable", "", 2],
+    ["smoke-alarm", "Smoke alarm", "", 0],
+    ["washer-parts", "Washing machine pump or hose", "", 2],
+    ["microwave", "Microwave", "", 1],
+    ["rangehood", "Rangehood fan or switch", "", 1],
+    ["monitor", "Tank, battery or tyre monitor", "", 1]
+  ];
+
+  // Flags for the causes that were here before the library.
+  var CAUSE_FLAGS = { fridge: { gas: "T", "240": "ST" }, water: { hws: "ST" } };
+  var CAUSE_WORDS = {};
+
+  MORE_PARTS.forEach(function (p) {
+    var part = { id: p[0], label: p[1], oem: p[5] || "", band: p[2] || "quoted at the time" };
+    if (p[4]) part.hazard = p[4];
+    PARTS.push(part);
+    PART_LABOUR[p[0]] = ["under 30 minutes", "0.5\u20131 hour", "1\u20131.5 hours",
+      "2\u20133 hours", "half a day or more"][p[3]];
+  });
+
+  function idList(s) { return s ? s.split(" ") : []; }
+
+  Object.keys(LIBRARY).forEach(function (b) {
+    var lib = LIBRARY[b];
+    if (lib.label) BRANCHES.splice(BRANCHES.length - 1, 0, { id: b, label: lib.label });
+    [CAUSE_OPTIONS, CHECKS, CHANGES].forEach(function (t) { t[b] = t[b] || []; });
+    [CAUSE_CHECKS, PART_MATCH, CAUSE_FLAGS, CAUSE_WORDS].forEach(function (t) { t[b] = t[b] || {}; });
+    PART_DEFAULT[b] = PART_DEFAULT[b] || { none: "likely" };
+    lib.causes.forEach(function (c) {
+      var match = {}, sides = c[5].split("|");
+      idList(sides[1]).forEach(function (id) { match[id] = "likely"; });
+      idList(sides[0]).forEach(function (id) { match[id] = "highly"; });
+      CAUSE_OPTIONS[b].push({ id: c[0], label: c[1], level: c[2], hint: c[3] });
+      CAUSE_CHECKS[b][c[0]] = idList(c[4]);
+      PART_MATCH[b][c[0]] = match;
+      CAUSE_FLAGS[b][c[0]] = c[6];
+      CAUSE_WORDS[b][c[0]] = c[7].split(",");
+    });
+    lib.checks.forEach(function (c) { CHECKS[b].push({ id: c[0], label: c[1], line: c[2] }); });
+    CHANGES[b] = CHANGES[b].concat(lib.changes);
+    CAUSES[b] = CAUSE_OPTIONS[b].map(function (o) { return o.label; });
+  });
+
+  // Parts worth showing for a branch: anything one of its causes can need.
+  function partsFor(branch) {
+    var use = { none: 1 }, m = PART_MATCH[branch] || {};
+    Object.keys(PART_DEFAULT[branch] || {}).forEach(function (id) { use[id] = 1; });
+    Object.keys(m).forEach(function (cid) {
+      Object.keys(m[cid]).forEach(function (id) { use[id] = 1; });
+    });
+    return PARTS.filter(function (p) { return use[p.id]; });
+  }
+
+  function causeFlag(branch, causeId, flag) {
+    return ((CAUSE_FLAGS[branch] || {})[causeId] || "").indexOf(flag) >= 0;
+  }
+
   function find(list, id) {
     for (var i = 0; i < list.length; i++) {
       if (list[i].id === id) return list[i];
@@ -814,7 +1392,7 @@
     });
     badges.push({
       label: text(state.diyOther) ? "Custom verdict" : (diy ? diy.short : "No verdict"),
-      tone: diy && diy.id === "licensed" ? "limits" : "ok"
+      tone: diy && diy.id !== "owner" ? "limits" : "ok"
     });
     badges.push({
       label: text(state.confidence) || "No confidence",
@@ -832,6 +1410,13 @@
       if (!diy) return "No next-step choice written yet.";
       if (diy.id === "owner") return "The good news is that this is usually something you can sort yourself by following the steps in the video.";
       if (diy.id === "guided") return "I'd recommend doing this yourself with my help. Send me a photo before you reconnect anything.";
+      if (diy.id === "trade") {
+        return "This is gas, 240V or refrigerant work, so it needs someone licensed for it. " +
+          "Please don't open it up yourself.";
+      }
+      if (text(state.fixerType) === "workshop") {
+        return "I'd recommend having a caravan workshop inspect and repair the problem.";
+      }
       return "I'd recommend having a mobile caravan repairer inspect and repair the problem. The good news is that this shouldn't require a workshop visit.";
     }
 
@@ -875,7 +1460,7 @@
           : partLabels.length === 1 ? ", including the part and fitting it."
           : ", including parts and fitting.") });
     }
-    if (diy && diy.id === "licensed" && !text(state.diyOther)) {
+    if (diy && diy.id !== "owner" && !text(state.diyOther)) {
       ownerNext.push({ kind: "p",
         text: "I'll pass this report on to a repairer I recommend for the job, " +
               "and they'll get back to you with a quote." });
@@ -1040,7 +1625,8 @@
     }
     var part = find(PARTS, state.part);
     if (state.diy === "owner" && part && part.hazard) {
-      w.push("Owner DIY next to a 240V part: that work is licensed.");
+      w.push("Owner DIY next to a " + (part.hazard === "gas" ? "gas" : "240V") +
+        " part: that work is licensed.");
     }
     var rankedC = rankedTexts(state);
     var topCauseLabel = rankedC[0] || text(state.cause);
@@ -1078,6 +1664,9 @@
     BRANCHES: BRANCHES,
     SAFETY: SAFETY,
     DIY: DIY,
+    CAUSE_WORDS: CAUSE_WORDS,
+    partsFor: partsFor,
+    causeFlag: causeFlag,
     LEVELS: LEVELS,
     levelIndex: levelIndex,
     levelLabel: levelLabel,

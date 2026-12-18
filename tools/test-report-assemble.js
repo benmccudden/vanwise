@@ -380,5 +380,44 @@ check("cause check suggestions exist",
   Object.entries(R.CAUSE_CHECKS).every(([b, m]) =>
     Object.values(m).flat().every((id) => R.CHECKS[b].some((c) => c.id === id))));
 
+{
+  const uniq = (list) => new Set(list).size === list.length;
+  const each = (fn) => R.BRANCHES.flatMap((b) => R.CAUSE_OPTIONS[b.id].filter((c) => !fn(b.id, c))
+    .map((c) => b.id + "/" + c.id));
+  const none = (name, bad) => { if (bad.length) console.log("  ", bad.join(", ")); check(name, !bad.length); };
+  const part = (id) => R.PARTS.find((p) => p.id === id);
+  const best = (b, id) => Object.entries(R.PART_MATCH[b][id] || {}).filter((x) => x[1] === "highly").map((x) => x[0]);
+  check("ids and wording are unique", uniq(R.PARTS.map((p) => p.id)) && uniq(R.PARTS.map((p) => p.label)) &&
+    R.BRANCHES.every((b) => uniq(R.CAUSES[b.id]) && uniq(R.CAUSE_OPTIONS[b.id].map((c) => c.id)) &&
+      uniq(R.CHECKS[b.id].map((c) => c.id))));
+  check("every branch has causes, checks and what would change my mind",
+    R.BRANCHES.every((b) => R.CAUSES[b.id].length >= 8 && R.CHECKS[b.id].length && R.CHANGES[b.id].length));
+  none("every library cause has checks and a best part", each((b, c) =>
+    !R.CAUSE_WORDS[b][c.id] || (R.CAUSE_CHECKS[b][c.id].length && best(b, c.id).length)));
+  none("every matched part exists", each((b, c) => Object.keys(R.PART_MATCH[b][c.id] || {}).every(part)));
+  none("every suggested check exists", each((b, c) =>
+    (R.CAUSE_CHECKS[b][c.id] || []).every((id) => R.CHECKS[b].some((k) => k.id === id))));
+  none("do-it-yourself causes never need a gas or 240V part, or carry a stop", each((b, c) =>
+    !R.causeFlag(b, c.id, "O") || (!R.causeFlag(b, c.id, "T") && !R.causeFlag(b, c.id, "S") &&
+      !best(b, c.id).some((id) => part(id).hazard))));
+  none("causes whose only best parts are gas or 240V are licensed trade", each((b, c) => {
+    const p = best(b, c.id);
+    return !R.CAUSE_WORDS[b][c.id] || !p.length || !p.every((id) => part(id).hazard) || R.causeFlag(b, c.id, "T");
+  }));
+  none("library wording has no dashes and reads after 'is that'", each((b, c) =>
+    !R.CAUSE_WORDS[b][c.id] || (!/[–—]/.test(c.label + c.hint) && /^(The|An?|One|Too|Water|Fuel|Gas) /.test(c.label))));
+  none("every cause builds a full Pulse Check", each((b, c) => {
+    const p = best(b, c.id)[0] || "none";
+    const out = JSON.stringify(R.assemble({ branch: b, cause: c.label, rankedCauses: [c.label], part: p,
+      rankedParts: [p], checks: R.CAUSE_CHECKS[b][c.id] || [], labour: R.PART_LABOUR[p], diy: "trade",
+      safety: "limits", confidence: "Likely", van: "Test", toldYou: "Test", why: "Test" }));
+    return out.includes(JSON.stringify(c.label).slice(1, -1)) && !/undefined|NaN/.test(out);
+  }));
+  check("licensed trade verdict tells the owner to leave it alone",
+    /someone licensed for it/.test(JSON.stringify(R.assemble({ branch: "gas", diy: "trade" }).pages[0])));
+  console.log(R.BRANCHES.length + " branches, " + R.BRANCHES.reduce((n, b) => n + R.CAUSES[b.id].length, 0) +
+    " causes, " + R.PARTS.length + " parts");
+}
+
 console.log(failed ? "\n" + failed + " check(s) failed" : "\nall checks passed");
 process.exit(failed ? 1 : 0);
