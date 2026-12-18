@@ -25,8 +25,8 @@ Fill the brackets from the builder. Everything else is word-for-word.
 > avoid or do differently]."
 >
 > "[Free check if there is one: 'Before you pay anyone, [check].'] Next step is
-> [what happens]. It's roughly a $[fitted band] job, and I'll pass your report
-> to a repairer I recommend for a quote."
+> [what happens]. It's roughly a $[fitted band] job, and I'll send a repair
+> brief to repairers I recommend in your area so they can quote."
 >
 > "Full details are in the assessment link I just texted. If it doesn't match
 > what you're seeing, reply here and I'll look again. Safe travels, Ben."
@@ -55,8 +55,8 @@ reconnect anything." Everything else stays the same.
 > voltage is a joint getting hot.
 >
 > Before you pay anyone, with the engine running, check the power at the
-> fridge end. Either way it's about a $120 to $180 job, and I'll pass your
-> report to a repairer I recommend for a quote.
+> fridge end. Either way it's about a $120 to $180 job, and I'll send a
+> repair brief to repairers I recommend in your area so they can quote.
 >
 > Details are in the assessment link I just texted. If it doesn't match what
 > you're seeing, reply here and I'll look again. Safe travels, Ben."

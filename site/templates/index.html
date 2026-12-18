@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ brand }}: caravan diagnosis from photos, ${{ price }}{% endblock %}
-{% block description %}Send photos and a short video of your caravan fault. Get a plain-English Pulse Check and a repair brief for your repairer, with what it is, what it will cost and whether you can fix it yourself. ${{ price }}, South East Queensland.{% endblock %}
+{% block title %}{{ brand }}: caravan diagnosis and local repair quotes, ${{ price }}{% endblock %}
+{% block description %}Send photos and a short video of your caravan fault. Ben tells you what it is, if it's safe and roughly what it will cost, then sends a repair brief to recommended repairers in your area so they can quote. ${{ price }}, South East Queensland.{% endblock %}
 {% block head %}<link rel="preload" as="image" href="{{ url_for('static', filename='img/hero-coast-mobile.webp') }}" media="(max-width: 760px)"><link rel="preload" as="image" href="{{ url_for('static', filename='img/hero-coast-2400.webp') }}" media="(min-width: 761px)">{% endblock %}
 {% block bodyclass %}home{% endblock %}
 
@@ -11,8 +11,8 @@
   <div class="home-photo" role="img" aria-label="A caravan parked on a grassy headland above the coast at sunrise"></div>
   <div class="wrap home-hero-copy">
     <p class="home-kicker"><span class="pulse-dot" aria-hidden="true"></span>Caravan fault? Get a Pulse Check</p>
-    <h1>Find out what&rsquo;s wrong before you spend.</h1>
-    <p class="home-lede">Send a few photos from your phone. Ben, a real caravan repairer, tells you what it is, if it&rsquo;s safe, and roughly what it&rsquo;ll cost.</p>
+    <h1>Find out what&rsquo;s wrong, then get quotes from local repairers.</h1>
+    <p class="home-lede">Send a few photos from your phone. Ben, a real caravan repairer, tells you what it is, if it&rsquo;s safe, and roughly what it&rsquo;ll cost. Then he sends it as a repair brief to recommended repairers in your area, so they can quote.</p>
     <a class="btn wide home-cta" id="hero-cta" href="{{ url_for('start') }}">Get a Pulse Check &middot; ${{ price }}</a>
     <ul class="home-assure">
       <li>About 6 minutes</li>
@@ -39,12 +39,12 @@
       <li>
         <span class="step-n" aria-hidden="true">3</span>
         <div><b>Get your answer</b>
-        <p>One plain page for you, plus a repair brief your repairer can quote from.</p></div>
+        <p>One plain page that says what&rsquo;s wrong, if it&rsquo;s safe and what to do next.</p></div>
       </li>
       <li>
-        <span class="step-n optional" aria-hidden="true">4</span>
-        <div><b>Want it fixed? Pick a quote</b>
-        <p>Optional. Local repairers quote from the brief and you choose who to book.</p></div>
+        <span class="step-n" aria-hidden="true">4</span>
+        <div><b>Local repairers quote</b>
+        <p>Ben sends a repair brief to recommended repairers in your area. You choose who to book, or nobody at all.</p></div>
       </li>
     </ol>
   </div>
@@ -74,7 +74,7 @@
     <div class="home-price-card">
       <div class="home-price-row">
         <span class="home-amount">${{ price }}</span>
-        <span>flat fee, one fault<br><b>Not clear enough to act on? You don&rsquo;t pay.</b></span>
+        <span>flat fee, one fault, repair brief included<br><b>Not clear enough to act on? You don&rsquo;t pay.</b></span>
       </div>
       <a class="btn wide" href="{{ url_for('start') }}">Get a Pulse Check</a>
     </div>
@@ -90,7 +90,7 @@
       </details>
       <details>
         <summary>Do I have to use your repairers?</summary>
-        <div class="answer"><p>No. The repair brief is yours to give to anyone. Quotes from local repairers are there if you want them.</p></div>
+        <div class="answer"><p>No. You don&rsquo;t have to accept any quote, and the repair brief is yours to give to anyone. If you&rsquo;d rather Ben didn&rsquo;t send it out, just tell him.</p></div>
       </details>
     </div>
     </div>
