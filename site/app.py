@@ -713,7 +713,7 @@ def _switch_target(path, account, job):
     groups = {
         "dash": {"admin": "/dashboard", "repairer": "/repairer", "owner": "/owner"},
         "jobs": {"admin": "/admin", "repairer": "/repairer/jobs", "owner": "/owner"},
-        "cal": {"admin": "/calendar", "repairer": "/repairer/jobs?view=calendar", "owner": "/owner/calendar"},
+        "cal": {"admin": "/admin?view=calendar", "repairer": "/repairer/jobs?view=calendar", "owner": "/owner/calendar"},
     }
     for g in groups.values():
         if bare in g.values() or (bare == "/repairer/briefs" and g is groups["jobs"]):
@@ -2766,9 +2766,6 @@ def ref_stage(ref, who="repairer"):
 
 
 app.jinja_env.globals.update(stage_pill=stage_pill, stage_colour=stage_colour, ref_stage=ref_stage)
-STAGE_TILES = [("new", "New", "start now"), ("building", "Building", "in progress"),
-               ("ready", "Ready", "to send"), ("repairers", "With repairers", "brief or quote"),
-               ("booked", "Booked", "repair under way"), ("complete", "Complete", "finished")]
 
 
 def _job_stage(job, refs):
@@ -2912,32 +2909,146 @@ def admin_reports():
 @app.get("/admin")
 @admin_required
 def admin():
-    status = request.args.get("status", "all")
-    jobs = [dict(j) for j in db.listing(con, "all")]
-    refs_by_job = {}
-    for r in con.execute("SELECT job_id, status, review_at, repairer_done_at, appointment_id, paid_at FROM referrals"):
-        refs_by_job.setdefault(r["job_id"], []).append(r)
-    tile_counts = {k: 0 for k, _, _ in STAGE_TILES}
-    for j in jobs:
-        jr = refs_by_job.get(j["id"], [])
-        j["rank"], j["next"] = _concierge_rank(j, jr)
-        j["stage"] = _job_stage(j, jr)
-        j["stage_group"] = JOB_STAGES[j["stage"]][1]
-        tile_counts[j["stage_group"]] += 1
-    if status == "unpaid":
-        jobs = [j for j in jobs if j["stage"] == "unpaid"]
-    elif status in tile_counts:
-        jobs = [j for j in jobs if j["stage_group"] == status]
-    active = sorted((j for j in jobs if j["rank"] < 90), key=lambda j: j["rank"])
-    completed = [j for j in jobs if j["rank"] >= 90]
-    labels = {"all": "All jobs", "unpaid": "Unpaid", **{k: l for k, l, _ in STAGE_TILES}}
-    return render_template("admin_list.html", jobs=active, completed=completed,
-                           counts=db.counts(con),
-                           status=status, pretty=pretty, money=money,
-                           status_label=labels.get(status,
-                                                   status.replace("-", " ").title()),
-                           csrf=csrf_token(),
-                           statuses=db.STATUSES, tiles=STAGE_TILES, tile_counts=tile_counts)
+    """Concierge's jobs, by who they're waiting on. The calendar is a view of this page."""
+    reps = [r for r in db.repairers(con, active_only=True) if _repairer_approved(r)]
+    picked = next((r for r in reps if r["id"] == request.args.get("r", "")), None)
+    calendar = request.args.get("view") == "calendar"
+    page = dict(reps=reps, picked=picked, calendar=calendar, csrf=csrf_token())
+    if calendar:
+        week = _week_data("admin", picked)
+        # How busy each repairer is in the week on screen, for the menu.
+        busy = {r["repairer_id"]: r["n"] for r in con.execute(
+            "SELECT repairer_id, COUNT(*) AS n FROM appointments WHERE appt_date BETWEEN ? AND ?"
+            " AND status IN ('scheduled', 'done') GROUP BY repairer_id",
+            (week["week_cols"][0]["date"], week["week_cols"][-1]["date"]))}
+        _, feed_url, feed_last = _concierge_feed_state()
+        return render_template("admin_list.html", busy=busy, busy_all=sum(busy.values()), busy_word="booking",
+                               wk_query="&view=calendar" + ("&r=" + picked["id"] if picked else ""),
+                               pick_query={"view": "calendar", "w": week["week_cols"][0]["date"]},
+                               feed_url=feed_url, feed_last=feed_last, **page, **week)
+    jobs = _admin_job_cards()
+    busy = {r["id"]: sum(1 for j in jobs if r["id"] in j["rep_ids"] and j["where"] != "done") for r in reps}
+    busy_all = sum(1 for j in jobs if j["where"] != "done")
+    if picked:
+        jobs = [j for j in jobs if picked["id"] in j["rep_ids"]]
+    today = datetime.datetime.now(_tz(_viewer_tz_name())).date()
+
+    def at(where):
+        return [j for j in jobs if j["where"] == where]
+
+    done = sorted(at("done"), key=lambda j: j["when"]["sort"], reverse=True)
+    tl = {"you": sorted(at("you"), key=lambda j: j["wait"]),
+          "others": sorted(at("others"), key=lambda j: j["wait"]),
+          "booked": _timeline_groups(sorted(at("booked"), key=lambda j: j["when"]["sort"]), today),
+          "done": _timeline_groups([j for j in done if j["when"]["date"]], today, True),
+          "no_visit": [j for j in done if not j["when"]["date"]]}
+    return render_template("admin_list.html", tl=tl, total=len(jobs), done_n=len(done), busy=busy,
+                           busy_all=busy_all, busy_word="open job", pick_query={}, **page)
+
+
+def _admin_job_cards():
+    """Every job as a card for Concierge's Jobs page. where: "you" (on the
+    Needs your attention list), "others", "booked" (has a visit) or "done"."""
+    todo = {}
+    for t in _attention():  # the one list of what's waiting on Concierge
+        if t["job_id"] and t["p"] < 9:  # 9 is only new messages
+            todo.setdefault(t["job_id"], []).append(t)
+    refs_by, appts, moved = {}, {}, {}
+    for r in con.execute("SELECT r.*, p.business AS repairer_business, p.name AS repairer_name"
+                         " FROM referrals r LEFT JOIN repairers p ON p.id = r.repairer_id"):
+        refs_by.setdefault(r["job_id"], []).append(r)
+    for a in con.execute("SELECT * FROM appointments"):
+        appts[a["id"]] = a
+    for c in con.execute("SELECT job_id, MAX(created_at) AS at FROM comms"
+                         " WHERE kind IN ('referral', 'counter', 'booking') GROUP BY job_id"):
+        moved[c["job_id"]] = c["at"]
+    biz = lambda r: r["repairer_business"] or r["repairer_name"] or "the repairer"
+    out = []
+    for j in db.listing(con, "all"):
+        j = dict(j)
+        refs = refs_by.get(j["id"], [])
+        stage, rank = _job_stage(j, refs), _concierge_rank(j, refs)[0]
+        first = _first_name(j["name"] or "") or "the owner"
+        hired = next((r for r in refs if r["status"] in ("booked", "done")), None)
+        price = _money_cents(_quote_amount(hired)) if hired else ""
+        quotes = [r for r in refs if r["status"] in ("quoted", "countered")]
+        asked = [r for r in refs if r["status"] in ("sent", "accepted")]
+        ap = appts.get(hired["appointment_id"]) if hired and hired["appointment_id"] else None
+        when = {"colour": stage_colour(stage), "date": "", "time": "", "sort": "", "tile": None, "head": "", "note": ""}
+        if ap and ap["appt_date"]:
+            v, day = _appt_view(ap), datetime.date.fromisoformat(ap["appt_date"])
+            when.update(date=v["date_label"], time=v["slot_label"], sort=ap["appt_date"] + (ap["start_time"] or ""),
+                        tile=(f"{day:%a}", day.day, f"{day:%b}"))
+        since = moved.get(j["id"]) or j["sent_at"] or j["created_at"]
+        tasks = todo.get(j["id"], [])
+        cost = f" for {price}" if price else ""
+        if tasks:
+            where, t = "you", tasks[0]
+            since = {1: hired["review_at"] if hired else "", 3: j["created_at"], 4: j["sent_at"] or "",
+                     6: min((r["sent_at"] for r in asked), default=""), 7: j["sent_at"] or ""}.get(t["p"]) or since
+            when["head"] = t["title"]
+            more = f"and {len(tasks) - 1} more to do" if len(tasks) > 1 else ""
+            when["note"] = ", ".join(x for x in (f"Waiting since {_since_words(since)}", more) if x)
+        elif rank >= 90:
+            where = "done"
+            when["head"] = {"complete": "Paid, booked" + cost, "cancelled": "Cancelled, was booked" + cost}.get(stage, "Closed")
+        elif stage == "booked" and when["date"]:
+            where = "booked"
+            when["head"] = "Booked" + cost
+        else:
+            where = "others"
+            if stage == "unpaid":
+                head, since = f"{first} to pay for the Pulse Check", j["created_at"]
+            elif stage == "topay":
+                head = f"{first} to pay {biz(hired)}" + (f" {price}" if price else "")
+            elif stage == "repaired":
+                head = f"{first} to confirm the repair"
+            elif stage == "booked":
+                head = f"{biz(hired)} to set a day"
+            elif quotes:
+                offer = next((r for r in quotes if r["status"] == "countered"), None)
+                amounts = [c for c in (_quote_amount(r) for r in quotes) if c]
+                if offer and len(quotes) == 1:
+                    head = f"{biz(offer)} to answer {first}'s {_money_cents(offer['counter_amount_cents'])} offer"
+                elif len(quotes) == 1:
+                    head = f"{first} to answer a {_money_cents(amounts[0]) + ' ' if amounts else ''}quote"
+                else:
+                    head = f"{first} to choose from {len(quotes)} quotes"
+                    if amounts:
+                        head += f", from {_money_cents(min(amounts))}"
+            elif asked:
+                head = (biz(asked[0]) if len(asked) == 1 else f"{len(asked)} repairers") + " to quote"
+                since = min(r["sent_at"] for r in asked)
+            else:
+                head = first
+            when["head"] = "Waiting on " + head
+            when["note"] = f"Since {_since_words(since)}"
+        problem = (db.report_state(j).get("fault") or "").strip() \
+            or re.split(r"(?<=[.!?])\s+", (j["story"] or "").strip())[0][:180]
+        show = [hired] if hired else quotes + asked
+        out.append({"id": j["id"], "van": j["van"], "owner": j["name"], "suburb": j["suburb"],
+                    "problem": problem or j["category"], "where": where, "when": when,
+                    "wait": (bool(tasks) and tasks[0]["p"] >= 6, since or ""),
+                    "cta": tasks[0]["btn"] if tasks else "",
+                    "reps": [{"id": r["repairer_id"], "name": biz(r)} for r in show],
+                    "rep_ids": {r["repairer_id"] for r in refs if r["status"] != "declined"},
+                    "find": " ".join(str(x) for x in [j["id"], j["van"], j["name"], j["suburb"], j["category"],
+                                                      j["phone"], j["email"]] + [biz(r) for r in show] if x).lower()})
+    return out
+
+
+def _since_words(stamp):
+    """A UTC stamp as 'today', 'yesterday' or '14 Dec, 4 days ago', in the viewer's time zone."""
+    try:
+        when = datetime.datetime.fromisoformat(stamp)
+    except (TypeError, ValueError):
+        return "recently"
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=datetime.timezone.utc)
+    tz = _tz(_viewer_tz_name())
+    day = when.astimezone(tz).date()
+    n = (datetime.datetime.now(tz).date() - day).days
+    return "today" if n <= 0 else "yesterday" if n == 1 else f"{day.day} {day:%b}, {n} days ago"
 
 
 @app.get("/admin/job/<job_id>")
@@ -4667,13 +4778,14 @@ def _repairer_job_cards(d, aggregate=False):
     return refs, completed_refs
 
 
-def _job_timeline(d, refs, completed):
-    """The Jobs page as a timeline: jobs waiting on the repairer first, then
-    the rest by visit day under date headings, then finished jobs by month."""
-    today = datetime.datetime.now(_tz(d.get("timezone") or _tz_from_place(d.get("area") or ""))).date()
+def _timeline_groups(jobs, today, by_month=False):
+    """Jobs (already in date order) under date headings, one tile per day."""
     sunday = today + datetime.timedelta(days=6 - today.weekday())
 
     def heading(day):
+        month = f"{day:%B}" + (f" {day.year}" if day.year != today.year else "")
+        if by_month:
+            return month
         if day < today:
             return "Earlier, still open"
         if day == today:
@@ -4684,31 +4796,30 @@ def _job_timeline(d, refs, completed):
             return "This week"
         if day <= sunday + datetime.timedelta(days=7):
             return "Next week"
-        if (day.year, day.month) == (today.year, today.month):
-            return f"Later in {day:%B}"
-        return month(day)
+        return f"Later in {day:%B}" if (day.year, day.month) == (today.year, today.month) else month
 
-    def month(day):
-        return f"{day:%B}" + (f" {day.year}" if day.year != today.year else "")
+    out = []
+    for job in jobs:
+        day = datetime.date.fromisoformat(job["when"]["sort"][:10])
+        if not out or out[-1]["label"] != heading(day):
+            out.append({"label": heading(day), "days": []})
+        days = out[-1]["days"]
+        if not days or days[-1]["date"] != day:
+            days.append({"date": day, "tile": job["when"]["tile"], "today": day == today, "refs": []})
+        days[-1]["refs"].append(job)
+    return out
 
-    def groups(jobs, name):
-        out = []
-        for r in jobs:  # already in date order
-            day = datetime.date.fromisoformat(r["when"]["sort"][:10])
-            if not out or out[-1]["label"] != name(day):
-                out.append({"label": name(day), "days": []})
-            days = out[-1]["days"]
-            if not days or days[-1]["date"] != day:
-                days.append({"date": day, "tile": r["when"]["tile"], "today": day == today, "refs": []})
-            days[-1]["refs"].append(r)
-        return out
 
-    reply = [r for r in refs if r["cta"][1]]
+def _job_timeline(d, refs, completed):
+    """The repairer's Jobs page: jobs waiting on them first, then the rest by
+    visit day, then finished jobs by month."""
+    today = datetime.datetime.now(_tz(d.get("timezone") or _tz_from_place(d.get("area") or ""))).date()
     waiting = [r for r in refs if not r["cta"][1]]
     dated = sorted((r for r in waiting if r["when"]["date"]), key=lambda r: r["when"]["sort"])
-    return {"reply": reply, "coming": groups(dated, heading),
+    return {"reply": [r for r in refs if r["cta"][1]],
+            "coming": _timeline_groups(dated, today),
             "undated": [r for r in waiting if not r["when"]["date"]],
-            "done": groups([r for r in completed if r["when"]["date"]], month),
+            "done": _timeline_groups([r for r in completed if r["when"]["date"]], today, True),
             "not_booked": [r for r in completed if not r["when"]["date"]]}
 
 
@@ -5340,20 +5451,8 @@ def _week_data(view, repairer=None, owner_email=None, offers=()):
 @app.get("/calendar")
 @admin_required
 def concierge_calendar():
-    reps = [r for r in db.repairers(con, active_only=True) if _repairer_approved(r)]
-    picked = next((r for r in reps if r["id"] == request.args.get("r", "")), None)
-    week = _week_data("admin", picked)
-    # How busy each repairer is in the week on screen, for the menu.
-    busy = {r["repairer_id"]: r["n"] for r in con.execute(
-        "SELECT repairer_id, COUNT(*) AS n FROM appointments WHERE appt_date BETWEEN ? AND ?"
-        " AND status IN ('scheduled', 'done') GROUP BY repairer_id",
-        (week["week_cols"][0]["date"], week["week_cols"][-1]["date"]))}
-    feed_token, feed_url, feed_last = _concierge_feed_state()
-    return render_template("calendar.html", reps=reps, picked=picked, busy=busy,
-                           wk_query="&r=" + picked["id"] if picked else "",
-                           feed_url=feed_url, feed_last=feed_last,
-                           feed_has_token=bool(feed_token),
-                           pretty=pretty, csrf=csrf_token(), **week)
+    """The calendar is a view of the Jobs page; old links still land on it."""
+    return redirect(url_for("admin", view="calendar", w=request.args.get("w") or None, r=request.args.get("r") or None))
 
 
 def _ics_escape(text):
@@ -5514,7 +5613,7 @@ def concierge_feed_token():
     db.set_setting(con, "concierge_calendar_token_hash", _hash_token(token))
     session["cal_feed_token_concierge"] = token
     flash("New calendar link created. Your phone will need to re-add it.", "ok")
-    return redirect(url_for("concierge_calendar") + "#cal-sync")
+    return redirect(url_for("admin", view="calendar") + "#cal-sync")
 
 
 @app.get("/calendar-feed/<token>.ics")

@@ -30,7 +30,7 @@
         <p class="muted ref-meta"><a href="{{ url_for('admin_job', job_id=a.job_id) }}">{{ a.van or a.job_id }}</a> &middot; {{ a.business or 'No repairer yet' }}</p>
       </div>
       {% endfor %}
-      <p style="margin:10px 0 0"><a href="{{ url_for('concierge_calendar') }}">Open calendar &rarr;</a></p>
+      <p style="margin:10px 0 0"><a href="{{ url_for('admin', view='calendar') }}">Open calendar &rarr;</a></p>
     </section>
     {% endif %}
 

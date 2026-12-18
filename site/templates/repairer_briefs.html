@@ -26,18 +26,6 @@
     {% set feed_action = url_for('repairer_feed_token') %}{% include "_calendar_sync.html" %}
     {% else %}
 
-    {% macro day_row(day) %}
-    <div class="tl-day">
-      <span class="job-when-day tl-tile{{ ' is-today' if day.today }}"><span>{{ day.tile[0] }}</span> <b>{{ day.tile[1] }}</b> <span>{{ day.tile[2] }}</span></span>
-      <div class="tl-cards">{% set in_line = true %}{% for ref in day.refs %}{% include "_job_card.html" %}{% endfor %}</div>
-    </div>
-    {% endmacro %}
-    {% macro plain_row(refs) %}
-    <div class="tl-day">
-      <span class="tl-dot" aria-hidden="true"></span>
-      <div class="tl-cards">{% set in_line = true %}{% for ref in refs %}{% include "_job_card.html" %}{% endfor %}</div>
-    </div>
-    {% endmacro %}
     <div id="briefs">
       {% if not refs and not completed_refs %}
       <div class="card"><p class="muted" style="margin:0">No jobs yet. When Concierge sends you a job, it will show up here.</p></div>
@@ -49,26 +37,16 @@
       </section>
       {% endif %}
       {% if tl.coming or tl.undated %}
-      <div class="tl">
-        {% for g in tl.coming %}
-        <h2 class="tl-head">{{ g.label }}</h2>
-        {% for day in g.days %}{{ day_row(day) }}{% endfor %}
-        {% endfor %}
-        {% if tl.undated %}<h2 class="tl-head">No date yet</h2>{{ plain_row(tl.undated) }}{% endif %}
-      </div>
+      {% set card_tpl = "_job_card.html" %}{% set groups = tl.coming %}{% set loose = tl.undated %}{% set loose_label = "No date yet" %}
+      {% include "_timeline.html" %}
       {% elif refs or completed_refs %}
       <p class="muted tl-none">Nothing else coming up.</p>
       {% endif %}
       {% if completed_refs %}
       <details class="completed-section tl-earlier">
         <summary>Earlier <span class="todo-count">{{ completed_refs|length }}</span></summary>
-        <div class="tl">
-          {% for g in tl.done %}
-          <h2 class="tl-head">{{ g.label }}</h2>
-          {% for day in g.days %}{{ day_row(day) }}{% endfor %}
-          {% endfor %}
-          {% if tl.not_booked %}<h2 class="tl-head">Never booked</h2>{{ plain_row(tl.not_booked) }}{% endif %}
-        </div>
+        {% set card_tpl = "_job_card.html" %}{% set groups = tl.done %}{% set loose = tl.not_booked %}{% set loose_label = "Never booked" %}
+        {% include "_timeline.html" %}
       </details>
       {% endif %}
     </div>

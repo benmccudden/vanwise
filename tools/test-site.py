@@ -72,7 +72,7 @@ check("account switch endpoint disabled by default", status == 404)
 status, page = get("/owner")
 check("owner dashboard gates non-owners", "Your Assessments" not in page)
 status, page = get("/admin")
-check("jobs page tiles present", "dash-tile" in page and "dash-search" in page)
+check("jobs page sections present", "job-lists" in page and "dash-search" in page)
 status, page = get("/dashboard")
 check("dashboard page has attention summary, no tiles",
       status == 200 and "To do" in page

@@ -1,0 +1,25 @@
+{# Jobs on a date line. Set first: groups (from _timeline_groups), loose (jobs
+   with no date), loose_label and card_tpl (the card template to use). #}
+{% set in_line = true %}
+<div class="tl">
+  {% for g in groups %}
+  <div class="tl-group">
+    <h2 class="tl-head">{{ g.label }}</h2>
+    {% for day in g.days %}
+    <div class="tl-day">
+      <span class="job-when-day tl-tile{{ ' is-today' if day.today }}"><span>{{ day.tile[0] }}</span> <b>{{ day.tile[1] }}</b> <span>{{ day.tile[2] }}</span></span>
+      <div class="tl-cards">{% for ref in day.refs %}{% include card_tpl %}{% endfor %}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+  {% if loose %}
+  <div class="tl-group">
+    <h2 class="tl-head">{{ loose_label }}</h2>
+    <div class="tl-day">
+      <span class="tl-dot" aria-hidden="true"></span>
+      <div class="tl-cards">{% for ref in loose %}{% include card_tpl %}{% endfor %}</div>
+    </div>
+  </div>
+  {% endif %}
+</div>

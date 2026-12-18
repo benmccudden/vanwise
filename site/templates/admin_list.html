@@ -13,63 +13,63 @@
       {% endfor %}
     {% endwith %}
 
-    <div class="dash-head">
-      <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Jobs</h1>
-      <span class="dash-sub">{{ counts.all }} total{% if counts.unpaid %} &middot; <a href="{{ url_for('admin', status='unpaid') }}">{{ counts.unpaid }} unpaid</a>{% endif %}</span>
+    {% set rid = picked.id if picked else none %}
+    <div class="dash-head jobs-head"><h1>Jobs</h1>
+      {% if calendar %}<a class="view-btn" href="{{ url_for('admin', r=rid) }}" aria-label="Show as a list" title="Show as a list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></a>
+      {% else %}<a class="view-btn" href="{{ url_for('admin', view='calendar', r=rid) }}" aria-label="Show on a calendar" title="Show on a calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></a>{% endif %}
     </div>
 
-    <nav class="dash-tiles" aria-label="Filter jobs">
-      {% for key, label, sub in tiles %}
-      <a class="dash-tile {{ 'on' if status == key }}" href="{{ url_for('admin', status=key) }}">
-        <span class="tile-n">{{ tile_counts[key] }}</span>
-        <span class="tile-l">{{ label }}</span>
-        <span class="tile-s">{{ sub }}</span>
-      </a>
-      {% endfor %}
-    </nav>
-
-    <div class="dash-listhead">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>{{ status_label }}</h2>
-      <span class="muted">{{ jobs|length }} active{% if completed %} &middot; {{ completed|length }} completed{% endif %}</span>
-    </div>
-    <input class="dash-search" id="job-search" type="search"
-           placeholder="Search van, owner, suburb or ref&hellip;" aria-label="Search jobs">
-
-    {% macro job_row(job) %}
-      <a class="job-row" data-status="{{ job.stage }}" href="{{ url_for('admin_job', job_id=job.id) }}">
-        <span class="top">
-          <span class="id">{{ job.id }}</span>
-          <span class="van">{{ job.van or 'Van not given' }}</span>
-          <span class="right">
-            {{ stage_pill(job.stage) }}
-          </span>
-        </span>
-        <span class="meta">
-          {{ job.name or 'No name' }}
-          {% if job.suburb %} &middot; {{ job.suburb|with_state }}{% endif %}
-          &middot; {{ pretty(job.created_at) }}
-          &middot; {{ job.files }} file{{ '' if job.files == 1 else 's' }}
-        </span>
-        {% if job.next %}<span class="job-next-step{{ ' act' if job.rank <= 4 }}">{{ job.next }}</span>{% endif %}
-      </a>
-    {% endmacro %}
-
-    {% if not jobs and not completed %}
-      <div class="card">
-        <p style="margin:0" class="muted">No jobs here yet.</p>
-      </div>
-    {% else %}
-    <div class="job-list">
-      {% for job in jobs %}{{ job_row(job) }}{% endfor %}
-    </div>
-    {% if completed %}
-    <details class="completed-section"{% if not jobs %} open{% endif %}>
-      <summary>Completed <span class="todo-count">{{ completed|length }}</span></summary>
-      <div class="job-list">
-        {% for job in completed %}{{ job_row(job) }}{% endfor %}
+    {% macro count(n) %}{{ n }} {{ busy_word }}{{ '' if n == 1 else 's' }}{% endmacro %}
+    {% macro all_icon() %}<span class="cal-all" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.7c2.3.2 4 1.6 4.6 4.3"/></svg></span>{% endmacro %}
+    <details class="cal-pick" id="cal-pick">
+      <summary aria-label="Choose a repairer">
+        {% if picked %}{{ rep_logo(picked.id, true) }}<b>{{ picked.business or picked.name }}</b>{% else %}{{ all_icon() }}<b>All repairers</b>{% endif %}
+      </summary>
+      <div class="cal-menu">
+        <a href="{{ url_for('admin', **pick_query) }}"{% if not picked %} class="on" aria-current="true"{% endif %}>{{ all_icon() }}<b>All repairers</b><span>{{ count(busy_all) }}</span></a>
+        {% for r in reps %}
+        <a href="{{ url_for('admin', r=r.id, **pick_query) }}"{% if picked and picked.id == r.id %} class="on" aria-current="true"{% endif %}>{{ rep_logo(r.id, true) }}<b>{{ r.business or r.name }}</b><span>{{ count(busy.get(r.id, 0)) }}</span></a>
+        {% endfor %}
       </div>
     </details>
-    {% endif %}
+
+    {% if calendar %}
+    {% include "_calendar_week.html" %}
+    {% set feed_action = url_for('concierge_feed_token') %}{% include "_calendar_sync.html" %}
+    {% elif not total %}
+    <div class="card"><p style="margin:0" class="muted">{{ 'No jobs with this repairer yet.' if picked else 'No jobs here yet.' }}</p></div>
+    {% else %}
+    <input class="dash-search" id="job-search" type="search"
+           placeholder="Search van, owner, suburb or ref&hellip;" aria-label="Search jobs">
+    <div id="job-lists">
+      {% if tl.you %}
+      <section class="card tl-reply" data-group aria-label="Waiting on you">
+        <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/></svg>Waiting on you <span class="todo-count">{{ tl.you|length }}</span></h2>
+        {% for ref in tl.you %}{% include "_admin_job_card.html" %}{% endfor %}
+      </section>
+      {% endif %}
+      {% if tl.others %}
+      <section class="card tl-reply" data-group aria-label="Waiting on others">
+        <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Waiting on others <span class="todo-count quiet">{{ tl.others|length }}</span></h2>
+        {% for ref in tl.others %}{% include "_admin_job_card.html" %}{% endfor %}
+      </section>
+      {% endif %}
+      {% set card_tpl = "_admin_job_card.html" %}
+      {% if tl.booked %}
+      <section data-group aria-label="Booked">
+        {% set groups = tl.booked %}{% set loose = [] %}
+        <h2 class="icon-h tl-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Booked</h2>
+        {% include "_timeline.html" %}
+      </section>
+      {% endif %}
+      {% if done_n %}
+      <details class="completed-section tl-earlier" data-group>
+        <summary>Earlier <span class="todo-count">{{ done_n }}</span></summary>
+        {% set groups = tl.done %}{% set loose = tl.no_visit %}{% set loose_label = "Never booked" %}
+        {% include "_timeline.html" %}
+      </details>
+      {% endif %}
+    </div>
     <p id="no-match" class="muted" hidden>No jobs match your search.</p>
     {% endif %}
 
@@ -79,20 +79,28 @@
 
 {% block scripts %}
 <script>
-var jobSearch = document.getElementById("job-search");
-if (jobSearch) {
-  jobSearch.addEventListener("input", function () {
-    var q = jobSearch.value.trim().toLowerCase();
-    var visible = 0;
-    document.querySelectorAll(".job-row").forEach(function (row) {
-      var show = !q || row.textContent.toLowerCase().includes(q);
-      if (q && show) { var d = row.closest("details"); if (d) d.open = true; }
-      row.style.display = show ? "" : "none";
-      if (show) visible++;
-    });
-    var nm = document.getElementById("no-match");
-    if (nm) nm.hidden = visible > 0;
+(function () {
+  var pick = document.getElementById("cal-pick");
+  document.addEventListener("click", function (e) { if (pick.open && !pick.contains(e.target)) pick.open = false; });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && pick.open) { pick.open = false; pick.querySelector("summary").focus(); }
   });
-}
+  var box = document.getElementById("job-search");
+  if (!box) return;
+  var earlier = document.querySelector("#job-lists .tl-earlier");
+  box.addEventListener("input", function () {
+    var q = box.value.trim().toLowerCase(), found = 0;
+    document.querySelectorAll("#job-lists .job-card").forEach(function (c) {
+      c.hidden = !!q && c.getAttribute("data-find").indexOf(q) < 0;
+      if (!c.hidden) found++;
+    });
+    // A day, heading or section with nothing left in it goes too.
+    document.querySelectorAll("#job-lists .tl-day, #job-lists .tl-group, #job-lists [data-group]").forEach(function (g) {
+      g.hidden = !g.querySelector(".job-card:not([hidden])");
+    });
+    if (earlier) earlier.open = !!q && !earlier.hidden;
+    document.getElementById("no-match").hidden = found > 0;
+  });
+})();
 </script>
 {% endblock %}

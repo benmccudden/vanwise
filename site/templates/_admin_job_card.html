@@ -1,0 +1,17 @@
+{# One job on Concierge's Jobs page, in the same style as the repairers' cards. #}
+<div class="ref-item brief-item job-card" data-find="{{ ref.find }}">
+  <a class="brief-card-link" href="{{ url_for('admin_job', job_id=ref.id) }}">
+    <b class="job-card-title">{{ ref.van or 'Van not given' }}</b>
+    <span class="brief-owner">{{ ref.owner or 'No name' }}{% if ref.suburb %} &middot; {{ ref.suburb|with_state }}{% endif %}</span>
+    <span class="job-when {{ ref.when.colour }}">
+      <span>
+        <b>{{ ref.when.head }}</b>
+        {% if in_line and ref.when.date %}<span class="job-when-date"><span>{{ ref.when.time }}</span></span>{% endif %}
+        {% if ref.when.note %}<span class="job-when-note">{{ ref.when.note }}</span>{% endif %}
+      </span>
+    </span>
+    <span class="job-card-problem">{{ ref.problem }}</span>
+    {% if ref.reps %}<span class="job-card-reps">{% for r in ref.reps %}<span class="rep-title">{{ rep_logo(r.id, true) }}{{ r.name }}</span>{% endfor %}</span>{% endif %}
+  </a>
+  {% if ref.cta %}<div class="job-card-row"><a class="btn small brief-item-cta" href="{{ url_for('admin_job', job_id=ref.id) }}">{{ ref.cta }}</a></div>{% endif %}
+</div>
