@@ -4606,25 +4606,13 @@ def repairer_dashboard():
         return redirect(url_for("repairer_login"))
     d, docs = view
     aggregate = bool(session.get("test_switch"))
-    refs = [dict(x) for x in (db.referrals_all(con) if aggregate
-                             else db.referrals_for_repairer(con, d["id"]))]
-    for ref in refs:
-        ref["quote"] = _quote_view(ref)
-        ref["owner_first"] = _first_name(ref.get("owner_name") or "")
-        ref["problem"], ref["fix"], ref["estimate"] = _brief_info(ref["job_id"], ref["repairer_id"])
-        ref["cta"] = _repairer_cta(ref)
-    refs, completed_refs = _split_repairer_refs(refs)
     my_tz = d.get("timezone") or _tz_from_place(d.get("area") or "")
+    refs, completed_refs = _repairer_job_cards(d, aggregate)
     today = datetime.datetime.now(_tz(my_tz)).date()
     week_end = (today + datetime.timedelta(days=7)).isoformat()
     week_refs = sorted((r for r in refs if r["status"] == "booked"
-                        and today.isoformat() <= (r["quote"].get("proposed_date") or "") <= week_end),
-                       key=lambda r: (r["quote"]["proposed_date"], r["quote"].get("proposed_time") or ""))
-    for r in week_refs:
-        day = datetime.date.fromisoformat(r["quote"]["proposed_date"])
-        r["day_name"], r["day_num"], r["day_month"] = f"{day:%a}", day.day, f"{day:%b}"
-        r["day_tag"] = {0: "Today", 1: "Tomorrow"}.get((day - today).days, "")
-        r["mode"] = _job_mode(r)
+                        and today.isoformat() <= r["when"]["sort"][:10] <= week_end),
+                       key=lambda r: r["when"]["sort"])
     my_stats = _all_periods([e for e in _ref_events() if e["rid"] == d["id"]], my_tz)
     fees = _fee_summaries().get(d["id"], {"unbilled": [], "billed_unpaid": [], "overdue": False})
     for f in fees["unbilled"] + fees["billed_unpaid"]:
@@ -4639,6 +4627,29 @@ def repairer_dashboard():
                            completed_refs=completed_refs, aggregate=aggregate,
                            tasks=_attention(),
                            pretty=pretty, csrf=csrf_token())
+
+
+def _repairer_job_cards(d, aggregate=False):
+    """(active, completed) jobs ready for _job_card.html, on the dashboard and the Jobs page."""
+    refs = [dict(x) for x in (db.referrals_all(con) if aggregate
+                             else db.referrals_for_repairer(con, d["id"]))]
+    for ref in refs:
+        ref["problem"], ref["fix"], ref["estimate"] = _brief_info(ref["job_id"], ref["repairer_id"])
+        ref["quote"] = _quote_view(ref)
+        ref["owner_first"] = _first_name(ref.get("owner_name") or "")
+        ref["cta"] = _repairer_cta(ref)
+    refs, completed_refs = _split_repairer_refs(refs)
+    today = datetime.datetime.now(_tz(d.get("timezone") or _tz_from_place(d.get("area") or ""))).date()
+    soon = {today.isoformat(): "Today", (today + datetime.timedelta(days=1)).isoformat(): "Tomorrow"}
+    for ref in refs + completed_refs:
+        ref["when"] = _card_when(ref)
+        tag = soon.get(ref["when"]["sort"][:10])
+        if tag and ref["status"] == "booked":
+            ref["when"]["date"] = f"{tag}, {ref['when']['date']}"
+    # Within the same next step, soonest visit first; finished jobs newest first.
+    refs.sort(key=lambda r: (r["cta"][0], r["when"]["sort"] or "9999"))
+    completed_refs.sort(key=lambda r: r["when"]["sort"], reverse=True)
+    return refs, completed_refs
 
 
 def _split_repairer_refs(refs):
@@ -4940,19 +4951,7 @@ def repairer_briefs():
         return redirect(url_for("repairer_login"))
     d, docs = view
     aggregate = bool(session.get("test_switch"))
-    refs = [dict(x) for x in (db.referrals_all(con) if aggregate
-                             else db.referrals_for_repairer(con, d["id"]))]
-    for ref in refs:
-        ref["problem"], ref["fix"], ref["estimate"] = _brief_info(ref["job_id"], ref["repairer_id"])
-        ref["quote"] = _quote_view(ref)
-        ref["owner_first"] = _first_name(ref.get("owner_name") or "")
-        ref["cta"] = _repairer_cta(ref)
-    refs, completed_refs = _split_repairer_refs(refs)
-    for ref in refs + completed_refs:
-        ref["when"] = _card_when(ref)
-    # Within the same next step, soonest visit first; finished jobs newest first.
-    refs.sort(key=lambda r: (r["cta"][0], r["when"]["sort"] or "9999"))
-    completed_refs.sort(key=lambda r: r["when"]["sort"], reverse=True)
+    refs, completed_refs = _repairer_job_cards(d, aggregate)
     return render_template("repairer_briefs.html", repairer=d, refs=refs,
                            completed_refs=completed_refs, aggregate=aggregate,
                            pretty=pretty, csrf=csrf_token())

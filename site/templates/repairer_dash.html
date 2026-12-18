@@ -21,16 +21,7 @@
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>This week</h2>
       {% if week_refs %}
         {% for ref in week_refs %}
-        <a class="wkj{{ ' is-today' if ref.day_tag == 'Today' }}" href="{{ url_for('repairer_job', token=ref.brief_token) }}">
-          <span class="wkj-day"><span>{{ ref.day_name }}</span><b>{{ ref.day_num }}</b><span>{{ ref.day_month }}</span></span>
-          <span class="wkj-main">
-            <span class="wkj-time">{{ ref.quote.slot_label }}{% if ref.day_tag %}<em>{{ ref.day_tag }}</em>{% endif %}</span>
-            <b class="wkj-van">{{ ref.van or 'Van not given' }}</b>
-            <span class="wkj-sub">{{ ref.owner_first or 'Owner' }}{% if ref.category %} &middot; {{ ref.category }}{% endif %}</span>
-            <span class="wkj-sub">{% if ref.mode == 'workshop' %}At your workshop{% elif ref.suburb %}{{ ref.suburb|with_state }}{% endif %}</span>
-          </span>
-          <span class="wkj-amt">{{ ref.quote.amount_label }}</span>
-        </a>
+        {% include "_job_card.html" %}
         {% endfor %}
       {% else %}
         <p class="muted" style="margin:0">No bookings in the next 7 days.</p>
