@@ -1743,3 +1743,8 @@ a.owner-job-row { display: block; color: inherit; }
 .fee-row > span { flex: 1 1 auto; min-width: 0; }
 .fee-row form { margin: 0; }
 #fees { scroll-margin-top: 90px; }
+/* Reports: VanPulse earnings */
+.earn-total { margin: 0 0 8px; color: var(--muted); }
+.earn-total b { font-size: 2em; line-height: 1.15; color: var(--accent); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.st-jobs.earn tbody th { width: 7.4em; }
+.earn-late { color: var(--warn); }

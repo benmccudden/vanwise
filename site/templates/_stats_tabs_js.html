@@ -1,0 +1,13 @@
+<script>
+(function () {
+  var box = document.getElementById("{{ stats_id }}");
+  if (!box) return;
+  box.querySelectorAll(".stats-tab").forEach(function (t) {
+    t.addEventListener("click", function () {
+      var k = t.getAttribute("data-period");
+      box.querySelectorAll(".stats-tab").forEach(function (x) { var on = x === t; x.classList.toggle("on", on); x.setAttribute("aria-selected", on ? "true" : "false"); });
+      box.querySelectorAll(".stats-panel").forEach(function (pn) { pn.hidden = pn.getAttribute("data-period") !== k; });
+    });
+  });
+})();
+</script>

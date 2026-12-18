@@ -9,7 +9,7 @@
 
     <section class="card" aria-label="All repairers">
       <h2>All repairers</h2>
-      {% set periods = totals %}{% set stats_id = 'stats-all' %}{% set full = true %}
+      {% set periods = totals %}{% set stats_id = 'stats-all' %}{% set full = true %}{% set skip_fees = true %}
       {% include "_stats_block.html" %}
     </section>
 
@@ -20,7 +20,7 @@
         <span class="rep-title">{{ rep_logo(r.id) }}<b>{{ r.name }}</b></span>
         <span class="rep-report-peek">This month: {{ m.rows[1].n }} booked &middot; {{ m.rows[1].value }} &middot; {{ m.win_rate }} win rate</span>
       </summary>
-      {% set periods = r.stats %}{% set stats_id = 'stats-' ~ r.id %}{% set full = true %}
+      {% set periods = r.stats %}{% set stats_id = 'stats-' ~ r.id %}{% set full = true %}{% set skip_fees = false %}
       {% include "_stats_block.html" %}
     </details>
     {% endfor %}
@@ -33,6 +33,47 @@
         <div class="time-stat"><span class="tile-n">{{ time_stats.reply }}</span><span class="tile-l">Brief reply</span><span class="tile-s">sent to response</span></div>
       </div>
       <p class="muted time-note">Medians from {{ time_stats.build_n }} Pulse Check{{ '' if time_stats.build_n == 1 else 's' }} &middot; {{ time_stats.send_n }} sent &middot; {{ time_stats.reply_n }} brief repl{{ 'y' if time_stats.reply_n == 1 else 'ies' }}.</p>
+    </section>
+
+    <section class="card" aria-label="VanPulse earnings">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>VanPulse earnings</h2>
+      {% set stats_id = 'stats-earnings' %}
+      <div class="stats-block" id="{{ stats_id }}">
+        <div class="stats-tabs" role="tablist">
+          {% for p in earnings.periods %}<button type="button" class="stats-tab{{ ' on' if p.key == 'month' }}" data-period="{{ p.key }}" role="tab" aria-selected="{{ 'true' if p.key == 'month' else 'false' }}">{{ p.label }}</button>{% endfor %}
+        </div>
+        <div class="st-grid">
+          <div>
+            {% for p in earnings.periods %}
+            <div class="stats-panel" data-period="{{ p.key }}"{% if p.key != 'month' %} hidden{% endif %}>
+              <p class="earn-total"><b>{{ p.total }}</b> received</p>
+              <table class="st-jobs earn">
+                <tbody>
+                  {% for r in p.rows %}
+                  <tr class="{{ 'tone-booked' if loop.first else 'tone-completed' }}{{ ' none' if not r.n }}">
+                    <th scope="row">{{ r.label }}</th>
+                    <td class="st-n">{{ r.n }}</td>
+                    <td class="st-bar" aria-hidden="true"><span style="width:{{ r.share }}%"></span></td>
+                    <td class="st-v">{{ r.value }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="st-side">
+            <h3 class="stats-sub" style="margin-top:0">Booking fees to come</h3>
+            <dl class="stats-times">
+              <div><dt>Invoiced, not paid yet</dt><dd>{{ earnings.owed }}</dd></div>
+              {% if earnings.overdue %}<div><dt>Of that, overdue</dt><dd class="earn-late">{{ earnings.overdue }}</dd></div>{% endif %}
+              <div><dt>On the {{ earnings.next_invoice }} invoices</dt><dd>{{ earnings.coming }}</dd></div>
+            </dl>
+          </div>
+        </div>
+        <p class="muted" style="margin:14px 0 0;font-size:.88em">Before Stripe's charges and any refunds.</p>
+      </div>
+      {% include "_stats_tabs_js.html" %}
     </section>
 
   </div>

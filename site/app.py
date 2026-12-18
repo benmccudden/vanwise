@@ -2618,6 +2618,38 @@ def _time_stats(all_jobs):
     return time_stats
 
 
+def _earnings(tzname):
+    """What VanPulse has been paid, by period, plus the fees still to come."""
+    paid_at = {}
+    for c in con.execute("SELECT job_id, message, created_at FROM comms WHERE kind = 'payment' ORDER BY id"):
+        if "unpaid" not in c["message"].lower():
+            paid_at[c["job_id"]] = c["created_at"]
+    checks = [(_ts(paid_at.get(j["id"]) or j["created_at"]), j["amount_cents"]) for j in con.execute(
+        "SELECT id, created_at, amount_cents FROM jobs WHERE paid = 1 AND amount_cents > 0")]
+    fees = [(_ts(r["fee_paid_at"]), FEE_PER_JOB_CENTS) for r in con.execute(
+        "SELECT fee_paid_at FROM referrals WHERE fee_paid_at != ''")]
+    periods = []
+    for key, label in STAT_PERIODS:
+        start = _period_start(key, tzname)
+        rows = []
+        for name, what in (("Pulse Checks", checks), ("Booking fees", fees)):
+            got = [cents for t, cents in what if t and t >= start]
+            rows.append({"label": name, "n": len(got), "cents": sum(got), "value": _money_cents(sum(got))})
+        total = sum(r["cents"] for r in rows)
+        for r in rows:
+            r["share"] = round(100 * r["cents"] / total) if total else 0
+        periods.append({"key": key, "label": label, "rows": rows, "total": _money_cents(total)})
+    owed = overdue = coming = 0
+    for f in _fee_summaries().values():
+        owed += len(f["billed_unpaid"])
+        overdue += len(f["billed_unpaid"]) if f["overdue"] else 0
+        coming += len(f["unbilled"])
+    today = datetime.datetime.now(_tz(tzname)).date()
+    money = lambda n: _money_cents(n * FEE_PER_JOB_CENTS)
+    return {"periods": periods, "owed": money(owed), "overdue": money(overdue) if overdue else "",
+            "coming": money(coming), "next_invoice": _short_date(_next_invoice_day(today))}
+
+
 @app.get("/admin/reports")
 @admin_required
 def admin_reports():
@@ -2630,6 +2662,7 @@ def admin_reports():
             continue
         per.append({"id": r["id"], "name": r["business"] or r["name"], "stats": _all_periods(mine, tzname)})
     return render_template("admin_reports.html", totals=_all_periods(events, tzname), per_repairer=per,
+                           earnings=_earnings(tzname),
                            time_stats=_time_stats([dict(j) for j in db.listing(con, "all")]))
 
 
