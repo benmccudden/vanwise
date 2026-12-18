@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Messages &middot; {{ brand }}{% endblock %}
-{% block bodyclass %}{{ 'admin-page' if actor[0] == 'admin' else 'owner-page' if actor[0] == 'owner' else 'login' }}{% endblock %}
+{% block bodyclass %}{{ 'owner-page' if actor[0] == 'owner' else 'admin-page' }}{% endblock %}
 
 {% block content %}
 <section class="section-tight">
