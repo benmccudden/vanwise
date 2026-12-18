@@ -2145,11 +2145,19 @@ def brief_respond(token):
         outcome = "Quote " + price + ((": " + note) if note else "")
         status, label = "quoted", "sent a quote: " + outcome
         quote_date = clean(request.form.get("quote_date"), 12)
-        try:
-            datetime.date.fromisoformat(quote_date)
-        except ValueError:
-            quote_date = ""
         job_dur = _job_duration_mins(job)
+        q_mins = _hhmm_to_mins(clean(request.form.get("quote_time"), 10))
+        rep_ = db.get_repairer(con, ref["repairer_id"]) if ref else None
+        now_ = datetime.datetime.now(_tz((rep_["timezone"] or _tz_from_place(rep_["area"] or "")) if rep_ else DEFAULT_TZ))
+        try:
+            q_day = datetime.date.fromisoformat(quote_date)
+        except ValueError:
+            q_day = None
+        # A quote always offers a booking day and time, so the owner can just confirm it.
+        if (q_day is None or q_mins is None
+                or (q_day, q_mins) < (now_.date(), now_.hour * 60 + now_.minute)
+                or (ref and any(_work_minutes(ref["repairer_id"])) and _outside_hours(ref["repairer_id"], quote_date, q_mins, job_dur))):
+            return redirect(url_for("repairer_job", token=token) + "?r=quote-time#brief-actions")
         win = _form_window(job_dur, time_field="quote_time",
                            duration_field="quote_duration",
                            slot_field="quote_slot")
@@ -2178,22 +2186,17 @@ def brief_respond(token):
                     if a["repairer_id"] == ref["repairer_id"] and a["status"] == "proposed":
                         existing = a
                         break
-            if quote_date:
-                if existing:
-                    db.update_appointment(con, existing["id"], appt_date=quote_date,
-                                          slot=quote_slot, start_time=q_start,
-                                          end_time=q_end, duration_mins=q_dur,
-                                          status="proposed")
-                    quote_extra["appointment_id"] = existing["id"]
-                else:
-                    quote_extra["appointment_id"] = db.add_appointment(
-                        con, job["id"], ref["repairer_id"], quote_date, quote_slot,
-                        created_by="repairer", status="proposed",
-                        start_time=q_start, end_time=q_end, duration_mins=q_dur)
+            if existing:
+                db.update_appointment(con, existing["id"], appt_date=quote_date,
+                                      slot=quote_slot, start_time=q_start,
+                                      end_time=q_end, duration_mins=q_dur,
+                                      status="proposed")
+                quote_extra["appointment_id"] = existing["id"]
             else:
-                if existing:
-                    db.update_appointment(con, existing["id"], status="cancelled")
-                quote_extra["appointment_id"] = ""
+                quote_extra["appointment_id"] = db.add_appointment(
+                    con, job["id"], ref["repairer_id"], quote_date, quote_slot,
+                    created_by="repairer", status="proposed",
+                    start_time=q_start, end_time=q_end, duration_mins=q_dur)
     elif action == "accept-counter":
         if not ref or ref["status"] != "countered":
             abort(400)
@@ -5187,7 +5190,10 @@ def _outside_hours(rid, date_iso, start_mins, dur):
     w = _work_minutes(rid)[day.weekday()]
     if not w:
         return f"The repairer doesn't work on {day:%A}s. Pick another day."
-    if start_mins is not None and (start_mins < w[0] or start_mins + (dur or 0) > w[1]):
+    end = (start_mins or 0) + (dur or 0)
+    if (dur or 0) > w[1] - w[0]:  # longer than the whole day: it only has to start in hours
+        end = (start_mins or 0) + 30
+    if start_mins is not None and (start_mins < w[0] or end > w[1]):
         return (f"The repairer works {_fmt_time(w[0])} to {_fmt_time(w[1])} on {day:%A}s. "
                 "Pick a time inside those hours.")
     return None
@@ -5726,7 +5732,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
     page = page.replace("__COUNTER_HTML__", counter_html)
     page = page.replace("__COMPLETION_HTML__", completion_html)
     quoted_note = ""
-    existing_quote = ""
+    existing_quote = existing_date = existing_time = ""
     if only == "repairer" and brief_token:
         refs = db.referrals(con, job["id"])
         chosen_q = None
@@ -5745,8 +5751,12 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
             cents = _quote_amount(chosen_q)
             if cents:
                 existing_quote = str(cents // 100)
+            if (qv["proposed_date"] or "") >= datetime.date.today().isoformat():
+                existing_date, existing_time = qv["proposed_date"], qv["proposed_time"]
     page = page.replace("__QUOTED_NOTE__", quoted_note)
     page = page.replace("__EXISTING_QUOTE__", existing_quote)
+    page = page.replace("__EXISTING_DATE__", str(escape(existing_date)))
+    page = page.replace("__EXISTING_TIME__", str(escape(existing_time)))
 
     nav_html = ""
     if _local_account():
