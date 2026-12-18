@@ -4591,7 +4591,7 @@ def _quote_range_numbers(job, repairer=None):
     nums = [int(x) for x in re.findall(
         r"\d+", (st.get("bandExact") or st.get("band") or ""))]
     if len(nums) >= 2 and max(nums) > min(nums):
-        return min(nums), max(nums)
+        return min(nums) // 5 * 5, -(-max(nums) // 5) * 5  # the slider moves in $5 steps
     return None
 
 
@@ -6352,8 +6352,6 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
            if only == "repairer" else None)
     page = page.replace("__QUOTE_RANGE_LOW__", str(rng[0]) if rng else "")
     page = page.replace("__QUOTE_RANGE_HIGH__", str(rng[1]) if rng else "")
-    page = page.replace("__QUOTE_RANGE_STEP__",
-                        ("5" if rng and rng[1] - rng[0] >= 100 else "1") if rng else "")
     job_dur = _job_duration_mins(job)
     page = page.replace("__QUOTE_DURATION_MINS__", str(job_dur))
     page = page.replace("__QUOTE_DURATION_LABEL__", _duration_label(job_dur))

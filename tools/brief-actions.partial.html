@@ -15,17 +15,18 @@
     border-radius: 10px; padding: 8px 10px; font: inherit; font-weight: 800; color: var(--ink); background: #fff;
   }
   #brief-slider-wrap { margin-top: 4px; }
-  #brief-quote-range { width: 100%; height: 32px; accent-color: var(--accent); margin: 4px 0 0; }
-  .brief-range-labels { display: flex; justify-content: space-between; color: var(--muted); font-size: .82em; margin-top: 2px; }
-  .brief-range-low, .brief-range-high {
-    display: inline-flex; align-items: center; gap: 6px; font-weight: 800;
-    border-radius: 999px; padding: 2px 10px; border: 1px solid transparent;
-  }
-  .brief-range-low { color: #1f6b46; background: #e2f2e7; border-color: #bfe3cf; }
-  .brief-range-high { color: #9a5a13; background: #fdf1e0; border-color: #f0ddba; }
-  .brief-range-low::before, .brief-range-high::before {
-    content: ""; width: 8px; height: 8px; border-radius: 999px; background: currentColor; flex: 0 0 auto;
-  }
+  /* A 24px handle, so the $5 marks (inset 12px each side) sit under its centre. */
+  #brief-quote-range { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 36px; margin: 4px 0 0; background: none; cursor: pointer; }
+  #brief-quote-range::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: #c9d4df; }
+  #brief-quote-range::-moz-range-track { height: 6px; border-radius: 999px; background: #c9d4df; }
+  #brief-quote-range::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border: 3px solid #fff; border-radius: 50%; box-sizing: border-box; background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  #brief-quote-range::-moz-range-thumb { width: 24px; height: 24px; border: 3px solid #fff; border-radius: 50%; box-sizing: border-box; background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  #brief-quote-range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  .brief-ticks { position: relative; height: 32px; margin: -4px 12px 4px; }
+  .brief-ticks i { position: absolute; top: 0; width: 1.5px; height: 7px; margin-left: -.75px; background: #a3b1bf; }
+  .brief-ticks i.big { height: 12px; background: #123047; }
+  .brief-ticks i.on { background: var(--accent); height: 12px; width: 3px; margin-left: -1.5px; }
+  .brief-ticks span { position: absolute; top: 14px; transform: translateX(-50%); font-size: .8em; font-weight: 700; line-height: 1.3; color: var(--muted); }
   #brief-reason-wrap label { display: block; font-weight: 700; font-size: .92em; margin: 12px 0 5px; }
   #brief-quote-reason {
     width: 100%; min-height: 48px; box-sizing: border-box; border: 1.5px solid #c9d4df;
@@ -128,8 +129,8 @@
           <span class="brief-amount-input">$<input id="brief-quote-amount" type="number" min="1" step="1" inputmode="numeric" required></span>
         </div>
         <div id="brief-slider-wrap">
-          <input type="range" id="brief-quote-range" min="__QUOTE_RANGE_LOW__" max="__QUOTE_RANGE_HIGH__" step="__QUOTE_RANGE_STEP__" aria-label="Quote amount slider">
-          <div class="brief-range-labels"><span class="brief-range-low">$__QUOTE_RANGE_LOW__</span><span class="brief-range-high">$__QUOTE_RANGE_HIGH__</span></div>
+          <input type="range" id="brief-quote-range" min="__QUOTE_RANGE_LOW__" max="__QUOTE_RANGE_HIGH__" step="5" aria-label="Quote amount slider">
+          <div class="brief-ticks" id="brief-ticks" aria-hidden="true"></div>
         </div>
         <div id="brief-reason-wrap" hidden>
           <label for="brief-quote-reason" id="brief-reason-label">Why is it outside the estimated range?</label>
@@ -247,10 +248,31 @@
         var lo = parseInt(rangeEl.getAttribute("min"), 10);
         var hi = parseInt(rangeEl.getAttribute("max"), 10);
         var hasRange = !isNaN(lo) && !isNaN(hi) && hi > lo;
+        /* A mark for every $5, with a taller one and its price at round amounts and both ends. */
+        var ticks = document.getElementById("brief-ticks"), marks = [];
+        if (hasRange) {
+          var span = hi - lo, every = [10, 20, 50, 100, 200, 500, 1000].filter(function (n) { return span / n <= 6; })[0] || 5000;
+          var gap = span / 5 <= 50 ? 5 : every / 2;  /* too many to tell apart: mark fewer */
+          for (var t = Math.ceil(lo / gap) * gap; t <= hi; t += gap) {
+            var mark = document.createElement("i"), at = (t - lo) / span * 100 + "%";
+            mark.style.left = at;
+            mark.setAttribute("data-v", t);
+            marks.push(mark);
+            ticks.appendChild(mark);
+            if (t === lo || t === hi || (t % every === 0 && Math.min(t - lo, hi - t) >= span / 8)) {
+              mark.className = "big";
+              var tag = document.createElement("span");
+              tag.textContent = "$" + t.toLocaleString("en-AU");
+              tag.style.left = at;
+              ticks.appendChild(tag);
+            }
+          }
+        }
         function applyMode() {
           var amt = parseInt(amountEl.value, 10);
           var inRange = hasRange && !isNaN(amt) && amt >= lo && amt <= hi;
           if (inRange) rangeEl.value = amt;
+          marks.forEach(function (m) { m.classList.toggle("on", inRange && m.getAttribute("data-v") === rangeEl.value); });
           var needsReason = !hasRange || !inRange;
           reasonWrap.hidden = !needsReason;
           reasonEl.required = needsReason;
@@ -263,7 +285,7 @@
           if (!isNaN(existingQuote)) amountEl.value = existingQuote;
         } else {
           rangeEl.value = (!isNaN(existingQuote) && existingQuote >= lo && existingQuote <= hi)
-            ? existingQuote : Math.round((lo + hi) / 2);
+            ? existingQuote : Math.round((lo + hi) / 10) * 5;
           amountEl.value = isNaN(existingQuote) ? rangeEl.value : existingQuote;
         }
         rangeEl.addEventListener("input", function () {
