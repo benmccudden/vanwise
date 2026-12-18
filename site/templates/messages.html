@@ -47,7 +47,7 @@
         <a class="job-card-link" href="{{ url_for('message_thread', job_id=c.job.id) }}">
           <div class="ref-top">
             <h2 style="font-size:1.15em;margin:0">{% set c_owner = (c.job.name.split()[0] if actor[0] == 'repairer' and c.job.name else c.job.name or '') %}{% if c_owner %}{{ c_owner }} · {% endif %}{{ c.job.van or c.job.category or 'Van' }}</h2>
-            {% if c.unread %}<span class="pill building">{{ c.unread }} new</span>{% endif %}
+            {% if c.unread %}{{ stage_pill('new', label=c.unread ~ ' new') }}{% endif %}
           </div>
           <p class="muted" style="margin:6px 0 0">{{ c.job.category }}{% if c.job.suburb %} &middot; {{ c.job.suburb|with_state }}{% endif %} &middot; Started {{ pretty(c.job.created_at) }}</p>
           {% if c.last %}

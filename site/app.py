@@ -1072,7 +1072,7 @@ def _needs_you_count():
     try:
         if session.get("admin"):
             refs_by = {}
-            for r in con.execute("SELECT job_id, status, review_at, repairer_done_at, appointment_id FROM referrals"):
+            for r in con.execute("SELECT job_id, status, review_at, repairer_done_at, appointment_id, paid_at FROM referrals"):
                 refs_by.setdefault(r["job_id"], []).append(r)
             return sum(1 for j in db.listing(con, "all")
                        if _concierge_rank(dict(j), refs_by.get(j["id"], []))[0] <= 4)
@@ -1742,7 +1742,7 @@ def status(token):
     raw_booked = next((r for r in all_refs if r["status"] in ("booked", "done")), None)
     return render_template("status.html", job=job, files=files, pretty=pretty,
                            messages=messages, appointments=appointments,
-                           quotes=quotes, booked_ref=booked_ref,
+                           quotes=quotes, booked_ref=booked_ref, stage=_job_stage(job, all_refs),
                            where=_where_view(job, raw_booked, "owner"),
                            prog=job_progress(job, all_refs, "owner"),
                            today_iso=datetime.date.today().isoformat(),
@@ -1955,6 +1955,7 @@ def owner_dashboard():
         j["needs_location"] = bool(_w and _w["mode"] == "mobile" and not _w["set"] and _w["editable"])
         j["has_refs"] = bool(job_refs)
         j["rank"] = _owner_rank(j, job_refs)
+        j["stage"] = _job_stage(j, job_refs)
         jobs.append(j)
     first_unread = next((j for j in jobs if j["unread"]), None)
     first_quote = next((j for j in jobs if j["quoted_refs"]), None)
@@ -2100,15 +2101,15 @@ def repairer_job(token):
     actions_html = render_report_page(job, readonly=True, only="repairer",
                                       brief_token=token, actions_only=True)
     prog_ref = mine
+    if mine and mine["status"] in ("sent", "quoted", "countered") \
+            and any(r["status"] in ("booked", "done") for r in refs):
+        mine = dict(mine, lost=True)
     if mine and _booking_cancelled(mine):
         mine = dict(mine)
         mine["status"] = "cancelled"
-    status_label = {"sent": "new brief", "accepted": "accepted", "quoted": "quoted",
-                    "countered": "counter-offer", "booked": "booked", "done": "complete",
-                    "declined": "passed", "cancelled": "cancelled"}.get(mine["status"] if mine else "", "brief")
     return render_template(
         "repairer_job.html", job=job, ref=mine, token=token, appt=appt,
-        status_label=status_label, owner_first=_first_name(job["name"] or ""),
+        owner_first=_first_name(job["name"] or ""),
         prog=job_progress(job, refs, "repairer", prog_ref) if mine else None,
         where=_where_view(job, prog_ref, "repairer") if mine else None,
         actions_html=Markup(actions_html), pretty=pretty, csrf=csrf_token(),
@@ -2524,14 +2525,59 @@ def _owner_rank(job, refs):
     return 6
 
 
-JOB_STAGES = {  # key: (label, pill class, tile group)
-    "unpaid": ("unpaid", "unpaid", "new"), "new": ("new", "new", "new"),
-    "building": ("building", "building", "building"), "ready": ("ready to send", "ready", "ready"),
-    "sent": ("Pulse Check sent", "sent", "repairers"), "briefed": ("briefed", "sent", "repairers"),
-    "quoted": ("quoted", "building", "repairers"), "booked": ("booked", "ready", "booked"),
-    "repaired": ("repaired", "ready", "booked"), "complete": ("complete", "closed", "complete"),
-    "cancelled": ("cancelled", "closed", "complete"), "closed": ("closed", "closed", "complete"),
+# Every status pill, price box and calendar entry takes its colour and words
+# from here, so a stage looks the same on every page.
+JOB_STAGES = {  # key: (colour, Concierge tile, {audience: words})
+    "unpaid": ("red", "new", {"admin": "unpaid", "owner": "payment needed"}),
+    "new": ("cyan", "new", {"admin": "new", "owner": "received"}),
+    "building": ("violet", "building", {"admin": "building", "owner": "with Ben"}),
+    "ready": ("violet", "ready", {"admin": "ready to send", "owner": "with Ben"}),
+    "sent": ("slate", "repairers", {"admin": "Pulse Check sent", "owner": "answer ready"}),
+    "briefed": ("slate", "repairers", {"admin": "briefed", "owner": "getting quotes"}),
+    "newbrief": ("cyan", "", {"repairer": "new brief"}),
+    "quoted": ("orange", "repairers", {"admin": "quoted", "owner": "quote in", "repairer": "quoted"}),
+    "countered": ("orange", "repairers", {"admin": "counteroffer", "owner": "offer sent", "repairer": "counteroffer"}),
+    "booked": ("blue", "booked", {"admin": "booked"}),
+    "repaired": ("teal", "booked", {"admin": "repaired"}),
+    "topay": ("red", "booked", {"admin": "awaiting payment", "owner": "pay repairer", "repairer": "unpaid"}),
+    "complete": ("green", "complete", {"admin": "complete"}),
+    "cancelled": ("grey", "complete", {"admin": "cancelled"}),
+    "closed": ("grey", "complete", {"admin": "closed"}),
+    "passed": ("grey", "", {"admin": "passed"}),
+    "lost": ("grey", "", {"admin": "not chosen"}),
 }
+
+
+def stage_colour(stage):
+    return "p-" + JOB_STAGES.get(stage, ("grey",))[0]
+
+
+def stage_label(stage, who="admin"):
+    words = JOB_STAGES[stage][2] if stage in JOB_STAGES else {}
+    return words.get(who) or words.get("admin") or stage
+
+
+def stage_pill(stage, who="admin", label=""):
+    return Markup('<span class="pill {}">{}</span>').format(stage_colour(stage), label or stage_label(stage, who))
+
+
+def ref_stage(ref, who="repairer"):
+    """The stage of one repairer's part in a job."""
+    st = ref["status"]
+    lost = (ref.get("lost") if hasattr(ref, "get") else False) or (
+        st == "declined" and (ref["outcome"] or "").startswith("Not selected"))
+    if lost:
+        return "lost"
+    if st == "booked":
+        return "cancelled" if _booking_cancelled(ref) else "repaired" if ref["repairer_done_at"] else "booked"
+    if st == "done":
+        return "complete" if ref["paid_at"] else "topay"
+    if st in ("sent", "accepted"):
+        return "newbrief" if who == "repairer" else "briefed"
+    return {"declined": "passed"}.get(st, st)
+
+
+app.jinja_env.globals.update(stage_pill=stage_pill, stage_colour=stage_colour, ref_stage=ref_stage)
 STAGE_TILES = [("new", "New", "start now"), ("building", "Building", "in progress"),
                ("ready", "Ready", "to send"), ("repairers", "With repairers", "brief or quote"),
                ("booked", "Booked", "repair under way"), ("complete", "Complete", "finished")]
@@ -2539,8 +2585,9 @@ STAGE_TILES = [("new", "New", "start now"), ("building", "Building", "in progres
 
 def _job_stage(job, refs):
     """The one stage a job is at, across the Pulse Check and the repair."""
-    if any(r["status"] == "done" for r in refs):
-        return "complete"
+    done = next((r for r in refs if r["status"] == "done"), None)
+    if done:
+        return "complete" if done["paid_at"] else "topay"
     if job["status"] == "closed":
         return "closed"
     if job["amount_cents"] and not job["paid"]:
@@ -2552,8 +2599,10 @@ def _job_stage(job, refs):
         if _booking_cancelled(booked):
             return "cancelled"
         return "repaired" if booked["repairer_done_at"] else "booked"
-    if any(r["status"] in ("quoted", "countered") for r in refs):
+    if any(r["status"] == "quoted" for r in refs):
         return "quoted"
+    if any(r["status"] == "countered" for r in refs):
+        return "countered"
     if any(r["status"] == "sent" for r in refs):
         return "briefed"
     return "sent"
@@ -2564,6 +2613,8 @@ def _concierge_rank(job, refs):
     stage = _job_stage(job, refs)
     if stage in ("complete", "closed", "cancelled"):
         return 90, ""
+    if stage == "topay":
+        return 7, "Repaired, repairer to be paid"
     booked = next((r for r in refs if r["status"] == "booked"), None)
     if booked and booked["review_at"]:
         return 1, "Review the finished job"
@@ -2677,14 +2728,14 @@ def admin():
     status = request.args.get("status", "all")
     jobs = [dict(j) for j in db.listing(con, "all")]
     refs_by_job = {}
-    for r in con.execute("SELECT job_id, status, review_at, repairer_done_at, appointment_id FROM referrals"):
+    for r in con.execute("SELECT job_id, status, review_at, repairer_done_at, appointment_id, paid_at FROM referrals"):
         refs_by_job.setdefault(r["job_id"], []).append(r)
     tile_counts = {k: 0 for k, _, _ in STAGE_TILES}
     for j in jobs:
         jr = refs_by_job.get(j["id"], [])
         j["rank"], j["next"] = _concierge_rank(j, jr)
         j["stage"] = _job_stage(j, jr)
-        j["stage_label"], j["stage_pill"], j["stage_group"] = JOB_STAGES[j["stage"]]
+        j["stage_group"] = JOB_STAGES[j["stage"]][1]
         tile_counts[j["stage_group"]] += 1
     if status == "unpaid":
         jobs = [j for j in jobs if j["stage"] == "unpaid"]
@@ -2862,6 +2913,7 @@ def admin_job(job_id):
         d["texted"] = _texted_state(comms_rows, "repairer:" + d["repairer_id"] + ":")
         referral_rows.append(d)
     return render_template("admin_job.html", job=job, files=files, intake=intake,
+                           stage=_job_stage(job, db.referrals(con, job["id"])),
                            counts=db.counts(con),
                            pretty=pretty, money=money, message=message,
                            repairers=repairer_rows, rec_hint=rec_hint,
@@ -4407,7 +4459,7 @@ def _split_repairer_refs(refs):
     for r in sorted(refs, key=lambda x: x["cta"][0]):
         lost = r["job_id"] in taken and taken[r["job_id"]] != r["repairer_id"] \
             and r["status"] not in ("booked", "done")
-        r["lost"] = lost
+        r["lost"] = lost and r["status"] != "declined"  # a brief they passed on stays "passed"
         over = r["status"] in ("declined", "cancelled") or (r["status"] == "done" and r.get("paid_at"))
         (completed if lost or over else active).append(r)
     return active, completed
@@ -4913,7 +4965,8 @@ def _week_data(view, repairer=None, owner_email=None):
         "SELECT a.*, j.van AS van, j.name AS owner_name, j.token AS job_token,"
         " j.brief_token AS brief_token, p.business AS business,"
         " r.quote_amount_cents AS quote_amount_cents, r.outcome AS outcome,"
-        " r.counter_amount_cents AS counter_amount_cents, r.status AS ref_status"
+        " r.counter_amount_cents AS counter_amount_cents, r.status AS ref_status,"
+        " r.repairer_done_at AS repairer_done_at, r.paid_at AS paid_at"
         " FROM appointments a JOIN jobs j ON j.id = a.job_id"
         " LEFT JOIN repairers p ON p.id = a.repairer_id"
         " LEFT JOIN referrals r ON r.job_id = a.job_id AND r.repairer_id = a.repairer_id "
@@ -4937,7 +4990,10 @@ def _week_data(view, repairer=None, owner_email=None):
         else:
             href = url_for("admin_job", job_id=r["job_id"])
         by_day[r["appt_date"]].append({
-            "st": st, "en": en, "href": href, "done": r["status"] == "done",
+            "st": st, "en": en, "href": href,
+            "stage": (("complete" if r["paid_at"] else "topay") if r["ref_status"] == "done"
+                      else "complete" if r["status"] == "done"
+                      else "repaired" if r["repairer_done_at"] else "booked"),
             "owner": ((r["business"] or "Your repairer") if view == "owner"
                       else _first_name(r["owner_name"] or "")), "van": r["van"] or r["job_id"],
             "quote": _money_cents(cents) if cents else "",

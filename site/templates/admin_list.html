@@ -41,7 +41,7 @@
           <span class="id">{{ job.id }}</span>
           <span class="van">{{ job.van or 'Van not given' }}</span>
           <span class="right">
-            <span class="pill {{ job.stage_pill }}">{{ job.stage_label }}</span>
+            {{ stage_pill(job.stage) }}
           </span>
         </span>
         <span class="meta">

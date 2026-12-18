@@ -15,7 +15,7 @@
     <div class="job-head2">
       <div class="job-title-row">
         <h1>{{ job.van or 'Your van' }}</h1>
-        <span class="pill {{ 'unpaid' if unpaid else 'ready' if booked_ref else 'building' if quotes else job.status }}">{{ 'unpaid' if unpaid else (booked_ref.status if booked_ref else ('quote in' if quotes else 'answer ready' if job.report_ready else job.status)) }}</span>
+        {{ stage_pill(stage, 'owner') }}
       </div>
       <p class="job-subline">{{ job.category or 'Category not given' }} &middot; Sent {{ pretty(job.created_at) }}</p>
       {% if booked_ref or job.suburb %}
@@ -198,7 +198,7 @@
       <div class="quote-box">
         <div class="quote-box-head">
           <b class="rep-title">{{ rep_logo(q.repairer_id, true) }}{{ q.business }}</b>
-          <span class="pill building">{{ q.status }}</span>
+          {{ stage_pill(q.status, 'repairer') }}
         </div>
         <div class="quote-box-figs">
           <div class="quote-fig"><span>Quote</span><b>{{ q.amount_label or 'Ask' }}</b>{% if q.proposed_date and q.duration_label %}<em>About {{ q.duration_label }}</em>{% endif %}</div>

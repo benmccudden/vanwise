@@ -18,7 +18,7 @@
         <div class="wk-body">
           {% for m, lab in week_slots %}<div class="wk-slot{{ ' hour' if m % 60 == 0 }}{{ ' unavail' if m in c.off }}"></div>{% endfor %}
           {% for p in c.pills %}
-          <a class="wk-pill{{ ' done' if p.done }}" href="{{ p.href or '#' }}"
+          <a class="wk-pill {{ stage_colour(p.stage) }}" href="{{ p.href or '#' }}"
              style="top: {{ p.top }}px; height: {{ p.height }}px; left: calc({{ p.lane }} * 100% / {{ p.lanes }} + 2px); width: calc(100% / {{ p.lanes }} - 4px)"
              title="{{ p.time }} · {{ p.owner }} · {{ p.van }}{% if p.quote %} · {{ p.quote }}{% endif %}{% if p.business %} · {{ p.business }}{% endif %}">
             <span class="wk-pill-owner">{{ p.owner or 'Owner' }}</span>

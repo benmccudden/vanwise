@@ -15,7 +15,7 @@
     <div class="job-head2">
       <div class="job-title-row">
         <h1>{{ job.van or 'Van not given' }}</h1>
-        <span class="pill {{ job.status }}">{{ job.status }}{% if job.status == 'closed' and not job.amount_cents %} &middot; Safety, no charge{% endif %}</span>
+        {{ stage_pill(stage, 'admin', 'closed · safety, no charge' if stage == 'closed' and not job.amount_cents else '') }}
       </div>
       <p class="job-subline">{{ job.category or 'Category not given' }} &middot; {{ job.id }} &middot; Received {{ pretty(job.created_at) }}</p>
       <div class="job-contact">
@@ -81,7 +81,7 @@
     {% if job.amount_cents %}
     <section class="card" id="payment" aria-label="Payment">
       <h2>Payment</h2>
-      <p>{% if job.paid %}<span class="pill ready">paid</span> ${{ job.amount_cents // 100 }}{% if job.payment_ref %} &middot; {{ job.payment_ref }}{% endif %}{% else %}<span class="pill unpaid">unpaid</span> ${{ job.amount_cents // 100 }} owing{% endif %}</p>
+      <p>{% if job.paid %}{{ stage_pill('complete', label='paid') }} ${{ job.amount_cents // 100 }}{% if job.payment_ref %} &middot; {{ job.payment_ref }}{% endif %}{% else %}{{ stage_pill('unpaid') }} ${{ job.amount_cents // 100 }} owing{% endif %}</p>
       <form method="post">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="action" value="paid">
@@ -158,7 +158,7 @@
             <div class="ref-item">
               <div class="ref-top">
                 <b>{{ a.date_label }} &middot; {{ a.slot_label }}</b>
-                <span class="pill {{ 'closed' if a.status == 'cancelled' else 'ready' if a.status == 'done' else 'building' }}">{{ a.status }}</span>
+                {{ stage_pill({'done': 'complete', 'scheduled': 'booked', 'cancelled': 'cancelled'}.get(a.status, 'quoted'), label=a.status) }}
               </div>
               <p class="muted ref-meta">{{ a.business or 'No repairer yet' }}{% if a.notes %} &middot; {{ a.notes }}{% endif %}</p>
               <div class="appt-row-actions">

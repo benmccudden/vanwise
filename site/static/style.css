@@ -566,12 +566,6 @@ body.admin-page .flash.toast-out, body.login .flash.toast-out, body.owner-page .
   font-weight: 700; padding: 4px 9px; border-radius: 999px;
   background: #f0ede7; color: var(--ink-soft); white-space: nowrap;
 }
-.pill.new { background: var(--accent-soft); color: var(--accent); }
-.pill.building { background: #fbf1dd; color: #8a5f13; }
-.pill.ready { background: #e4f1e9; color: var(--ok); }
-.pill.sent { background: #eceff1; color: #4d5a64; }
-.pill.closed { background: #f0ede7; color: var(--muted); }
-.pill.unpaid { background: var(--warn-soft); color: var(--warn); }
 
 /* Job workspace (admin job page), phone-first single column */
 .job-page-wrap { max-width: var(--page-w); }
@@ -1539,14 +1533,12 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
 .wk-slot.unavail { background: #f1f3f5; }
 .wk-day.off .wk-dayhead { color: #b5bcc3; }
 .wk-pill { position: absolute; box-sizing: border-box; margin-top: 1px; padding: 3px 7px; overflow: hidden;
-  border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; z-index: 2;
+  border-radius: 8px; background: var(--p-bg); color: var(--p-ink); border: 1px solid var(--p-line); text-decoration: none; z-index: 2;
   display: flex; flex-direction: column; font-size: .74em; line-height: 1.2; }
-.wk-pill:hover { background: #1d4a6b; }
-.wk-pill.done { background: #dff3ea; color: #1f6b46; }
 .wk-pill-owner { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wk-pill-van { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .9; }
-.wk-pill-quote { font-weight: 800; color: var(--brand-blue); }
-.wk-pill.done .wk-pill-quote { color: #1f6b46; }
+.wk-pill-quote { font-weight: 800; }
+.wk-pill:hover { color: var(--p-ink); filter: brightness(.96); }
 
 /* Switch Account: pick a specific account after the type */
 .acct-sw-btn.open { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -1647,23 +1639,6 @@ a.owner-job-row { display: block; color: inherit; }
 .sent-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sent-video { display: flex; align-items: center; justify-content: center; height: 100%; font-weight: 650; color: var(--muted); }
 .job-head2 .jc-where::before, .jc-where::before { content: none !important; } .jc-row { display: flex; flex-wrap: wrap; column-gap: 14px; row-gap: 2px; }
-.job-price-main.job-price-paid { background: #e4f1e9; border-color: #bfe3cf; }
-.job-price-main.job-price-paid .job-price-label { color: var(--ok); }
-.job-price-main.job-price-unpaid { background: var(--warn-soft); border-color: #f0ddba; }
-.job-price-main.job-price-unpaid .job-price-label { color: var(--warn); }
-/* Repairer job cards: one colour per stage for the pill and the price */
-.job-card .pill.tone-booked { background: #e3edfb; color: #1d4f91; }
-.job-card .pill.tone-quoted { background: #fdf1e0; color: #9a5a13; }
-.job-card .pill.tone-paid { background: #e4f1e9; color: var(--ok); }
-.job-card .pill.tone-unpaid { background: var(--warn-soft); color: var(--warn); }
-.job-price-main.tone-booked { background: #e3edfb; border-color: #c4d8f4; }
-.job-price-main.tone-booked .job-price-label { color: #1d4f91; }
-.job-price-main.tone-quoted { background: #fdf1e0; border-color: #f0ddba; }
-.job-price-main.tone-quoted .job-price-label { color: #9a5a13; }
-.job-price-main.tone-paid { background: #e4f1e9; border-color: #bfe3cf; }
-.job-price-main.tone-paid .job-price-label { color: var(--ok); }
-.job-price-main.tone-unpaid { background: var(--warn-soft); border-color: #f0ddba; }
-.job-price-main.tone-unpaid .job-price-label { color: var(--warn); }
 
 /* One type scale: every signed-in page matches (15px base, 30/26px titles,
    17px card headings, the same buttons). The brand font is the wordmark only. */
@@ -1748,3 +1723,17 @@ a.owner-job-row { display: block; color: inherit; }
 .earn-total b { font-size: 2em; line-height: 1.15; color: var(--accent); font-variant-numeric: tabular-nums; margin-right: 4px; }
 .st-jobs.earn tbody th { width: 7.4em; }
 .earn-late { color: var(--warn); }
+/* One colour per job stage, for pills, price boxes and the calendar.
+   Which stage gets which colour is set in JOB_STAGES in app.py. */
+.p-red { --p-bg: #fbeee9; --p-ink: #8c3a22; --p-line: #eecdc2; }
+.p-cyan { --p-bg: #e0f7fb; --p-ink: #0b5c6b; --p-line: #b5e7f0; }
+.p-violet { --p-bg: #eeeafb; --p-ink: #55409c; --p-line: #d5ccf2; }
+.p-slate { --p-bg: #e8ecf0; --p-ink: #43525f; --p-line: #cfd7de; }
+.p-orange { --p-bg: #fdf1e0; --p-ink: #9a5a13; --p-line: #f0ddba; }
+.p-blue { --p-bg: #e3edfb; --p-ink: #1d4f91; --p-line: #c4d8f4; }
+.p-teal { --p-bg: #d8f1ee; --p-ink: #0c6059; --p-line: #aedfd9; }
+.p-green { --p-bg: #e4f1e9; --p-ink: #1f6b46; --p-line: #bfe3cf; }
+.p-grey { --p-bg: #f0ede7; --p-ink: #616a72; --p-line: #dcd8d1; }
+.pill[class*=" p-"] { background: var(--p-bg); color: var(--p-ink); }
+.job-price-main[class*=" p-"] { background: var(--p-bg); border-color: var(--p-line); }
+.job-price-main[class*=" p-"] .job-price-label { color: var(--p-ink); }

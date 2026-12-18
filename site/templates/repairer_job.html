@@ -14,7 +14,7 @@
     <div class="job-head2">
       <div class="job-title-row">
         <h1>{{ job.van or 'Van not given' }}</h1>
-        <span class="pill {{ 'ready' if ref and ref.status in ('booked', 'done') else 'building' if ref and ref.status in ('quoted', 'countered', 'accepted') else 'new' }}">{{ status_label }}</span>
+        {% if ref %}{{ stage_pill(ref_stage(ref), 'repairer') }}{% endif %}
       </div>
       <p class="job-subline">{{ job.category or 'Category not given' }}{% if ref and ref.sent_at %} &middot; Sent {{ pretty(ref.sent_at) }}{% endif %}</p>
       {% if owner_first %}

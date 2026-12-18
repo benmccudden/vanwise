@@ -27,7 +27,7 @@
       <div class="ref-item">
         <div class="ref-top">
           <b class="rep-title">{{ rep_logo(r.id, true) }}{{ r.business or r.name }}</b>
-          <span class="pill building">Pending</span>
+          {{ stage_pill('new', label='pending') }}
         </div>
         <dl class="job-rows" style="margin-top:8px">
           <div class="job-rowline"><dt>Contact</dt><dd>{{ r.name }}{% if r.phone %} &middot; {{ r.phone }}{% endif %}{% if r.email %} &middot; <a href="mailto:{{ r.email }}">{{ r.email }}</a>{% endif %}</dd></div>
@@ -147,7 +147,7 @@
               {% if r.license_list %}{% for lic in r.license_list %}{% set lic_docs = r.license_docs|selectattr('license_type', 'equalto', lic)|list %}{% set lic_current = lic_docs|selectattr('status', 'equalto', 'current')|list %}{% set lic_expiring = lic_docs|selectattr('status', 'equalto', 'expiring')|list %}<span class="rep-chip {{ 'ok' if lic_current else 'warn' if lic_expiring else 'bad' if lic_docs else 'lic' }}">{% if lic_current or lic_expiring %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>{% endif %}{{ lic }}</span>{% endfor %}{% endif %}
             </div>{% endif %}
           </div>
-          {% if not r.active %}<span class="pill closed">Off</span>{% endif %}
+          {% if not r.active %}{{ stage_pill('closed', label='off') }}{% endif %}
         </div>
         <dl class="job-rows" style="margin-top:8px">
 

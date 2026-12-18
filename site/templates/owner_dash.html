@@ -86,15 +86,7 @@
       <a class="ref-item owner-job-row" href="{{ url_for('status', token=job.token) }}">
         <span class="ref-top">
           <b>{{ job.van or job.category or 'Your van' }}</b>
-          <span class="pill {{ 'ready' if b else 'building' }}">
-            {% if job.status == 'closed' %}closed
-            {% elif b and b.status == 'done' %}repaired
-            {% elif b %}booked
-            {% elif job.quoted_refs or job.countered_ref %}quote in
-            {% elif job.report_ready %}answer ready
-            {% elif job.amount_cents and not job.paid %}payment needed
-            {% else %}with Ben{% endif %}
-          </span>
+          {{ stage_pill(job.stage, 'owner') }}
         </span>
         <span class="muted ref-meta">{{ job.category }}{% if job.suburb %} &middot; {{ job.suburb|with_state }}{% endif %} &middot; Started {{ pretty(job.created_at) }}</span>
       </a>
