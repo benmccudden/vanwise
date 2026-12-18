@@ -981,7 +981,7 @@ __SITE_CHROME__
     </div>
     <div class="publish-row">
       <button type="button" id="publish-btn">Publish Pulse Check</button>
-      <p class="hint">Saves the draft and marks the job ready for the owner. Send the video as usual.</p>
+      <p class="hint" id="publish-hint">Saves the draft and marks the job ready for the owner. Send the video as usual.</p>
     </div>
     </div>
 
@@ -2041,9 +2041,16 @@ __ASSEMBLE__
     var pb = $("publish-btn");
     if (pb) {
       if (!window.REPORT_PUBLISH_URL) pb.style.display = "none";
-      else pb.addEventListener("click", function () {
+      var live = !!DATA.meta.published;
+      var label = function () {
+        pb.disabled = false;
+        pb.textContent = live ? "Go to job page" : "Publish Pulse Check";
+        if (live) $("publish-hint").textContent = "Published. Any changes you make here save by themselves.";
+      };
+      label();
+      if (window.REPORT_PUBLISH_URL) pb.addEventListener("click", function () {
         pb.disabled = true;
-        pb.textContent = "Publishing...";
+        pb.textContent = live ? "Opening..." : "Publishing...";
         var body = new URLSearchParams();
         body.set("csrf", window.REPORT_CSRF || "");
         body.set("action", "ready");
@@ -2056,6 +2063,7 @@ __ASSEMBLE__
           credentials: "same-origin"
         }).then(function (r) {
           if (!r.ok) throw new Error("not saved");
+          if (live) { location.href = DATA.meta.jobUrl; return null; }
           return fetch(window.REPORT_PUBLISH_URL, {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -2063,18 +2071,17 @@ __ASSEMBLE__
             credentials: "same-origin"
           });
         }).then(function (r) {
+          if (!r) return;
+          live = r.ok;
+          label();
           if (r.ok) {
-            pb.textContent = "Published \u2713";
             $("saved").textContent = "published";
           } else {
-            pb.disabled = false;
-            pb.textContent = "Publish Pulse Check";
             $("saved").textContent = "publish failed";
           }
         }).catch(function () {
-          pb.disabled = false;
-          pb.textContent = "Publish Pulse Check";
-          $("saved").textContent = "publish failed, check connection";
+          label();
+          $("saved").textContent = (live ? "not saved" : "publish failed") + ", check connection";
         });
       });
     }
