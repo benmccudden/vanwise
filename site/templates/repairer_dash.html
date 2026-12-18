@@ -26,8 +26,8 @@
     <section class="card" id="fees" aria-label="VanPulse fees">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>VanPulse fees</h2>
       {% if owed %}
-      <div class="fee-owed">
-        <div><b>{{ money(fees.owed_cents) }}</b><span>For {{ owed }} booking{{ '' if owed == 1 else 's' }}. {% if fees.overdue %}This was due by {{ fee_by }}; new briefs pause until it's paid.{% else %}Please pay by {{ fee_by }}.{% endif %}</span></div>
+      <div class="fee-owed{{ ' late' if fees.overdue }}">
+        <div><b>{{ money(fees.owed_cents) }}</b><span>To pay for {{ owed }} booking{{ '' if owed == 1 else 's' }}. {% if fees.overdue %}This was due by {{ fee_by }}. New briefs pause until it's paid.{% else %}Please pay by {{ fee_by }}.{% endif %}</span></div>
         {% if fees_mode %}
         <form method="post" action="{{ url_for('repairer_fees_pay') }}">
           <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -35,18 +35,36 @@
         </form>
         {% endif %}
       </div>
+      <details class="opt-note"><summary>{{ 'See the booking' if owed == 1 else 'See the ' ~ owed ~ ' bookings' }}</summary>
       {% for f in fees.billed_unpaid %}<div class="fee-row"><span>{{ f.van or 'Van not given' }}<span class="muted"> &middot; booked {{ f.booked_label }} &middot; {{ f.basis }}{% if f.fee_off_cents %}, less {{ money(f.fee_off_cents) }} credit{% endif %}</span></span><b>{{ money(f.due_cents) }}</b></div>{% endfor %}
+      </details>
       {% else %}
-      <p class="muted" style="margin:0">Nothing owed.</p>
+      <p class="fee-clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>Nothing to pay right now</p>
       {% endif %}
-      {% if fees.credits %}
-      <p style="margin:10px 0 0"><b>{{ money(fees.credit_cents) }} credit</b> from {{ 'a cancelled booking' if fees.credits == 1 else fees.credits ~ ' cancelled bookings' }} will come off your next bill.</p>
-      {% endif %}
-      {% if fees.unbilled and fees_mode %}
-      <p class="muted" style="margin:10px 0 0">Next invoice: {{ money([fees.unbilled_cents - fees.credit_cents, 0]|max) }} for {{ fees.unbilled|length }} booking{{ '' if fees.unbilled|length == 1 else 's' }} so far{% if fees.credits %} after your credit{% endif %}, due out {{ next_invoice }}.</p>
-      {% endif %}
-      <p style="margin:10px 0 0"><b>Your fee this month is {{ fee_rate }}% of the quote, at least {{ money(fee_min) }}.</b> That's from {{ booked_last_month }} booking{{ '' if booked_last_month == 1 else 's' }} last month. You have {{ booked_this_month }} so far this month, which puts you on {{ next_rate }}% next month.</p>
-      <p class="muted" style="margin:10px 0 0">VanPulse charges {{ fee_deal() }}. If the owner cancels before the visit, it's credited. If you cancel, it still applies.</p>
+
+      <div class="quote-box-figs">
+        <div class="quote-fig"><span>This month's fee</span><b>{{ fee_rate }}%</b><em>of each booked quote, from {{ money(fee_min) }} up to {{ money(fee_max) }}</em></div>
+        <div class="quote-fig"><span>Next bill</span><b>{{ money([fees.unbilled_cents - fees.credit_cents, 0]|max) }}</b><em>{% if fees.unbilled %}for {{ fees.unbilled|length }} booking{{ '' if fees.unbilled|length == 1 else 's' }} so far{% if fees.credits %}, after your {{ money(fees.credit_cents) }} credit{% endif %}{% if fees_mode %}, sent on {{ next_invoice }}{% endif %}{% else %}No bookings to bill yet{% if fees.credits %}. You have a {{ money(fees.credit_cents) }} credit{% endif %}{% endif %}</em></div>
+      </div>
+
+      <h3 class="fee-next">Next month's fee</h3>
+      <p class="fee-line"><b>{{ booked_this_month }} booking{{ '' if booked_this_month == 1 else 's' }} so far this month.</b>
+        {% if fee_steps.next %}{{ fee_steps.more ~ ' more' if booked_this_month else 'Get ' ~ fee_steps.more }} and your fee is {{ fee_steps.next.rate }}% next month.{% else %}You've earned the lowest fee for next month.{% endif %}</p>
+      <ol class="fee-steps">
+        {% for st in fee_steps.steps %}
+        <li{% if st.on %} class="on"{% endif %}><span>{{ st.words }}<i> bookings</i></span><b>{{ st.rate }}%</b><em>{{ money(st.min) }} minimum</em>{% if st.on %}<strong>You're here</strong>{% endif %}</li>
+        {% endfor %}
+      </ol>
+
+      <details class="opt-note"><summary>How fees work</summary>
+        <ul class="fee-rules">
+          <li>Quoting is free. You only pay when an owner books you.</li>
+          <li>This month's fee comes from last month's bookings. You had {{ booked_last_month }}.</li>
+          <li>Bills go out on the 1st of each month. You have 7 days to pay.</li>
+          <li>If the owner cancels before the visit, you get the fee back as a credit.</li>
+          <li>If you cancel, the fee still applies.</li>
+        </ul>
+      </details>
     </section>
 
   </div>

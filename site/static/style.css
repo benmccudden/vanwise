@@ -1782,6 +1782,25 @@ a.owner-job-row { display: block; color: inherit; }
 .fee-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
 .fee-row > span { flex: 1 1 auto; min-width: 0; }
 .fee-row form { margin: 0; }
+.fee-owed { background: var(--accent-soft); border-radius: 10px; padding: 14px 16px; }
+.fee-owed.late { background: var(--warn-soft); }
+.fee-owed.late > div b { color: var(--warn); }
+.fee-clear { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 650; color: var(--ok); }
+.fee-clear svg { width: 18px; height: 18px; flex: 0 0 auto; }
+#fees .quote-fig { padding: 12px 14px; }
+#fees .quote-fig b { font-size: 1.7em; }
+#fees .fee-next { margin: 22px 0 2px; font-size: 1.05em; }
+.fee-line { margin: 0 0 10px; }
+.fee-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fee-steps li { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 10px 6px; border: 1px solid var(--line); border-radius: 10px; }
+.fee-steps span, .fee-steps em { font-style: normal; font-size: .86em; color: var(--muted); }
+.fee-steps i { font-style: normal; }
+.fee-steps b { font-size: 1.35em; line-height: 1.3; color: var(--accent); }
+.fee-steps li.on { border: 2px solid var(--brand-teal); padding: 9px 5px; }
+.fee-steps strong { margin-top: 4px; font-size: .86em; color: var(--brand-teal); }
+.fee-rules { margin: 10px 0 0; padding-left: 20px; }
+.fee-rules li { margin: 0 0 6px; }
+@media (max-width: 480px) { .fee-steps i { display: block; } }
 /* Reports: VanPulse earnings */
 .earn-total { margin: 0 0 8px; color: var(--muted); }
 .earn-total b { font-size: 2em; line-height: 1.15; color: var(--accent); font-variant-numeric: tabular-nums; margin-right: 4px; }

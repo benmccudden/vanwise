@@ -3924,6 +3924,19 @@ def _fee_basis(ref):
     return f"{ref['fee_rate']}% of {_money_cents(ref['quote_amount_cents'])}"
 
 
+def _fee_steps(n):
+    """Next month's possible fees, marking the one n bookings earns, and how many
+    more bookings reach the next one down (0 when already on the lowest)."""
+    steps, low = [], 0
+    for top, rate, least in FEE_TIERS:
+        steps.append({"rate": rate, "min": least, "on": rate == _rate_for(n), "from": low,
+                      "words": f"Up to {top}" if not low else f"{low} to {top}" if top else f"{low} or more"})
+        low = (top or 0) + 1
+    i = next(k for k, s in enumerate(steps) if s["on"])
+    nxt = steps[i + 1] if i + 1 < len(steps) else None
+    return {"steps": steps, "more": nxt["from"] - n if nxt else 0, "next": nxt}
+
+
 def _fee_deal():
     """The fee in plain words, from the numbers above."""
     (a, r1, m1), (b, r2, m2), (_, r3, m3) = FEE_TIERS
@@ -5288,7 +5301,7 @@ def repairer_dashboard():
         flash("Thanks. Your payment can take a minute to show here.", "ok")
     return render_template("repairer_dash.html", repairer=d, my_stats=my_stats,
                            booked_this_month=month_n, booked_last_month=_month_bookings(d["id"], back=1),
-                           fee_rate=rate, fee_min=_fee_min(rate), next_rate=_rate_for(month_n),
+                           fee_rate=rate, fee_min=_fee_min(rate), fee_max=FEE_MAX_CENTS, fee_steps=_fee_steps(month_n),
                            fees=fees, fee_by=fee_by, fees_mode=_fees_mode(),
                            next_invoice=_short_date(_next_invoice_day(today)),
                            tasks=_attention(),
