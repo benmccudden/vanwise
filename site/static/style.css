@@ -1840,6 +1840,7 @@ a.owner-job-row { display: block; color: inherit; }
 
 /* Repairer forms: where they work from, and licences for licensed work. */
 .cat-checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.pulse-send { margin: 10px 0 0; }
 .addr-box { position: relative; }
 .addr-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 6px; list-style: none;
   background: #fff; border: 1.5px solid #c9d4df; border-radius: 12px; box-shadow: 0 10px 24px rgba(18, 48, 71, .16); }

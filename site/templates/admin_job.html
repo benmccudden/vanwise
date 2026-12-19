@@ -66,13 +66,22 @@
       {% if not closed and not booked_ref %}
       <a class="btn wide{{ ' quiet' if job.report_ready }}" href="{{ url_for('admin_report', job_id=job.id) }}" target="_blank" title="Open the Pulse Check builder">{{ 'Pulse Check published ✓' if job.report_ready else 'Build Pulse Check' }}</a>
       {% endif %}
+      {% if job.report_ready and job.status == 'ready' %}
+      <form method="post" class="pulse-send">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="action" value="owner-send">
+        <button class="btn wide" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>Send to owner</button>
+      </form>
+      {% elif job.report_ready and job.sent_at and not closed %}
+      <p class="job-published">&#10003; Sent to owner {{ pretty(job.sent_at) }}</p>
+      {% endif %}
       <div class="job-actions-grid">
           {% if job.report_ready %}
           <a class="btn quiet" href="{{ url_for('status_report', token=job.token) }}" target="_blank">View Pulse Check</a>
           <a class="btn quiet" href="{{ url_for('admin_brief', job_id=job.id) }}" target="_blank">Repair brief</a>
           {% endif %}
-          {% if owner_sms_href and job.status != 'sent' and not booked_ref %}
-          {% if not owner_texted %}<a class="btn quiet" href="{{ owner_sms_href }}" data-text data-job="{{ job.id }}" data-audience="owner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Text owner</a>
+          {% if owner_sms_href and job.status != 'ready' and not booked_ref %}
+          {% if not owner_texted %}<a class="btn span2{{ ' quiet' if job.status != 'sent' or email_on }}" href="{{ owner_sms_href }}" data-text data-job="{{ job.id }}" data-audience="owner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Text owner</a>
           {% else %}<form method="post">
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <input type="hidden" name="action" value="texted">

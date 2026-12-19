@@ -1085,6 +1085,21 @@ def notify(job_id, kind, subject, body, email_to=None):
     return delivered
 
 
+def _email_ready(job):
+    """Email the owner that their Pulse Check is ready. True when the email went."""
+    notify(job["id"], "assessment-ready", "Your Pulse Check is ready",
+           "Hi " + _first_name(job["name"] or "there") + ",\n\n"
+           "Good news, your Pulse Check is ready to read here:\n"
+           + base_url() + url_for("status_report", token=job["token"]) + "\n\n"
+           "It says in plain words what's most likely wrong, whether the van is safe "
+           "to use, and what I'd suggest doing next.\n\n"
+           + _brief_promise(job) + "\n\n"
+           "Thanks for choosing VanPulse.\n\nWarm regards,\nBen\nVanPulse",
+           email_to=job["email"] or None)
+    return any(c["kind"] == "assessment-ready" and c["channel"] == "email" and c["status"] == "sent"
+               for c in db.comms(con, job["id"]))
+
+
 def notify_ben(job, kind, subject, body):
     to = os.environ.get("BEN_NOTIFY_EMAIL", "").strip() or EMAIL
     return notify(job["id"], kind, subject, body, email_to=to or None)
@@ -2268,7 +2283,7 @@ def _job_progress(job, refs, audience, ref=None):
         else:
             words = [("Waiting for payment", "Text the owner their payment link, or mark it paid if they paid another way."),
                      (f"Build {owner_first}'s Pulse Check", "Their answers are in. The draft saves as you build."),
-                     (f"Send {owner_first} their Pulse Check", "It's published. Copy the message below; nothing sends automatically."),
+                     (f"Send {owner_first} their Pulse Check", "It's published. Tap Send to owner below."),
                      (f"Find a repairer for {owner_first}", "Pick a repairer below and text them the brief."),
                      ("You're waiting on a quote", "Chase any repairer who hasn't replied in 3 days."),
                      (f"{owner_first} is choosing a quote", "Nothing for you to do until they accept one on their page."),
@@ -3893,6 +3908,10 @@ def admin_job(job_id):
                       "touch.\n\nBen")
     location_label = _with_state(job["suburb"])
     comms_rows = db.comms(con, job_id)
+    # Once it's sent, only a text about the Pulse Check itself counts as texted.
+    last_status = next((c["message"] for c in comms_rows if c["kind"] == "status"), "")
+    ready_texts = ([c for c in comms_rows if c["created_at"] >= (job["sent_at"] or "")]
+                   if job["status"] == "sent" and "owner texted" not in last_status else comms_rows)
     _rep_names = {x["id"]: (x["business"] or x["name"]) for x in db.repairers(con)}
     activity = _activity_items(comms_rows, _rep_names, job["name"] or "Owner")
     repairer_rows = []
@@ -3997,7 +4016,7 @@ def admin_job(job_id):
                            cancel_reasons=CANCEL_REASONS,
                            location_label=location_label,
                            owner_sms_href=sms_href(job["phone"], owner_text),
-                           owner_texted=_texted_state(comms_rows, "owner:"),
+                           owner_texted=_texted_state(ready_texts, "owner:"),
                            statuses=db.STATUSES, csrf=csrf_token())
 
 
@@ -4033,26 +4052,23 @@ def admin_job_post(job_id):
         if not was_ready:
             db.log_comm(con, job_id, "assessment", "Pulse Check published.",
                         channel="admin")
-            notify(db.get(con, job_id)["id"], "assessment-ready",
-                   "Your Pulse Check is ready",
-                   "Hi " + ((job["name"] or "there").split()[0]) + ",\n\n"
-                   "Good news, your Pulse Check is ready to read here:\n"
-                   + base_url() + url_for("status_report", token=job["token"]) + "\n\n"
-                   "It says in plain words what's most likely wrong, whether the van is safe "
-                   "to use, and what I'd suggest doing next.\n\n"
-                   + _brief_promise(job) + "\n\n"
-                   "Thanks for choosing VanPulse.\n\nWarm regards,\nBen\nVanPulse",
-                   email_to=job["email"] or None)
+            delivered = _email_ready(job)
             if job["status"] not in ("sent", "closed"):
-                delivered = any(
-                    c["kind"] == "assessment-ready" and c["channel"] == "email"
-                    and c["status"] == "sent"
-                    for c in db.comms(con, job_id))
                 if delivered:
                     db.update(con, job_id, status="sent", sent_at=db.now())
                     db.log_comm(con, job_id, "status",
                                 "Status ready -> sent (owner email delivered).",
                                 channel="system")
+    elif action == "owner-send":
+        if not job["report_ready"]:
+            flash("Publish the Pulse Check first.", "error")
+        elif job["status"] == "ready":
+            emailed = _email_ready(job)
+            db.update(con, job_id, status="sent", sent_at=db.now())
+            db.log_comm(con, job_id, "status", "Status ready -> sent (sent by Concierge).", channel="system")
+            db.log_comm(con, job_id, "assessment", "Pulse Check sent to owner.", channel="admin")
+            flash("Pulse Check sent to their VanPulse inbox" + (" and email." if emailed else
+                  ". Text them too, so they know it's there." if job["phone"] else "."), "ok")
     elif action == "delete":
         db.update(con, job_id, status="closed")
         db.log_comm(con, job_id, "status", "Job closed.", channel="admin")
@@ -4179,7 +4195,7 @@ def admin_job_post(job_id):
             flash(_fee_word(credit), "ok")
         elif ref:
             flash("That credit has already come off a bill, so it can't be changed.", "error")
-    spot = {"paid": "#payment", "ready": "#pulse-check", "note": "#activity", "referral-send": "#repairer",
+    spot = {"paid": "#payment", "ready": "#pulse-check", "owner-send": "#pulse-check", "note": "#activity", "referral-send": "#repairer",
             "ref-manual-complete": "#repairer", "booking-cancel": "#booking", "cancel-fee": "#booking",
             "texted": "#pulse-check" if request.form.get("audience") == "owner" else "#repairer"}.get(action, "")
     return redirect(url_for("admin_job", job_id=job_id) + spot)  # back to the card they were using
