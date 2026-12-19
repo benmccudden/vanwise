@@ -107,6 +107,14 @@ SERVICE_COVERS = {
               "Awning, doors, hinges and locks: check and lubricate",
               "Smoke alarm and fire extinguisher: test, and check the dates"],
 }
+# Usually used up on each service, for the repairer to allow for (CONSUMABLES in
+# report-assemble.js), and the parts a service often needs.
+SERVICE_CONSUMABLES = {
+    "Chassis": ["grease", "grease-seals", "split-pins", "brake-cleaner", "spray-lube", "threadlocker", "sundries"],
+    "House": ["roof-sealant", "silicone-spray", "thread-tape", "o-rings", "tank-sanitiser", "descaler",
+              "smoke-battery", "battery-protector", "fuses", "sundries"],
+}
+SERVICE_PARTS = {"Chassis": [], "House": ["Water filter", "Air-conditioner filter", "Hot water anode"]}
 LAST_SERVICED = ["In the last year", "1 to 2 years ago", "More than 2 years ago", "Never", "Not sure"]
 WHEELS_A_SIDE = ["One", "Two or more", "Not sure"]
 
@@ -138,7 +146,18 @@ def _service_view(job):
     return {"title": job["category"],
             "answers": [(k, asked[k]) for k in ("Last serviced", "Wheels on each side") if asked.get(k)],
             "notes": job["story"] or "",
+            "allow": _service_allow(job),
             "covers": [(k, v) for k, v in SERVICE_COVERS.items() if k.lower() in job["category"].lower()]}
+
+
+def _service_allow(job):
+    """Parts and consumables a service usually uses, once each."""
+    out = []
+    for k in SERVICE_COVERS:
+        if k.lower() in job["category"].lower():
+            out += SERVICE_PARTS[k] + [_consumables()[i]["label"] for i in SERVICE_CONSUMABLES[k]]
+    return sorted(dict.fromkeys(out), key=lambda n: n.startswith("Workshop sundries"))
+
 
 # Offered as the owner types. Any other make is kept as typed.
 VAN_MAKES = [
@@ -5150,6 +5169,32 @@ def _part_prices():
     return _PART_PRICES
 
 
+_CONSUMABLES = None
+
+
+def _consumables():
+    """CONSUMABLES from report-assemble.js: what a job uses up, and what that costs."""
+    global _CONSUMABLES
+    if _CONSUMABLES is None:
+        with open(os.path.join(TOOLS, "report-assemble.js"), encoding="utf-8") as f:
+            js = f.read()
+        block = js[js.index("var CONSUMABLES = ") + len("var CONSUMABLES = "):]
+        _CONSUMABLES = json.loads(block[:block.index("\n  };")] + "}")
+    return _CONSUMABLES
+
+
+def _consumables_price(state):
+    """(low, high) allowed for consumables. Same sum as consumablesRange in report-assemble.js."""
+    used = [_consumables()[i] for i in state.get("consumables") or [] if i in _consumables()]
+    other = 0
+    if (state.get("consumablesOther") or "").strip():
+        try:
+            other = max(0, float(state.get("consumablesOtherCost") or 0))
+        except (TypeError, ValueError):
+            pass
+    return sum(c["low"] for c in used) + other, sum(c["high"] for c in used) + other
+
+
 def _part_price(state):
     """(low, high) price of the main part, (0, 0) for none, or None if unknown."""
     ranked = [x for x in (state.get("rankedParts") or []) if x]
@@ -5205,12 +5250,15 @@ def _report_rates():
 
 def _own_rate_range(job, repairer):
     """(low, high, hourly rate) from labour hours x the repairer's own rate +
-    part price, or None when the rate or hours are unknown. For a part with no
+    part price + consumables, or None when the rate or hours are unknown. For a part with no
     set price, the part allowance is whatever is left of the report's estimate
     once its labour, at the general rate, is taken off."""
     st = db.report_state(job)
     hrs = LABOUR_HOURS.get((st.get("labour") or "").strip())
-    part = _part_price(st)
+    part = None if st.get("partUnset") else _part_price(st)
+    if part is not None:
+        used = _consumables_price(st)
+        part = (part[0] + used[0], part[1] + used[1])
     if part is None and hrs:
         est = [int(x.replace(",", "")) for x in re.findall(
             r"\d[\d,]*", (st.get("bandExact") or st.get("band") or ""))]
@@ -5235,7 +5283,10 @@ def _own_rate_band(job, repairer):
     own = _own_rate_range(job, repairer)
     if not own:
         return None
-    part = "including the part" if _part_price(db.report_state(job)) != (0, 0) else "labour only"
+    st = db.report_state(job)
+    used = _consumables_price(st)[1]
+    part = (("including the part and consumables" if used else "including the part") if _part_price(st) != (0, 0)
+            else "labour and consumables" if used else "labour only")
     return {"text": f"${own[0]:,}\u2013${own[1]:,}", "note": f" at your ${own[2]:,.10g}/hr rate, {part}"}
 
 

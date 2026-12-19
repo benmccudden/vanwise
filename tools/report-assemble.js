@@ -490,6 +490,126 @@
     "water-fittings": "0.5\u20131 hour", "hws-element": "1\u20131.5 hours"
   };
 
+  // Labour when no part sets it: "repair only" jobs, parts typed by hand and parts
+  // not picked yet. Same codes as MORE_PARTS, and "-" where there's nothing to repair.
+  // These are our estimates, for Ben to correct; a picked part's own time comes first.
+  var CAUSE_LABOUR = {
+    "12v": "device:2 earth:2 drain:2 battery:1 monitor:1 bms:1 profile:- overload:-",
+    fridge: "cooling:3 gas:2 level:1 board:2 flue:2 regas:3 settings:-",
+    water: "airlock:1 leak:1 tank-empty:- drain:1 pump-noise:1 taste:1",
+    other: "fuse:1 earth:2 terminal:1 device:2 wiring:3 aftermarket:3 washer:2 load-knock:1",
+    "240v": "appliance:2 overload:- cable:3",
+    hotwater: "no-gas:1 bypass:- empty:1 blocked:2",
+    gas: "empty:- safety-valve:- burner:1 co:2",
+    aircon: "filter:0 low-supply:1 gas-leak:3 drain:1 reverse:3 mounting:1",
+    brakes: "adjust:2 sway:1 alignment:3 chassis:4",
+    leaks: "condensation:-",
+    toilet: "no-water:-"
+  };
+
+  // What gets used up on a job and isn't in the parts list. low and high are what one
+  // job uses, not the price of a whole can or roll. Where they came from:
+  // triage/parts-prices.md. Read by site/app.py too, so this block stays plain JSON.
+  var CONSUMABLES = {
+    "roof-sealant": {"label": "Roof and seam sealant", "low": 19, "high": 38},
+    "silicone": {"label": "Silicone", "low": 7, "high": 18},
+    "butyl": {"label": "Butyl tape", "low": 9, "high": 19},
+    "sealant-remover": {"label": "Sealant remover", "low": 8, "high": 15},
+    "backing-rod": {"label": "Backing rod", "low": 3, "high": 8},
+    "screws": {"label": "Screws, screw caps and rivets", "low": 5, "high": 12},
+    "grease": {"label": "Bearing and coupling grease", "low": 5, "high": 10},
+    "grease-seals": {"label": "Grease seals", "low": 10, "high": 30},
+    "split-pins": {"label": "Split pins and dust caps", "low": 5, "high": 20},
+    "brake-cleaner": {"label": "Brake cleaner", "low": 10, "high": 18},
+    "spray-lube": {"label": "Spray lubricant", "low": 4, "high": 8},
+    "threadlocker": {"label": "Thread locker", "low": 2, "high": 5},
+    "fuses": {"label": "Spare fuses", "low": 2, "high": 6},
+    "terminals": {"label": "Crimp terminals and heat shrink", "low": 5, "high": 12},
+    "wire": {"label": "Cable and conduit", "low": 5, "high": 20},
+    "contact-cleaner": {"label": "Contact cleaner", "low": 4, "high": 9},
+    "battery-protector": {"label": "Battery terminal protector", "low": 3, "high": 6},
+    "thread-tape": {"label": "Thread tape", "low": 1, "high": 3},
+    "hose-clamps": {"label": "Hose clamps", "low": 3, "high": 8},
+    "joiners": {"label": "Water pipe joiners", "low": 9, "high": 18},
+    "hose": {"label": "Short length of hose", "low": 4, "high": 10},
+    "o-rings": {"label": "O-rings and washers", "low": 2, "high": 6},
+    "tank-sanitiser": {"label": "Water tank sanitiser", "low": 19, "high": 27},
+    "descaler": {"label": "Hot water descaler", "low": 8, "high": 49},
+    "gas-sealant": {"label": "Gas thread sealant", "low": 2, "high": 5},
+    "leak-fluid": {"label": "Gas leak detection fluid", "low": 3, "high": 6},
+    "gas-olives": {"label": "Copper olives and fittings", "low": 5, "high": 15},
+    "foil-tape": {"label": "Foil tape", "low": 3, "high": 8},
+    "coil-cleaner": {"label": "Coil cleaner", "low": 12, "high": 30},
+    "thermal-paste": {"label": "Thermal paste", "low": 3, "high": 8},
+    "awning-bead": {"label": "Awning rope or beading", "low": 5, "high": 15},
+    "silicone-spray": {"label": "Silicone spray", "low": 4, "high": 8},
+    "seal-glue": {"label": "Seal adhesive", "low": 8, "high": 18},
+    "toilet-lube": {"label": "Toilet seal lubricant", "low": 5, "high": 10},
+    "smoke-battery": {"label": "Smoke alarm battery", "low": 5, "high": 10},
+    "waste": {"label": "Waste disposal", "low": 5, "high": 20},
+    "sundries": {"label": "Workshop sundries (rags, gloves, tape, cable ties, sandpaper)", "low": 5, "high": 10}
+  };
+
+  // The usual ones for each fault: "*" is the rest of that fault type. Sundries are
+  // added to every repair, so they're not listed here.
+  var ELECTRICAL = "terminals contact-cleaner";
+  var RESEAL = "roof-sealant butyl sealant-remover screws";
+  var CAUSE_CONSUMABLES = {
+    "12v": { "*": ELECTRICAL, battery: "terminals battery-protector", cell: "terminals battery-protector",
+      bms: "battery-protector", drain: "fuses terminals", earth: "terminals contact-cleaner wire",
+      wiring: "terminals wire", "smart-alternator": "terminals wire fuses", solar: "terminals wire",
+      panel: "roof-sealant terminals wire screws", "main-fuse": "terminals fuses", charger: "terminals fuses" },
+    fridge: { "*": "terminals", gas: "gas-sealant leak-fluid", thermocouple: "gas-sealant leak-fluid",
+      igniter: "gas-sealant leak-fluid", flue: "gas-sealant leak-fluid", cooling: "foil-tape thermal-paste",
+      ammonia: "foil-tape thermal-paste gas-sealant leak-fluid", freezing: "thermal-paste", fan: "terminals",
+      level: "foil-tape", seal: "seal-glue", latch: "screws", regas: "", element: "terminals thermal-paste",
+      "240": "terminals thermal-paste" },
+    water: { "*": "thread-tape hose-clamps o-rings", power: "terminals fuses", gauge: "terminals silicone",
+      airlock: "thread-tape o-rings", drain: "silicone hose-clamps", "pump-noise": "screws hose-clamps",
+      "tank-leak": "thread-tape hose-clamps silicone", leak: "joiners thread-tape hose-clamps o-rings",
+      frozen: "joiners hose thread-tape hose-clamps", intake: "hose hose-clamps", filter: "o-rings",
+      taste: "tank-sanitiser o-rings", tap: "thread-tape silicone o-rings" },
+    other: { "*": ELECTRICAL, earth: "terminals contact-cleaner wire", wiring: "terminals wire",
+      aftermarket: "terminals wire fuses", tv: "terminals roof-sealant", camera: "terminals silicone",
+      "smoke-alarm": "", washer: "hose-clamps o-rings", "load-knock": "threadlocker",
+      fuse: "fuses terminals", monitor: "terminals" },
+    "240v": { "*": "terminals", "hws-trip": "thread-tape terminals", moisture: "silicone terminals contact-cleaner",
+      "inlet-burnt": "silicone terminals screws", lead: "", polarity: "", cable: "wire terminals", appliance: "" },
+    hotwater: { "*": "gas-sealant leak-fluid", element: "thread-tape terminals o-rings", thermostat: "terminals",
+      board: "terminals", relief: "thread-tape", "switch": "terminals", empty: "thread-tape",
+      tank: "thread-tape gas-sealant leak-fluid silicone", anode: "thread-tape", mix: "thread-tape o-rings" },
+    gas: { "*": "gas-sealant leak-fluid", leak: "gas-sealant leak-fluid gas-olives",
+      pigtail: "gas-sealant leak-fluid", igniter: "terminals", detector: "terminals screws",
+      "diesel-glow": "terminals", "diesel-volts": "terminals", "diesel-fuel": "hose hose-clamps",
+      tap: "gas-sealant leak-fluid gas-olives" },
+    aircon: { "*": "terminals", filter: "coil-cleaner", drain: "coil-cleaner", remote: "",
+      "low-supply": "", "gas-leak": "", reverse: "", compressor: "foil-tape terminals waste",
+      seal: "foil-tape sealant-remover", mounting: "threadlocker", capacitor: "terminals" },
+    brakes: { "*": "brake-cleaner spray-lube", plug: ELECTRICAL, earth: "terminals contact-cleaner wire",
+      wiring: "terminals wire", controller: "terminals wire fuses", lights: "terminals silicone",
+      breakaway: "terminals wire", magnets: "terminals brake-cleaner grease grease-seals split-pins",
+      shoes: "brake-cleaner grease grease-seals split-pins", drum: "brake-cleaner grease grease-seals split-pins",
+      binding: "brake-cleaner grease grease-seals split-pins", adjust: "brake-cleaner spray-lube",
+      bearings: "grease grease-seals split-pins brake-cleaner", tyre: "waste", sway: "", alignment: "spray-lube",
+      spring: "grease threadlocker spray-lube", shock: "threadlocker", coupling: "grease threadlocker",
+      jockey: "grease", legs: "grease spray-lube", chassis: "brake-cleaner waste" },
+    leaks: { "*": RESEAL, plumbing: "joiners thread-tape hose-clamps", aircon: "foil-tape sealant-remover",
+      boot: "seal-glue", door: "seal-glue screws", rot: RESEAL + " waste", delam: RESEAL + " waste",
+      hail: RESEAL + " waste", impact: RESEAL, dust: "silicone backing-rod", cabinet: "seal-glue" },
+    fittings: { "*": "screws silicone-spray", "awning-fabric": "awning-bead silicone-spray screws",
+      "awning-motor": "terminals silicone-spray", "awning-bracket": "silicone screws",
+      hatch: "butyl roof-sealant sealant-remover screws", "window-glass": "butyl roof-sealant sealant-remover screws",
+      "hatch-fan": "terminals", step: "threadlocker grease", poptop: "threadlocker silicone-spray" },
+    toilet: { "*": "toilet-lube", fuse: "terminals", "switch": "terminals", panel: "terminals",
+      pump: "terminals hose-clamps", valve: "hose-clamps o-rings", bowl: "silicone screws hose-clamps",
+      macerator: "hose-clamps silicone o-rings waste" }
+  };
+  // Already in the price of the main part, so they're not charged twice.
+  var PART_INCLUDES = {
+    sealant: "roof-sealant", "bearing-lm": "grease-seals split-pins", "bearing-heavy": "grease-seals split-pins",
+    fuse: "fuses terminals", cable: "wire terminals", "water-fittings": "joiners hose hose-clamps", fixings: "screws"
+  };
+
   // Free checks worth pre-ticking for each cause (builder suggestion only).
   var CAUSE_CHECKS = {
     "12v": {
@@ -603,27 +723,75 @@
     return [Math.min.apply(null, nums), Math.max.apply(null, nums)];
   }
 
-  // Automatic fitted band: primary part price range plus labour hours at
-  // the selected repairer rate range, rounded outward to the nearest $5.
+  // Labour for a fault: the part's usual time, else the fault's own, else the time for
+  // the part that fault usually needs. Anything else picked gets a middling guess.
+  function labourFor(branch, causeId, partId) {
+    if (partId && PART_LABOUR[partId]) return PART_LABOUR[partId];
+    var m = (PART_MATCH[branch] || {})[causeId] || {};
+    var code = new RegExp("(?:^| )" + causeId + ":(\\S)").exec(CAUSE_LABOUR[branch] || "");
+    if (causeId && code) return code[1] === "-" ? "not applicable" : LABOUR[+code[1]];
+    var usual = Object.keys(m).filter(function (id) { return m[id] === "highly" && PART_LABOUR[id]; })[0];
+    if (usual) return PART_LABOUR[usual];
+    return causeId || partId ? LABOUR[2] : "";
+  }
+
+  // The usual consumables for a fault, less anything the main part already covers.
+  function consumablesFor(branch, causeId, partId) {
+    if (!causeId && !partId) return [];
+    if (labourFor(branch, causeId, partId) === "not applicable") return [];
+    var by = CAUSE_CONSUMABLES[branch] || {};
+    var ids = idList(causeId ? (by[causeId] !== undefined ? by[causeId] : by["*"]) : "");
+    var has = idList(PART_INCLUDES[partId]);
+    return ids.concat("sundries").filter(function (id) { return has.indexOf(id) < 0; });
+  }
+
+  // What's allowed for consumables: [low, high]. Nothing for Pulse Checks saved
+  // before they were added, so those keep the price they went out with.
+  function consumablesRange(state) {
+    var low = 0, high = 0;
+    ((state || {}).consumables || []).forEach(function (id) {
+      var c = CONSUMABLES[id];
+      if (c) { low += c.low; high += c.high; }
+    });
+    var other = text((state || {}).consumablesOther) ? parseFloat(state.consumablesOtherCost) : 0;
+    if (other > 0) { low += other; high += other; }
+    return [low, high];
+  }
+
+  // The list in words: "Butyl tape, thread tape and workshop sundries".
+  function consumablesWords(state) {
+    var names = ((state || {}).consumables || []).map(function (id) {
+      return CONSUMABLES[id] && CONSUMABLES[id].label;
+    }).concat(text((state || {}).consumablesOther)).filter(Boolean).map(function (n, i) {
+      return i && /^[A-Z][a-z-]/.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : n;
+    });
+    return names.length < 2 ? names[0] || "" : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+  }
+
+  // Automatic fitted band: primary part price range and consumables plus labour
+  // hours at the selected repairer rate range, rounded outward to the nearest $5.
   function autoBand(state) {
     state = state || {};
+    if (state.partUnset) return null;  // no part picked yet, so there's no price yet
     var part = rankedPartObjects(state)[0];
     var pr = partPriceRange(part, state);
     if (!pr) return null;
+    var used = consumablesRange(state);
     var hrs = LABOUR_HOURS[text(state.labour)];
     if (!hrs) return null;
-    if (pr[0] === 0 && pr[1] === 0 && hrs[0] === 0 && hrs[1] === 0) return null;
+    if (pr[1] === 0 && hrs[1] === 0 && used[1] === 0) return null;
     var rl = parseFloat(state.rateLow), rh = parseFloat(state.rateHigh);
     var rates = (isFinite(rl) && isFinite(rh) && rl > 0 && rh >= rl)
       ? [rl, rh]
       : (RATES[text(state.fixerType)] || RATES[text(state.rateType)] || RATES.mobile).range;
-    var low = Math.floor((pr[0] + hrs[0] * rates[0]) / 5) * 5;
-    var high = Math.ceil((pr[1] + hrs[1] * rates[1]) / 5) * 5;
+    var low = Math.floor((pr[0] + used[0] + hrs[0] * rates[0]) / 5) * 5;
+    var high = Math.ceil((pr[1] + used[1] + hrs[1] * rates[1]) / 5) * 5;
     if (high < low) high = low;
     return {
       text: low === high ? "$" + low : "$" + low + "\u2013$" + high,
       low: low, high: high,
       partLow: pr[0], partHigh: pr[1],
+      usedLow: used[0], usedHigh: used[1],
       rateLow: rates[0], rateHigh: rates[1]
     };
   }
@@ -1539,6 +1707,7 @@
     function partLineFor(part, state) {
       var label = part.id === "__custom__"
         ? (text(state.partOther) || part.label) : part.label;
+      if (state.partUnset) return "Likely part: not picked yet.";
       if (part.id === "none") {
         return "Likely part: none \u2013 this is a repair job, not a replacement.";
       }
@@ -1587,6 +1756,7 @@
       (withState(state.located) || "to confirm") + ", " +
       (text(state.moving) || "stationary") + "."
     );
+    if (consumablesWords(state)) lines.push("Consumables to allow for: " + consumablesWords(state) + ".");
     lines.push(needsPart(state) ? "Please quote supply and fit as one fitted price."
       : "Repair only, no new part expected. Please quote your labour as one price.");
     return lines;
@@ -1697,6 +1867,12 @@
       text: "Labour: " + (text(state.labour) || "not set") +
         (text(state.labourNote) ? ", " + sentence(state.labourNote) : "")
     });
+    var used = consumablesRange(state), usedWords = consumablesWords(state);
+    if (usedWords) {
+      s6.push({ kind: "p", text: "Consumables allowed for: " + usedWords +
+        (used[1] ? ". About " + (used[0] === used[1] ? dollars(used[0])
+          : dollars(used[0]) + "\u2013" + dollars(used[1])) + ", already in the price range below." : ".") });
+    }
     var band = fittedBand(state);
     // A signed-in repairer sees the range at their own hourly rate, the same
     // one as their quote slider; everyone else sees the general range.
@@ -1704,7 +1880,7 @@
     s6.push({
       kind: "band",
       text: own ? own.text : band ? band : "not set",
-      note: own ? own.note : needsPart(state) ? " fitted" : " labour only"
+      note: own ? own.note : needsPart(state) ? " fitted" : usedWords ? " labour and consumables" : " labour only"
     });
     if (text(state.higherIf)) {
       s6.push({ kind: "p", text: "Could go higher if: " + sentence(state.higherIf) });
@@ -1818,9 +1994,9 @@
     if (band) {
       ownerNext.push({ kind: "p", cls: "letter-price",
         text: "Estimated cost to fix it: " + band + (!partLabels.length
-          ? " for labour. This is a repair, so I don't expect you'll need a new part."
-          : partLabels.length === 1 ? ", including the part and fitting it."
-          : ", including parts and fitting.") });
+          ? " for labour" + (usedWords ? " and materials" : "") + ". This is a repair, so I don't expect you'll need a new part."
+          : (partLabels.length === 1 ? ", including the part" : ", including parts") +
+            (usedWords ? ", materials and fitting." : partLabels.length === 1 ? " and fitting it." : " and fitting.")) });
     }
     if (diy && diy.id !== "owner" && !text(state.diyOther)) {
       ownerNext.push({ kind: "p",
@@ -2016,6 +2192,7 @@
                " for this cause.");
       }
     }
+    if (state.partUnset) w.push("No part picked, so there's no price. Pick one, or \"No part\" if it's a repair.");
     if (!text(state.change)) w.push("Section 9 is empty, and it is the best line in the document.");
     if (!text(state.located)) w.push("Brief has no location.");
     return w;
@@ -2052,6 +2229,14 @@
     PART_LABOUR: PART_LABOUR,
     CAUSE_CHECKS: CAUSE_CHECKS,
     autoBand: autoBand,
+    labourFor: labourFor,
+    CONSUMABLES: CONSUMABLES,
+    CAUSE_CONSUMABLES: CAUSE_CONSUMABLES,
+    PART_INCLUDES: PART_INCLUDES,
+    CAUSE_LABOUR: CAUSE_LABOUR,
+    consumablesFor: consumablesFor,
+    consumablesRange: consumablesRange,
+    consumablesWords: consumablesWords,
     partPriceWords: partPriceWords,
     PART_PRICES: PART_PRICES,
     assemble: assemble,

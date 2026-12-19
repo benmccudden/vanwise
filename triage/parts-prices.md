@@ -384,7 +384,41 @@ axles, two batteries), type your own price.
 
 ---
 
-## 5. Keeping it true
+## 5. Consumables
+
+What a job uses up. The price in the builder (`CONSUMABLES` in `tools/report-assemble.js`)
+is **what one job uses**, not the whole can or roll, so it is our estimate worked from the
+shelf prices below. Checked 19 Dec 2026, from retailers' listings.
+
+| Consumable | Allowed on a job | Shelf price seen |
+|---|---|---|
+| Roof and seam sealant | $19 to $38 | Same as the Caravan sealant part, one tube |
+| Silicone | $7 to $18 | Parfix 300g $6.99, Selleys 300g $17.45 (Bunnings) |
+| Butyl tape | $9 to $19 | 20mm x 10m roll $18.70 (The Boat Warehouse); 13mm strip roll $17.70 (Everything Caravans) |
+| Bearing and coupling grease | $5 to $10 | 450g: Nulon $14.99 (Bunnings), Penrite $30.99 (Supercheap Auto) |
+| Grease seals | $10 to $30 | $4.95 to $25.85 each (Couplemate) |
+| Split pins and dust caps | $5 to $20 | Dust caps $4 to $9.35 each (Hunts Marine, Couplemate); split pins $9.99 a pack (BCF) |
+| Brake cleaner | $10 to $18 | SCA 400g $9.99, Bendix 400g $15.99, CRC 350g $17.99 (Supercheap Auto) |
+| Spray lubricant, silicone spray | $4 to $8 | WD-40 Specialist silicone 300g $13.95 (Bunnings) |
+| Thread locker | $2 to $5 | Loctite 243 10ml $17.40 (Bunnings) |
+| Contact cleaner | $4 to $9 | 350g: $17.95 (Altronics), $24.95 (Jaycar), $32.99 (Autopro) |
+| Water pipe joiners | $9 to $18 | John Guest 12mm joiner $9 (Caravan Camping Sales), tee $8.50 (Harvok) |
+| Water tank sanitiser | $19 to $27 | Camec Tank Cleen 200g $18.90 (Outback Equipment), $25.99 (BCF) |
+| Hot water descaler | $8 to $49 | Truma tablets $48 to $49 (Sunrise International, My Generator); the low end, plain citric acid, is an estimate |
+| Gas thread sealant | $2 to $5 | Yellow gas tape $4.75 to $7 (Double Bay Hardware, Road Tech, Tucker) |
+| Gas leak detection fluid | $3 to $6 | Tradeflame 125ml $9.95 (Bunnings) |
+| Coil cleaner | $12 to $30 | 500ml $43.95 to $74.95 (HVACShop) |
+| Awning rope or beading | $5 to $15 | 8mm rope $1.35 to $2.70 a metre (Road Tech); no price found for beading |
+
+**No shelf price found, so these are estimates:** sealant remover, backing rod, screws and
+rivets, spare fuses, crimp terminals and heat shrink, cable and conduit, battery terminal
+protector, thread tape, hose clamps, short hose, O-rings, copper olives, foil tape, thermal
+paste, seal adhesive, toilet seal lubricant, smoke alarm battery, waste disposal, workshop
+sundries. Replace them with what you and your repairers actually pay.
+
+---
+
+## 6. Keeping it true
 
 - **Recheck quarterly**, or before any month where you write more than ten reports. Update
   the date, not the whole row.

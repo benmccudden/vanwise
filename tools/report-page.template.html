@@ -297,6 +297,13 @@
   .checks label:has(input:checked) {
     border-color: var(--accent); background: #eefbfd;
   }
+  .used-up { margin: 18px 0 6px; }
+  .used-h { font-size: 15px; font-weight: 650; margin: 0 0 4px; }
+  #f-used label { justify-content: flex-start; }
+  #f-used .used-price { margin-left: auto; color: var(--muted); white-space: nowrap; }
+  #used-more { margin-top: 10px; }
+  .used-other { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; }
+  .used-total { margin: 10px 0 0; font-weight: 600; }
 
   /* ---------- the builder, in the same frame as the job pages ---------- */
   .auto-note { background: #e6f9fc; border: 1px solid #bdeef5; border-radius: 12px; padding: 14px 18px; margin-bottom: 14px; }
@@ -908,13 +915,24 @@ __SITE_CHROME__
           <select id="f-part"></select>
           <input id="f-part-other" type="text">
         </div>
+        <div class="used-up">
+          <h3 class="used-h">Consumables</h3>
+          <div class="hint" style="margin-top:0">The usual ones for this fault are ticked. Prices are what one job uses, not a whole can or roll.</div>
+          <div class="checks" id="f-used"></div>
+          <button type="button" class="ghost" id="used-more" aria-expanded="false">Show all consumables</button>
+          <div class="used-other">
+            <div><label for="f-used-other">Anything else</label><input id="f-used-other" type="text" placeholder="Name"></div>
+            <div><label for="f-used-cost">Cost ($)</label><input id="f-used-cost" type="text" inputmode="decimal"></div>
+          </div>
+          <p class="used-total" id="used-total" aria-live="polite"></p>
+        </div>
         <div><label for="f-labour">Labour</label><select id="f-labour"></select></div>
         <div><label for="f-band-exact">Fitted price band</label>
              <input id="f-band-exact" type="text" placeholder="$250–$450"></div>
         <div class="hidden-field"><select id="f-band"></select></div>
         <div><label for="f-fixer">Who should fix it</label><select id="f-fixer"></select></div>
         <button type="button" class="ghost icon-btn" id="band-auto-btn" aria-label="Use automatic band" title="Use automatic band"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg></button>
-        <p class="hint">Automatic band uses the part price plus labour at the selected fixer's rate. Type your own exact band to override it.</p>
+        <p class="hint">The automatic price is the part, the consumables, and labour at the selected fixer's rate. Type your own exact band to override it.</p>
         <label for="f-higher">Could go higher if</label>
         <textarea id="f-higher" rows="2"></textarea>
       </fieldset>
@@ -1160,6 +1178,7 @@ __ASSEMBLE__
   var bandManual = false, lastAutoBand = "";
   var labourTouched = false, diyTouched = false, safetyTouched = false;
   var fixerTouched = false;
+  var usedTouched = false, usedPicked = [], usedAll = false;
   var legacyLabourNote = "", legacyMoving = "";
 
   function rankedCauseLabels() {
@@ -1243,6 +1262,40 @@ __ASSEMBLE__
     if (autoDraft.needsBrand) box.appendChild(el("p", "", "The part depends on the brand, and they didn't give one that matches, so no part is picked."));
     if (autoDraft.stop) box.appendChild(el("p", "", "Safety is set to stop using it, because of what they told you or the faults it could be."));
     box.hidden = false;
+  }
+
+  // Labour and consumables follow the fault and the part until they're changed by hand.
+  function suggestJob() {
+    if (READONLY) return;
+    var p0 = rankedState.part[0] || "", cid = causeIdFor(primaryCauseLabel()) || "";
+    var pid = p0 === CUSTOM_KEY ? "" : p0, any = p0 || primaryCauseLabel();
+    if (!labourTouched) $("f-labour").value = any ? R.labourFor(branch(), cid, pid || "other-part") : "";
+    if (!usedTouched) usedPicked = any ? R.consumablesFor(branch(), cid, pid || "other-part") : [];
+    renderUsed();
+  }
+
+  function renderUsed() {
+    var host = $("f-used");
+    host.innerHTML = "";
+    var usual = R.consumablesFor(branch(), causeIdFor(primaryCauseLabel()) || "", primaryPartId());
+    Object.keys(R.CONSUMABLES).forEach(function (id) {
+      var on = usedPicked.indexOf(id) >= 0;
+      if (!on && !usedAll && usual.indexOf(id) < 0) return;
+      var c = R.CONSUMABLES[id], lab = el("label"), box = document.createElement("input");
+      box.type = "checkbox"; box.value = id; box.checked = on;
+      box.addEventListener("change", function () {
+        usedTouched = true;
+        usedPicked = usedPicked.filter(function (x) { return x !== id; });
+        if (box.checked) usedPicked.push(id);
+        render();
+      });
+      lab.appendChild(box);
+      lab.appendChild(el("span", "", c.label));
+      lab.appendChild(el("span", "used-price", "$" + c.low + " to $" + c.high));
+      host.appendChild(lab);
+    });
+    $("used-more").textContent = usedAll ? "Show fewer" : "Show all consumables";
+    $("used-more").setAttribute("aria-expanded", usedAll);
   }
 
   function suggestSafety() {
@@ -1437,11 +1490,8 @@ __ASSEMBLE__
         $("f-part").value = "";
         $("f-part-other").value = "";
       }
-      if (p0 && p0 !== CUSTOM_KEY && !labourTouched) {
-        var sug = (R.PART_LABOUR || {})[p0];
-        if (sug) $("f-labour").value = sug;
-      }
     }
+    suggestJob();
     suggestSafety();
     suggestDiy();
     suggestFixer();
@@ -2010,6 +2060,10 @@ __ASSEMBLE__
       bandManual = false;
       render();
     });
+    $("used-more").addEventListener("click", function () {
+      usedAll = !usedAll;
+      renderUsed();
+    });
     $("f-labour").addEventListener("change", function () {
       labourTouched = true;
       suggestDiy();
@@ -2157,6 +2211,11 @@ __ASSEMBLE__
         : (rankedState.part.length ? "" : $("f-part-other").value),
       rankedCauses: rankedCauseLabels(),
       rankedParts: rankedState.part.slice(),
+      partUnset: !rankedState.part.length && !$("f-part").value,
+      consumables: usedPicked.slice(),
+      consumablesOther: $("f-used-other").value,
+      consumablesOtherCost: $("f-used-cost").value.replace(/[^\d.]/g, ""),
+      consumablesManual: usedTouched,
       labour: $("f-labour").value,
       fixerType: $("f-fixer").value,
       rateType: $("f-fixer").value,
@@ -2207,7 +2266,13 @@ __ASSEMBLE__
     // Only an explicit override counts as typed; older saves follow labour x rate.
     bandManual = s.bandManual === true;
     lastAutoBand = "";
-    labourTouched = s.labourManual !== undefined ? !!s.labourManual : !!s.labour;
+    // One that's already published keeps the labour and consumables it went out with.
+    var out = !!DATA.meta.published;
+    labourTouched = out || (s.labourManual !== undefined ? !!s.labourManual : !!s.labour);
+    usedTouched = out || !!s.consumablesManual;
+    usedPicked = (s.consumables || []).filter(function (id) { return R.CONSUMABLES[id]; });
+    $("f-used-other").value = s.consumablesOther || "";
+    $("f-used-cost").value = s.consumablesOtherCost || "";
     diyTouched = s.diyManual !== undefined ? !!s.diyManual : !!(s.diy || s.diyOther);
     safetyTouched = s.safetyManual !== undefined ? !!s.safetyManual : !!s.safety;
     fixerTouched = s.fixerManual !== undefined ? !!s.fixerManual
@@ -2305,7 +2370,8 @@ __ASSEMBLE__
     });
     if (!rankedState.part.length) {
       if (s.partOther && customState.part) rankedState.part.push(CUSTOM_KEY);
-      else if (s.part) rankedState.part.push(s.part);
+      // No part picked yet is not the same as "No part".
+      else if (s.part && !((Array.isArray(s.rankedParts) || !rankedState.cause.length) && s.part === "none" && !DATA.meta.published)) rankedState.part.push(s.part);
     }
     syncPrimaryFields("cause");
     syncPrimaryFields("part");
@@ -2507,8 +2573,13 @@ __ASSEMBLE__
     if (READONLY) return;
     var auto = R.autoBand(read());
     var disp = $("auto-band");
+    var used = R.consumablesRange(read());
+    $("used-total").textContent = used[1] ? "Allowing $" + used[0] + " to $" + used[1] + " for consumables" : "";
+    $("f-band-exact").placeholder = read().partUnset ? "Pick a part first" : "$250\u2013$450";
     if (!auto) {
       if (disp) disp.textContent = "n/a";
+      // Don't leave the last price showing once there's nothing to work it out from.
+      if (!bandManual && !DATA.meta.published) $("f-band-exact").value = $("f-band").value = lastAutoBand = "";
       return;
     }
     if (disp) disp.textContent = auto.text;

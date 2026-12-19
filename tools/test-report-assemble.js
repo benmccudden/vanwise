@@ -511,6 +511,28 @@ want(R.autoBand(pump).partLow === 140 && R.autoBand(Object.assign({ device: "" }
 ["plug12", "plug7", "plug7-large", "plug7-small", "plug13", "plug-combo"].forEach((id) =>
   [["12v", "feed"], ["fridge", "feed"], ["brakes", "plug"], ["brakes", "lights"]].forEach((c) =>
     want(R.PART_MATCH[c[0]][c[1]][id] && R.partsFor(c[0]).some((p) => p.id === id), id + ": not offered for " + c.join(" "))));
+// Labour and consumables: every fault gets both without anyone typing them.
+R.BRANCHES.forEach((b) => R.CAUSE_OPTIONS[b.id].forEach((c) => {
+  ["", "none"].concat(Object.keys(R.PART_MATCH[b.id][c.id] || {})).forEach((p) => {
+    want(R.LABOUR.includes(R.labourFor(b.id, c.id, p)), b.id + " " + c.id + " " + p + ": no labour");
+    const used = R.consumablesFor(b.id, c.id, p);
+    want(used.every((id) => R.CONSUMABLES[id]), b.id + " " + c.id + ": unknown consumable in " + used);
+    want(new Set(used).size === used.length, b.id + " " + c.id + ": a consumable twice");
+    want(!used.some((id) => (R.PART_INCLUDES[p] || "").split(" ").includes(id)), p + ": charged twice");
+  });
+}));
+Object.keys(R.CAUSE_CONSUMABLES).forEach((b) => Object.keys(R.CAUSE_CONSUMABLES[b]).forEach((c) =>
+  want(c === "*" || R.CAUSE_OPTIONS[b].some((o) => o.id === c), b + " " + c + ": consumables for no fault")));
+Object.keys(R.CAUSE_LABOUR).forEach((b) => R.CAUSE_LABOUR[b].split(" ").forEach((x) =>
+  want(R.CAUSE_OPTIONS[b].some((o) => o.id === x.split(":")[0]), b + " " + x + ": labour for no fault")));
+const roof = { device: "", rankedParts: ["none"], labour: "1\u20131.5 hours", rateType: "mobile", consumables: ["butyl", "sundries"] };
+want(R.autoBand(roof).text === "$110\u2013$255", "consumables are in the price: " + R.autoBand(roof).text);
+want(R.autoBand(Object.assign({}, roof, { consumablesOther: "Paint", consumablesOtherCost: "20" })).text === "$130\u2013$275", "a typed consumable is in the price");
+want(R.autoBand(Object.assign({}, roof, { partUnset: true })) === null, "no price until a part is picked");
+const roofOut = R.assemble(Object.assign({ branch: "leaks", diy: "licensed" }, roof));
+const pageOf = (who) => JSON.stringify(roofOut.pages.filter((p) => p.audience === who));
+want(/for labour and materials/.test(pageOf("owner")) && !/[Bb]utyl/.test(pageOf("owner")), "owners see materials, not a shopping list");
+want(/Consumables allowed for: Butyl tape and workshop sundries/.test(pageOf("repairer")), "repairers see the list");
 draftFails.slice(0, 20).forEach((f) => console.log("DRAFT FAIL " + f));
 if (draftFails.length) process.exit(1);
 
