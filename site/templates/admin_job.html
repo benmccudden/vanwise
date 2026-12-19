@@ -87,7 +87,7 @@
 
     {% if job.amount_cents %}
     <section class="card" id="payment" aria-label="Payment">
-      <h2>Payment</h2>
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6.5 15h4"/></svg>Payment</h2>
       <p>{% if job.paid %}{{ stage_pill('complete', label='paid') }} ${{ job.amount_cents // 100 }}{% if job.payment_ref %} &middot; {{ job.payment_ref }}{% endif %}{% else %}{{ stage_pill('unpaid') }} ${{ job.amount_cents // 100 }} owing{% endif %}</p>
       <form method="post">
         <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -160,9 +160,11 @@
           <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Booking</h2>
           {% if bookings %}
             {% for a in bookings %}
-            <div class="ref-item">
+            <div class="ref-item{{ ' booking-row' if a.tile }}">
+              {% if a.tile %}<span class="job-when-day tl-tile{{ ' is-today' if a.is_today }}"><span>{{ a.tile[0] }}</span> <b>{{ a.tile[1] }}</b> <span>{{ a.tile[2] }}</span></span>{% endif %}
+              <div class="booking-main">
               <div class="ref-top">
-                <b>{{ a.date_label }} &middot; {{ a.slot_label }}</b>
+                <b>{% if not a.tile %}{{ a.date_label }} &middot; {% endif %}{{ a.slot_label }}</b>
                 {{ stage_pill({'done': 'complete', 'scheduled': 'booked', 'cancelled': 'cancelled'}.get(a.status, 'quoted'), label={'done': 'completed', 'scheduled': 'booked'}.get(a.status, a.status)) }}
               </div>
               <p class="muted ref-meta">{{ a.business or 'No repairer yet' }}{% if a.notes %} &middot; {{ a.notes }}{% endif %}</p>
@@ -205,6 +207,7 @@
                 {% endif %}
               </div>
               {% endif %}
+              </div>
             </div>
             {% endfor %}
           {% else %}

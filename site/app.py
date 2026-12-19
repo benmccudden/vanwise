@@ -6234,7 +6234,9 @@ def _repairer_area_tip(job, repairer_id):
 def _appt_view(row):
     d = dict(row)
     try:
-        d["date_label"] = datetime.date.fromisoformat(d["appt_date"]).strftime("%a " + DAY_FMT)
+        day = datetime.date.fromisoformat(d["appt_date"])
+        d["date_label"] = day.strftime("%a " + DAY_FMT)
+        d["tile"], d["is_today"] = (f"{day:%a}", day.day, f"{day:%b}"), day == datetime.date.today()
     except ValueError:
         d["date_label"] = d.get("appt_date") or ""
     start_time = d.get("start_time") or ""

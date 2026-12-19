@@ -1477,6 +1477,9 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
 .tl-head::before { content: ""; position: absolute; left: 22px; top: 7px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; background: var(--accent); border: 3px solid #fff; box-shadow: 0 0 0 2px var(--accent); }
 .tl-day { position: relative; display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 12px; }
 .tl-tile { display: flex; flex-direction: column; align-items: center; padding: 8px 0; box-sizing: border-box; background: #fff; border: 1px solid var(--line); border-radius: 11px; color: var(--accent); line-height: 1.15; }
+.booking-row { display: flex; gap: 14px; align-items: flex-start; }
+.booking-row > .tl-tile { flex: 0 0 56px; }
+.booking-main { flex: 1; min-width: 0; }
 .tl-tile b { font-size: 1.5em; font-weight: 800; }
 .tl-tile.is-today { background: var(--accent); border-color: var(--accent); color: #fff; }
 .tl-dot { width: 10px; height: 10px; margin: 18px 0 0 24px; border-radius: 50%; background: #9fb0bd; }
