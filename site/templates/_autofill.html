@@ -123,5 +123,25 @@
     b.addEventListener("click", function () { note.textContent = fill(form) || ""; });
     bar.appendChild(b); bar.appendChild(note); form.insertBefore(bar, form.firstChild);
   });
+
+  /* Clerk's sign-up step (owners, and step 1 for repairers). Always the same
+     password, so the made-up accounts can be logged in to again. */
+  var mount = document.getElementById("auth"), PASS = "vanpulse-testing";
+  if (mount && /signup$/.test(location.pathname)) {
+    var bar = document.createElement("div"), b = document.createElement("button"), note = document.createElement("span");
+    bar.className = "autofill"; b.type = "button"; b.textContent = "Auto fill (testing)"; note.setAttribute("role", "status");
+    b.addEventListener("click", function () {
+      var mail = mount.querySelector('input[name="emailAddress"]'), pass = mount.querySelector('input[name="password"]');
+      if (!mail) { note.textContent = "Wait for the boxes to load, then press again."; return; }
+      var put = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+      [[mail, person().email], [pass, PASS]].forEach(function (x) {
+        if (!x[0] || !open(x[0])) return;
+        put.call(x[0], x[1]); x[0].dataset.auto = x[1];
+        x[0].dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      note.textContent = "Password: " + PASS;
+    });
+    bar.appendChild(b); bar.appendChild(note); mount.parentNode.insertBefore(bar, mount);
+  }
 })();
 </script>
