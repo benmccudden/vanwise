@@ -35,6 +35,7 @@
             <a href="{{ url_for('repairer_licences') }}">Licences</a>
             <a href="{{ url_for('account_logout') }}">Log out</a>
             {% else %}
+            <a href="{{ url_for('owner_dashboard') }}">Your dashboard</a>
             <a href="{{ url_for('account_logout') }}">Log out</a>
             {% endif %}
           </span>

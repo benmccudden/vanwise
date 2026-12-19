@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ job.van or 'Your job' }} &middot; {{ brand }}{% endblock %}
+{% block title %}{{ 'Dashboard' if logged_in else job.van or 'Your job' }} &middot; {{ brand }}{% endblock %}
 {% block bodyclass %}admin-page{% endblock %}
 
 {% block content %}
@@ -244,7 +244,7 @@
 
 
     <div class="card" id="messages" style="order:35">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Messages</h2>
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Messages{% if unread %} <span class="todo-count">{{ unread }} new</span>{% endif %}</h2>
       {% set last = messages[-1] if messages else None %}
       {% if last %}
       <p class="msg-preview"><b>{{ 'You' if last.role == 'owner' else last.label }}:</b> {{ last.body }}</p>
@@ -272,6 +272,40 @@
         <button class="btn quiet" type="submit">Add to this job</button>
       </form>
     </div>
+    {% endif %}
+
+    {% macro other_row(j) %}
+      <a class="ref-item owner-job-row" href="{{ j.task.href if j.task else url_for('status', token=j.token) }}">
+        <span class="ref-top">
+          <b>{{ j.van or j.category or 'Your van' }}</b>
+          {{ stage_pill(j.stage, 'owner', stage_label(j.stage, 'owner')|svc(j)) }}
+        </span>
+        <span class="muted ref-meta">{{ j.category }} &middot; {% if j.booked %}Booked {{ j.booked.date_label }}, {{ j.booked.slot_label }}{% if j.booked.business %} with {{ j.booked.business }}{% endif %}{% else %}Sent {{ pretty(j.created_at) }}{% endif %}</span>
+        {% if j.task %}<span class="owner-job-todo">{{ j.task.title }} &rarr;</span>{% endif %}
+      </a>
+    {% endmacro %}
+    {% if others %}
+    <section class="card" id="other-jobs" aria-label="Your other jobs" style="order:{{ 0 if others|selectattr('task')|list else 32 }}">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Your other job{{ '' if others|length == 1 else 's' }}</h2>
+      {% for j in others %}{{ other_row(j) }}{% endfor %}
+    </section>
+    {% endif %}
+    {% if finished_jobs %}
+    <section class="card" aria-label="Finished jobs" style="order:55">
+      <details class="completed-section owner-finished">
+        <summary>Finished jobs <span class="todo-count">{{ finished_jobs|length }}</span></summary>
+        {% for j in finished_jobs %}{{ other_row(j) }}{% endfor %}
+      </details>
+    </section>
+    {% endif %}
+    {% if logged_in %}
+    <section class="card" aria-label="Need something else?" style="order:60">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Need something else?</h2>
+      <div class="btn-row">
+        <a class="btn quiet" href="{{ url_for('start') }}">Get another Pulse Check</a>
+        <a class="btn quiet" href="{{ url_for('start', need='service') }}">Get service quotes</a>
+      </div>
+    </section>
     {% endif %}
 
   </div>

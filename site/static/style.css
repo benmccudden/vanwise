@@ -1305,7 +1305,6 @@ body.wizard-bg {
 .loggedin-bottomnav a:hover { color: var(--accent); }
 .loggedin-bottomnav a.on { color: var(--accent); background: var(--accent-soft); }
 .loggedin-bottomnav.type-concierge a.on { color: #1f6b46; background: #e2f2e7; }
-.loggedin-bottomnav.type-owner a.on { color: #9a5a13; background: #fdf1e0; }
 .loggedin-bottomnav .bn-icon { font-size: 1.5em; line-height: 1; font-weight: 800; }
 .loggedin-bottomnav .bn-badge {
   position: absolute; top: 2px; right: 10px;
@@ -1503,6 +1502,7 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
 
 /* Lists: completed jobs tucked into their own section */
 .completed-section { margin-top: 18px; }
+.completed-section.owner-finished { margin: 0; }
 .completed-section > summary { cursor: pointer; font-weight: 700; color: var(--ink-soft); padding: 10px 2px;
   display: flex; align-items: center; gap: 8px; list-style: none; }
 .completed-section > summary::-webkit-details-marker { display: none; }
@@ -1600,6 +1600,7 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
 /* Owner Pulse Check cards are whole-card links: no underline */
 a.owner-job-row, a.owner-job-row:hover, a.owner-job-row * { text-decoration: none; }
 a.owner-job-row { display: block; color: inherit; }
+.owner-job-todo { display: block; margin-top: 4px; font-weight: 650; color: var(--brand-teal); }
 /* Owner: quote received, compact */
 .quote-box { border: 1px solid var(--line, #e3e7ea); border-radius: 12px; padding: 12px 14px; margin-top: 10px; }
 .quote-box-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

@@ -1,62 +1,25 @@
 {% extends "base.html" %}
+{# An owner with no jobs yet. Once they have one, the dashboard is status.html. #}
 {% block title %}Dashboard &middot; {{ brand }}{% endblock %}
 {% block bodyclass %}admin-page{% endblock %}
 
 {% block content %}
 <section class="section-tight type-owner-page">
   <div class="wrap-wide job-page-wrap">
-
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}
         <div class="flash {{ category }}">{{ message }}</div>
       {% endfor %}
     {% endwith %}
-
-    <div class="dash-head">
-      <h1>Dashboard</h1>
-    </div>
-
-    {% set no_jobs = not jobs %}{% include "_todo_card.html" %}
-
-    {% set visits = jobs|selectattr('next_appt')|list %}
-    {% if visits %}
-    <section class="card" aria-label="Upcoming bookings">
-      <h2>Upcoming bookings</h2>
-      {% for job in visits %}
-      <div class="ref-item">
-        <div class="ref-top">
-          <b>{{ job.next_appt.date_label }} &middot; {{ job.next_appt.slot_label }}</b>
-        </div>
-        <p class="muted ref-meta"><a href="{{ url_for('status', token=job.token) }}">{{ job.van or job.category }}</a>{% if job.next_appt.business %} &middot; {{ job.next_appt.business }}{% endif %}</p>
+    <div class="dash-head"><h1>Dashboard</h1></div>
+    <section class="card" aria-label="Get started">
+      <h2>What do you need?</h2>
+      <p>Got a fault? Tell Ben what it&rsquo;s doing. He&rsquo;ll say what&rsquo;s likely wrong, if it&rsquo;s safe, and what it should cost.</p>
+      <div class="btn-row">
+        <a class="btn" href="{{ url_for('start') }}">Get a Pulse Check</a>
+        <a class="btn quiet" href="{{ url_for('start', need='service') }}">Get service quotes</a>
       </div>
-      {% endfor %}
     </section>
-    {% endif %}
-
-    {% if jobs %}
-    <section class="card" aria-label="Your jobs">
-      <h2>Your jobs</h2>
-      {% macro owner_row(job) %}
-      {% set b = job.booked_ref %}
-      <a class="ref-item owner-job-row" href="{{ url_for('status', token=job.token) }}">
-        <span class="ref-top">
-          <b>{{ job.van or job.category or 'Your van' }}</b>
-          {{ stage_pill(job.stage, 'owner') }}
-        </span>
-        <span class="muted ref-meta">{{ job.category }}{% if job.suburb %} &middot; {{ job.suburb|with_state }}{% endif %} &middot; Started {{ pretty(job.created_at) }}</span>
-      </a>
-      {% endmacro %}
-      {% for job in active_jobs %}{{ owner_row(job) }}{% endfor %}
-      {% if not active_jobs %}<p class="muted" style="margin:0">Nothing in progress.</p>{% endif %}
-      {% if completed_jobs %}
-      <details class="completed-section">
-        <summary>Completed <span class="todo-count">{{ completed_jobs|length }}</span></summary>
-        {% for job in completed_jobs %}{{ owner_row(job) }}{% endfor %}
-      </details>
-      {% endif %}
-    </section>
-    {% endif %}
-
   </div>
 </section>
 {% endblock %}

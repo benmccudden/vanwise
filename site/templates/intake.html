@@ -6,6 +6,7 @@
 {% block content %}
 <section class="section-tight">
   <div class="wrap">
+    {% if session.get('owner') %}<p class="back-line"><a href="{{ url_for('owner_dashboard') }}">&larr; Back to your dashboard</a></p>{% endif %}
     <p class="eyebrow"><span data-fix>{{ 'Pulse Check &middot; $'|safe ~ price if price else 'Free Pulse Check' }}</span><span data-service hidden>Free service quotes</span></p>
     <h1>Tell me about the van</h1>
     <p class="lede">One short question at a time. It takes about five minutes, and your answers are kept if you need to stop.</p>

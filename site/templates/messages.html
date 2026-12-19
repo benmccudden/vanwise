@@ -9,7 +9,7 @@
     <div class="dash-head">
       <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>{% set t_owner = (conversation.name.split()[0] if actor[0] == 'repairer' and conversation.name else conversation.name or '') %}{% if t_owner %}{{ t_owner }} · {% endif %}{{ conversation.van or 'Your van' }}</h1>
     </div>
-    <p class="back-line" style="margin-bottom:14px">{% if link_token %}<a href="{{ url_for('status', token=link_token) }}">&larr; Back to your job</a>{% else %}<a href="{{ url_for('messages_inbox') }}">&larr; All messages</a>{% endif %}</p>
+    <p class="back-line" style="margin-bottom:14px">{% if link_token %}<a href="{{ url_for('status', token=link_token) }}">&larr; {{ 'Back to your dashboard' if session.get('owner') else 'Back to your job' }}</a>{% else %}<a href="{{ url_for('messages_inbox') }}">&larr; All messages</a>{% endif %}</p>
 
     <div class="card" id="messages">
       <p class="muted" style="margin-top:0">{{ conversation.category }}{% if conversation.suburb %} &middot; {{ conversation.suburb|with_state }}{% endif %}{% if actor[0] == 'admin' %} &middot; Job {{ conversation.id }}{% endif %}</p>
@@ -40,6 +40,7 @@
     <div class="dash-head">
       <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Messages</h1>
     </div>
+    {% if actor[0] == 'owner' %}<p class="back-line" style="margin-bottom:14px"><a href="{{ url_for('owner_dashboard') }}">&larr; Back to your dashboard</a></p>{% endif %}
 
     {% if conversations %}
       {% for c in conversations %}

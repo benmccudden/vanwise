@@ -963,7 +963,7 @@ def _switch_target(path, account, job):
     if bare == "/owner/bookings" or (bare.endswith("/jobs") and "view=calendar" in path):
         return {"admin": url_for("admin", view="calendar"),
                 "repairer": url_for("repairer_briefs", view="calendar"),
-                "owner": url_for("owner_calendar")}[account]
+                "owner": url_for("owner_dashboard")}[account]
     if bare in ("/concierge/jobs", "/repairer/jobs"):
         return {"admin": url_for("admin"), "repairer": url_for("repairer_briefs"),
                 "owner": url_for("owner_dashboard")}[account]
@@ -2537,6 +2537,24 @@ def status(token):
     if not job:
         abort(404)
     _mark_messages_read(job["id"], "owner")
+    return _owner_page(job)
+
+
+def _owner_page(job):
+    """The owner's one page: this job in full and, when they're logged in,
+    their other jobs underneath. Their private job link opens the same page."""
+    mine = _scoped_jobs(("owner", "owner", "")) if session.get("owner") else []
+    logged_in = any(j["id"] == job["id"] for j in mine)
+    others, todo = [], {}
+    if logged_in:
+        for t in _attention():
+            todo.setdefault(t["job_id"], t)
+        for j in mine:
+            if j["id"] != job["id"]:
+                refs = db.referrals(con, j["id"])
+                booked = next((_appt_view(a) for a in db.appointments_for_job(con, j["id"]) if a["status"] == "scheduled"), None)
+                others.append(dict(j, rank=_owner_rank(j, refs), stage=_job_stage(j, refs), task=todo.get(j["id"]), booked=booked))
+        others.sort(key=lambda j: j["rank"])
     files = db.uploads(con, job["id"])
     names = {x["id"]: (x["business"] or x["name"]) for x in db.repairers(con)}
     messages = _job_messages(job["id"], names, job["name"] or "Owner", ("owner", "owner", ""))
@@ -2555,6 +2573,9 @@ def status(token):
                            today_iso=datetime.date.today().isoformat(),
                            price=price_of(job["amount_cents"]),
                            payment_url=os.environ.get("PAYMENT_URL", "").strip(),
+                           logged_in=logged_in, others=[j for j in others if j["rank"] < 90],
+                           finished_jobs=[j for j in others if j["rank"] >= 90],
+                           unread=_unread_messages(job["id"], ("owner", "owner", "")) if logged_in else 0,
                            csrf=csrf_token())
 
 
@@ -2700,34 +2721,11 @@ def status_report(token):
 @app.get("/owner")
 @owner_required
 def owner_dashboard():
-    email = (session.get("owner_email") or "").strip().lower()
-    jobs = []
-    rows = []
-    if session.get("test_switch"):
-        rows = con.execute(
-            "SELECT * FROM jobs WHERE stopped = 0"
-            " ORDER BY created_at DESC").fetchall()
-    elif email:
-        rows = con.execute(
-            "SELECT * FROM jobs WHERE lower(email) = ? AND stopped = 0"
-            " ORDER BY created_at DESC", (email,)).fetchall()
-    for r in rows:
-        j = dict(r)
-        today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
-        nxt = next((r for r in db.appointments_for_job(con, j["id"])
-                    if r["status"] == "scheduled" and r["appt_date"] >= today), None)
-        j["next_appt"] = _appt_view(nxt) if nxt else None
-        job_refs = db.referrals(con, j["id"])
-        j["booked_ref"] = next((_quote_view(r) for r in job_refs
-                                if r["status"] in ("booked", "done")), None)
-        j["rank"] = _owner_rank(j, job_refs)
-        j["stage"] = _job_stage(j, job_refs)
-        jobs.append(j)
-    by_rank = sorted(jobs, key=lambda x: x["rank"])
-    return render_template("owner_dash.html", jobs=jobs, tasks=_attention(), pretty=pretty,
-                           active_jobs=[x for x in by_rank if x["rank"] < 90],
-                           completed_jobs=[x for x in by_rank if x["rank"] >= 90],
-                           owner_email=email)
+    """Their most pressing job, in full. Nothing yet: how to get started."""
+    jobs = _scoped_jobs(("owner", "owner", ""))
+    if not jobs:
+        return render_template("owner_dash.html")
+    return _owner_page(min(jobs, key=lambda j: _owner_rank(j, db.referrals(con, j["id"]))))
 
 
 def _conversations(actor):
@@ -6324,34 +6322,8 @@ def _calendar_data(repairer_id=None, owner_email=None):
 @app.get("/owner/bookings")
 @owner_required
 def owner_calendar():
-    """The owner's repair visits: same month grid as the other accounts."""
-    aggregate = bool(session.get("test_switch"))
-    email = "" if aggregate else (session.get("owner_email") or "").strip().lower()
-    today = datetime.date.today().isoformat()
-    sql = ("SELECT a.*, p.business AS repairer_business, p.name AS repairer_name,"
-           " j.van AS van, j.category AS category, j.suburb AS suburb,"
-           " j.name AS owner_name, j.token AS job_token"
-           " FROM appointments a LEFT JOIN repairers p ON p.id = a.repairer_id"
-           " JOIN jobs j ON j.id = a.job_id"
-           " WHERE a.appt_date != '' AND a.status IN ('scheduled', 'done')")
-    params = []
-    if not aggregate:
-        sql += " AND lower(j.email) = ?"
-        params.append(email)
-    rows = con.execute(sql + " ORDER BY a.appt_date, a.start_time, a.slot", params).fetchall()
-    appts = []
-    for r in rows:
-        v = _appt_view(r)
-        v["job_token"] = r["job_token"]
-        v["van"] = r["van"]
-        v["business"] = r["repairer_business"] or r["repairer_name"] or "Your repairer"
-        v["upcoming"] = r["appt_date"] >= today and r["status"] == "scheduled"
-        v["ics"] = url_for("appointment_ics", appointment_id=r["id"], t=r["job_token"])
-        appts.append(v)
-    upcoming = [a for a in appts if a["upcoming"]]
-    past = list(reversed([a for a in appts if not a["upcoming"]]))
-    return render_template("owner_calendar.html", upcoming=upcoming, past=past,
-                           pretty=pretty, csrf=csrf_token())
+    """Bookings are on the dashboard now. Keeps old links working."""
+    return redirect(url_for("owner_dashboard"))
 
 
 SLOT_PX = 26  # height of one 30 minute row in the weekly calendar
