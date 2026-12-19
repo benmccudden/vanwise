@@ -1,0 +1,15 @@
+{# What a service job asks for. Same on every account's job page. #}
+<p class="service-what"><b>{{ service.title }}</b></p>
+{% if service.answers %}
+<dl class="kv service-kv">{% for k, v in service.answers %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl>
+{% endif %}
+{% if service.notes %}
+<h3 class="service-h">{{ service_notes_title or 'Anything they\'ve noticed' }}</h3>
+<p style="white-space:pre-wrap;margin:0">{{ service.notes }}</p>
+{% endif %}
+{% if not service_open %}<details class="service-more"><summary>What the service covers</summary>{% endif %}
+{% for name, items in service.covers %}
+<h3 class="service-h">{{ name }} service covers</h3>
+<ul class="service-covers">{% for i in items %}<li>{{ i }}</li>{% endfor %}</ul>
+{% endfor %}
+{% if not service_open %}</details>{% endif %}

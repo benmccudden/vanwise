@@ -6,7 +6,7 @@
           {% if quoted_refs and not booked_ref %}
           <p class="muted brief-intro">{{ 'Quoted' if quoted_refs|length == 1 else 'These repairers quoted' }} for this job. The owner picks who to book.</p>
           {% endif %}
-          {% if not booked_ref and job.report_ready %}
+          {% if not booked_ref and can_brief %}
           {% if quoted_refs %}<details class="opt-note brief-more"><summary>Send the brief to another repairer</summary>{% endif %}
           {% if job.call_when and not referrals %}<p class="brief-intro"><b>They want it fixed:</b> {{ job.call_when|lower }}.</p>{% endif %}
           <p class="muted brief-intro">Pick up to {{ brief_max }}. Each gets the brief in their inbox{{ " and by email" if email_on }}, with their own link to quote from.</p>
@@ -51,7 +51,7 @@
               <span class="ref-actions">
                 {% if ref.repairer_phone %}<a class="btn quiet ref-icon-btn" href="tel:{{ ref.repairer_phone }}" aria-label="Call {{ ref.repairer_business or ref.repairer_name }}" title="Call {{ ref.repairer_business or ref.repairer_name }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>{% endif %}
                 {% if ref.reminder_sms_href %}<a class="btn quiet ref-icon-btn" href="{{ ref.reminder_sms_href }}" aria-label="Text a reminder to {{ ref.repairer_business or ref.repairer_name }}" title="Text a reminder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg></a>{% endif %}
-                {{ stage_pill(ref_stage(ref, 'admin')) }}
+                {{ stage_pill(ref_stage(ref, 'admin'), 'admin', stage_label(ref_stage(ref, 'admin'))|svc(job)) }}
               </span>
             </div>
             <p class="muted ref-meta">Sent {{ pretty(ref.sent_at) }}{% if ref.outcome %} &middot; {{ ref.outcome }}{% endif %}{% if ref.emailed %} &middot; Emailed &#10003;{% endif %}{% if ref.texted %} &middot; Texted &#10003;{% endif %}</p>

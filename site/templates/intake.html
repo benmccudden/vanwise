@@ -6,7 +6,7 @@
 {% block content %}
 <section class="section-tight">
   <div class="wrap">
-    <p class="eyebrow">{{ 'Pulse Check &middot; $'|safe ~ price if price else 'Free Pulse Check' }}</p>
+    <p class="eyebrow"><span data-fix>{{ 'Pulse Check &middot; $'|safe ~ price if price else 'Free Pulse Check' }}</span><span data-service hidden>Free service quotes</span></p>
     <h1>Tell me about the van</h1>
     <p class="lede">One short question at a time. It takes about five minutes, and your answers are kept if you need to stop.</p>
 
@@ -42,7 +42,7 @@
         </div>
         <p class="help">
           If any of these is happening, a warning pops up straight away. Do not wait for
-          the Pulse Check.
+          a reply.
         </p>
         <p class="step-error" role="alert" hidden></p>
         <div class="wiz-nav">
@@ -85,8 +85,28 @@
         </div>
       </div>
 
+      <!-- A fault gets a Pulse Check. A service goes straight to quotes. -->
+      <div class="form-block step" data-step="need">
+        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>What do you need?</h2>
+        <div class="choices choices-two">
+          <label>
+            <input type="radio" name="need" value="fix" {% if form.get('need') == 'fix' %}checked{% endif %}>
+            <span><b>Something's not working</b><small>Get a Pulse Check, then quotes if you want it fixed.</small></span>
+          </label>
+          <label>
+            <input type="radio" name="need" value="service" {% if form.get('need') == 'service' %}checked{% endif %}>
+            <span><b>A service</b><small>Go straight to quotes from repairers near you.</small></span>
+          </label>
+        </div>
+        <p class="step-error" role="alert" hidden></p>
+        <div class="wiz-nav">
+          <button type="button" class="btn quiet wiz-back">Back</button>
+          <button type="button" class="btn wiz-next">Continue</button>
+        </div>
+      </div>
+
       <!-- What is not working -->
-      <div class="form-block step" data-step="category">
+      <div class="form-block step" data-step="category" data-for="fix">
         <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>What is not working?</h2>
         <p class="muted">Pick the closest one.</p>
         <div class="choices">
@@ -106,7 +126,7 @@
 
       <!-- The tap questions: one at a time, filled in by the script below.
            Without JavaScript this step stays hidden and the form still works. -->
-      <div class="form-block step" data-step="taps" hidden>
+      <div class="form-block step" data-step="taps" data-for="fix" hidden>
         <h2 id="q-ask" tabindex="-1"></h2>
         <div class="choices" id="q-options" role="radiogroup" aria-labelledby="q-ask"></div>
         <p class="q-warn" id="q-warn" role="alert" hidden></p>
@@ -119,7 +139,7 @@
       </div>
 
       <!-- The story -->
-      <div class="form-block step" data-step="story">
+      <div class="form-block step" data-step="story" data-for="fix">
         <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>What is happening?</h2>
         <p class="muted">In your own words. A couple of sentences is plenty.</p>
         <div class="field">
@@ -143,17 +163,58 @@
         </div>
       </div>
 
+      <!-- Servicing -->
+      <div class="form-block step" data-step="service" data-for="service">
+        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Which service?</h2>
+        <div class="choices choices-two">
+          {% for item, s in services.items() %}
+          <label>
+            <input type="radio" name="service" value="{{ item }}" {% if form.get('service') == item %}checked{% endif %}>
+            <span><b>{{ s[0] }}</b><small>{{ s[2] }}</small></span>
+          </label>
+          {% endfor %}
+        </div>
+        <p class="step-error" role="alert" hidden></p>
+        <div class="wiz-nav">
+          <button type="button" class="btn quiet wiz-back">Back</button>
+          <button type="button" class="btn wiz-next">Continue</button>
+        </div>
+      </div>
+
+      <div class="form-block step" data-step="history" data-for="service">
+        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>A bit more about it</h2>
+        <p class="muted">So repairers can quote. Not sure is fine.</p>
+        <div class="field">
+          <label for="last_serviced">When was it last serviced?</label>
+          <select id="last_serviced" name="last_serviced">{% for o in last_serviced %}<option{% if form.get('last_serviced', 'Not sure') == o %} selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+        </div>
+        <div class="field" id="wheels-field">
+          <label for="wheels">How many wheels on each side?</label>
+          <select id="wheels" name="wheels">{% for o in wheels %}<option{% if form.get('wheels', 'Not sure') == o %} selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="service_notes">Anything you've noticed? <small>(optional)</small></label>
+          <textarea id="service_notes" name="service_notes" rows="4">{{ form.get('service_notes', '') }}</textarea>
+          <p class="help">For example: a squeal from the left wheel, or a damp patch near the window.</p>
+        </div>
+        <p class="step-error" role="alert" hidden></p>
+        <div class="wiz-nav">
+          <button type="button" class="btn quiet wiz-back">Back</button>
+          <button type="button" class="btn wiz-next">Continue</button>
+        </div>
+      </div>
+
       <!-- Photos, if they have any -->
       <div class="form-block step" data-step="photos">
         <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Got a photo? It helps</h2>
-        <p class="muted">You don't need one. If you have a photo, it helps me, and it helps repairers quote.</p>
+        <p class="muted">You don't need one. If you have a photo, it helps repairers quote.</p>
         <div class="field" style="margin-bottom:0">
           <label for="photos">Photos <small>(optional)</small></label>
           <input id="photos" type="file" name="photos" multiple
                  accept="image/*,.heic,.heif">
           <label for="photos" class="btn ghost wide photo-add" id="photo-add" hidden>Take or choose photos</label>
           <div class="photo-picks" id="photo-picks" aria-live="polite"></div>
-          <p class="help">The most useful ones are the fault itself, and any label with a model number on it.</p>
+          <p class="help"><span data-fix>The most useful ones are the fault itself, and any label with a model number on it.</span><span data-service hidden>The most useful ones are the wheels, and anything you've noticed.</span></p>
         </div>
         <p class="step-error" role="alert" hidden></p>
         <div class="wiz-nav">
@@ -165,7 +226,7 @@
       <!-- The van -->
       <div class="form-block step" data-step="van">
         <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>Your van</h2>
-        <p class="muted">So the Pulse Check has the right van on it. If you don't know the model or year, leave it blank.</p>
+        <p class="muted">So it has the right van on it. If you don't know the model or year, leave it blank.</p>
 
         <div class="field">
           <label for="van_make">Van make</label>
@@ -196,7 +257,7 @@
       <!-- Their details -->
       <div class="form-block step" data-step="contact">
         <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>Your details</h2>
-        <p class="muted">So I know who I'm helping and where to send your answer.</p>
+        <p class="muted">So I know who I'm helping and how to reach you.</p>
 
         <div class="field">
           <label for="name">Your name</label>
@@ -207,7 +268,7 @@
           <label for="phone">Mobile</label>
           <input id="phone" type="tel" name="phone" autocomplete="tel"
                  inputmode="tel" value="{{ form.get('phone', '') }}">
-          <p class="help">I'll text your Pulse Check here, then give you a quick call about it.</p>
+          <p class="help"><span data-fix>I'll text your Pulse Check here, then give you a quick call about it.</span><span data-service hidden>I'll text you here when a quote comes in.</span></p>
         </div>
         <div class="field" style="margin-bottom:0">
           <label for="email">Email <small>(optional)</small></label>
@@ -230,17 +291,17 @@
                  {% if form.get('agree') %}checked{% endif %}>
           <span>
             <label for="agree">
-              I understand a Pulse Check is Ben's opinion of the likely cause from what I send, not an
-              inspection or a certificate, and I agree to the
+              <span data-fix>I understand a Pulse Check is Ben's opinion of the likely cause from what I send, not an
+              inspection or a certificate, and I agree to the</span><span data-service hidden>I want quotes for this service, and I agree to the</span>
               <a href="{{ url_for('terms') }}" target="_blank">terms</a>.
             </label>
-            <span class="muted" style="display:block;font-size:.9em;margin-top:4px">Ben calls you first. If you want it fixed, he sends the details and any photos to repairers near you so they can quote. They don't get your surname, phone number or email.</span>
+            <span class="muted" style="display:block;font-size:.9em;margin-top:4px"><span data-fix>Ben calls you first. If you want it fixed, he sends the details and any photos to repairers near you so they can quote.</span><span data-service hidden>Ben sends the details and any photos to repairers near you so they can quote.</span> They don't get your surname, phone number or email.</span>
           </span>
         </div>
         <p class="step-error" role="alert" hidden></p>
         <div class="wiz-nav">
           <button type="button" class="btn quiet wiz-back">Back</button>
-          <button type="submit" class="btn wiz-submit">{% if price %}Continue to payment: ${{ price }}{% else %}Get my free Pulse Check{% endif %}</button>
+          <button type="submit" class="btn wiz-submit"><span data-fix>{% if price %}Continue to payment: ${{ price }}{% else %}Get my free Pulse Check{% endif %}</span><span data-service hidden>Get my free quotes</span></button>
         </div>
         <button class="btn wide wiz-plain-submit" type="submit">
           {% if price %}Continue to payment: ${{ price }}{% else %}Get my free Pulse Check{% endif %}
@@ -303,6 +364,20 @@
   var current = 0;
   var STEP = {};
   steps.forEach(function (s, i) { STEP[s.getAttribute("data-step")] = i; });
+
+  // A fault and a service share the form but not every step.
+  function need() { return checked("need") === "service" ? "service" : "fix"; }
+  function used(i) { var f = steps[i].getAttribute("data-for"); return !f || f === need(); }
+  function from(i, by) {
+    do { i += by; } while (i > 0 && i < steps.length - 1 && !used(i));
+    return i;
+  }
+  function wordNeed() {
+    var n = need();
+    form.parentNode.querySelectorAll("[data-fix],[data-service]").forEach(function (e) { e.hidden = !e.hasAttribute("data-" + n); });
+    document.getElementById("wheels-field").hidden = checked("service") === "House service";
+  }
+  form.querySelectorAll('input[name="need"], input[name="service"]').forEach(function (r) { r.addEventListener("change", wordNeed); });
 
   form.classList.add("wizard");
 
@@ -552,12 +627,14 @@
       setTimeout(function () { if (current === at && qAt === q) advance(); }, 260);
     });
   }
-  form.querySelectorAll('input[name="category"]').forEach(function (r) {
+  form.querySelectorAll('input[name="category"], input[name="need"], input[name="service"]').forEach(function (r) {
     tapOn(r, function () { return true; });
   });
 
   // What each step needs before Continue. Returns a plain message or "".
-  var need = {
+  var needed = {
+    need: function () { return checked("need") ? "" : "Pick one so I know where to start."; },
+    service: function () { return checked("service") ? "" : "Pick the service you need. If you're not sure, choose Both."; },
     category: function () { return checked("category") ? "" : "Pick the closest one, or choose Something else if you are not sure."; },
     taps: function () {
       var q = shownQuestions()[qAt];
@@ -584,7 +661,7 @@
     send: function () { return document.getElementById("agree").checked ? "" : "Tick the box to agree, then send it."; }
   };
   var validators = steps.map(function (s) {
-    return need[s.getAttribute("data-step")] || function () { return ""; };
+    return needed[s.getAttribute("data-step")] || function () { return ""; };
   });
 
   // ---- photos: picking again adds to the ones already there ----
@@ -635,9 +712,9 @@
   drawPhotos();
 
   // ---- answers are kept on this phone for three days, in case they get interrupted ----
-  var KEPT = "vanpulse-form", KEEP_IDS = ["device", "story", "van_make", "van_model", "van_year", "suburb", "postcode", "name", "phone", "email"];
+  var KEPT = "vanpulse-form", KEEP_IDS = ["device", "story", "last_serviced", "wheels", "service_notes", "van_make", "van_model", "van_year", "suburb", "postcode", "name", "phone", "email"];
   function keep() {
-    var o = { at: Date.now(), category: checked("category"), taps: taps, f: {} };
+    var o = { at: Date.now(), category: checked("category"), need: checked("need"), service: checked("service"), taps: taps, f: {} };
     KEEP_IDS.forEach(function (id) { o.f[id] = val(id); });
     try { localStorage.setItem(KEPT, JSON.stringify(o)); } catch (e) { /* private window */ }
   }
@@ -645,7 +722,11 @@
     var o = null;
     try { o = JSON.parse(localStorage.getItem(KEPT) || "null"); } catch (e) { return; }
     if (!o || Date.now() - o.at > 3 * 864e5 || !(o.category || (o.f && (o.f.suburb || o.f.postcode)))) return;
-    form.querySelectorAll('input[name="category"]').forEach(function (r) { r.checked = r.value === o.category; });
+    ["category", "service", "need"].forEach(function (n) {
+      if (n === "need" && checked("need")) return;  // they came in on the service link
+      var was = n === "need" && !o.need && o.category ? "fix" : o[n];
+      form.querySelectorAll('input[name="' + n + '"]').forEach(function (r) { r.checked = r.value === was; });
+    });
     KEEP_IDS.forEach(function (id) { if (o.f && o.f[id]) document.getElementById(id).value = o.f[id]; });
     taps = o.taps || {};
     wordDevice(); writeTaps();
@@ -671,13 +752,18 @@
     if (story.length > 140) story = story.slice(0, 140) + "\u2026";
     var van = [val("van_year"), val("van_make"), val("van_model")].filter(Boolean).join(" ");
     box.innerHTML = "";
+    var notes = val("service_notes");
+    (need() === "service" ?
+    [["service", "Service", checked("service")],
+     ["history", "Last serviced", val("last_serviced")]]
+      .concat(notes ? [["history", "You've noticed", notes.length > 140 ? notes.slice(0, 140) + "\u2026" : notes]] : []) :
     [["category", "Problem", checked("category")],
-     ["story", "What's happening", story],
+     ["story", "What's happening", story]]).concat([
      ["photos", "Photos", n ? n + (n === 1 ? " photo" : " photos") : "None"],
      ["van", "Van", van || "Not given"],
      ["place", "Where it is", [val("suburb"), val("postcode")].filter(Boolean).join(" ")],
      ["contact", "You", [val("name"), val("phone")].filter(Boolean).join(", ")]
-    ].forEach(function (row) {
+    ]).forEach(function (row) {
       var d = document.createElement("div"), t = document.createElement("p"), b = document.createElement("button");
       var k = document.createElement("b");
       d.className = "sum-row"; k.textContent = row[1]; t.appendChild(k); t.appendChild(document.createTextNode(row[2]));
@@ -694,8 +780,9 @@
     steps.forEach(function (s, k) { s.classList.toggle("active", k === current); });
     if (current === STEP.taps) renderQuestion();
     var part = current === STEP.taps ? (qAt + 1) / (shownQuestions().length || 1) : 1;
-    bar.style.width = ((current + part) / steps.length * 100) + "%";
-    count.textContent = "Step " + (current + 1) + " of " + steps.length;
+    var mine = steps.map(function (s, k) { return k; }).filter(used), at = mine.indexOf(current);
+    bar.style.width = ((at + part) / mine.length * 100) + "%";
+    count.textContent = "Step " + (at + 1) + " of " + mine.length;
     if (current === steps.length - 1) summary();
     var h = steps[current].querySelector("h2");
     if (h) h.focus({ preventScroll: true });
@@ -770,8 +857,8 @@
       if (qAt < list.length - 1) { qAt += 1; show(current); return; }
     }
     if (current === STEP.category) qAt = 0;
-    if (current === STEP.place) { checkArea(function () { if (current === STEP.place) show(current + 1); }); return; }
-    show(current + 1);
+    if (current === STEP.place) { checkArea(function () { if (current === STEP.place) show(from(current, 1)); }); return; }
+    show(from(current, 1));
   }
 
   steps.forEach(function (step, i) {
@@ -781,8 +868,9 @@
     if (back) back.addEventListener("click", function () {
       showError(step, "");
       if (i === STEP.taps && qAt > 0) { qAt -= 1; show(i); return; }
-      if (i === STEP.taps + 1) qAt = shownQuestions().length - 1;
-      show(i - 1);
+      var to = from(i, -1);
+      if (to === STEP.taps) qAt = shownQuestions().length - 1;
+      show(to);
     });
   });
 
@@ -816,12 +904,13 @@
   var start = 0;
   if (document.querySelector(".flash")) {
     for (var i = 0; i < validators.length; i++) {
-      if (validators[i]()) { start = i; break; }
+      if (used(i) && validators[i]()) { start = i; break; }
     }
   } else {
     bringBack();
   }
   writeTaps();
+  wordNeed();
   show(start, false);
 })();
 </script>

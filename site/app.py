@@ -83,6 +83,63 @@ CATEGORIES = [
     "Something else",
 ]
 
+# Servicing skips the Pulse Check: there's no fault to work out, so the request
+# goes to repairers as it is. {job category: (what they tick, work repairers list,
+# what it covers in a few words, minutes to set aside)}
+SERVICES = {
+    "Chassis service": ("Chassis service", ["chassis servicing"], "Brakes, bearings, tyres and suspension.", 180),
+    "House service": ("House service", ["house servicing"], "Appliances, filters, water, seals and 12V.", 180),
+    "Chassis and house service": ("Both", ["chassis servicing", "house servicing"], "The whole van, in one booking.", 480),
+}
+# What each service normally covers, for the repairer to quote on.
+SERVICE_COVERS = {
+    "Chassis": ["Brakes: inspect, clean and adjust, and test the breakaway if fitted",
+                "Wheel bearings: inspect, repack with grease and fit new seals",
+                "Suspension, axles and U-bolts: check for wear and tighten",
+                "Tyres: wear, age and pressures, and wheel nuts to the right torque",
+                "Coupling, safety chains, jockey wheel and handbrake: check and grease",
+                "Road lights and trailer plug: check they all work"],
+    "House": ["Fridge, cooktop, hot water and air-conditioner: run each one",
+              "Filters: clean the air-conditioner filter, and clean or replace the water filter",
+              "Water pump, taps, tanks and drains: run and check for leaks",
+              "Roof, window, hatch and body seams: check, and reseal where needed",
+              "12V battery, charger and lights: check and test",
+              "Awning, doors, hinges and locks: check and lubricate",
+              "Smoke alarm and fire extinguisher: test, and check the dates"],
+}
+LAST_SERVICED = ["In the last year", "1 to 2 years ago", "More than 2 years ago", "Never", "Not sure"]
+WHEELS_A_SIDE = ["One", "Two or more", "Not sure"]
+
+
+def _is_service(job):
+    return bool(job) and job["category"] in SERVICES
+
+
+def _can_brief(job):
+    """Whether repairers can be asked to quote: the Pulse Check is out, or it's a service."""
+    return bool(job["report_ready"]) or _is_service(job)
+
+
+def _svc(text, job):
+    """Our own wording about a job, with "service" in place of "repair" when it is one."""
+    if not text or not _is_service(job):
+        return text
+    text = re.sub(r"^(Not )?(Repair|repair)(?=(ed)?( to be| complete| done|$))", lambda m: (m.group(1) or "")
+                  + ("Service" if m.group(2)[0] == "R" else "service"), text)
+    text = re.sub(r"^Serviceed", "Serviced", text).replace("serviceed", "serviced")
+    return re.sub(r"\brepair(ed)?\b", lambda m: "serviced" if m.group(1) else "service", text)
+
+
+def _service_view(job):
+    """What a service job asks for, for every page that shows it. None for a repair."""
+    if not _is_service(job):
+        return None
+    asked = json.loads(job["intake_json"] or "{}")
+    return {"title": job["category"],
+            "answers": [(k, asked[k]) for k in ("Last serviced", "Wheels on each side") if asked.get(k)],
+            "notes": job["story"] or "",
+            "covers": [(k, v) for k, v in SERVICE_COVERS.items() if k.lower() in job["category"].lower()]}
+
 # Offered as the owner types. Any other make is kept as typed.
 VAN_MAKES = [
     "Adria", "AOR", "Avan", "Avida", "Bailey", "Blue Sky", "Bushtracker", "Concept",
@@ -162,6 +219,7 @@ def secret_key():
 app = Flask(__name__, template_folder=os.path.join(HERE, "templates"),
             static_folder=os.path.join(HERE, "static"))
 app.secret_key = secret_key()
+app.jinja_env.filters["svc"] = _svc
 app.jinja_env.auto_reload = True   # edit a template, refresh the browser
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
@@ -1055,8 +1113,11 @@ def _post_notice(job_id, to, step, text, href):
     if con.execute("SELECT 1 FROM comms WHERE job_id = ? AND kind = 'notice'"
                    " AND recipient = ? AND channel = ?", (job_id, to, step)).fetchone():
         return
+    job = db.get(con, job_id)
+    text = _svc(text, job)
     nid = _orig_log_comm(con, job_id, "notice", href + "::" + text, channel=step, recipient=to)
     subject = TEXT_WORTHY["owner" if to == "owner" else "repairer"].get(step.split(":")[0]) if to != "admin" else None
+    subject = _svc(subject, job)
     if subject:
         con.execute("INSERT OR IGNORE INTO texts (notice_id) VALUES (?)", (nid,))
         con.commit()
@@ -1097,6 +1158,12 @@ def _email_notice(job_id, to, subject, text, href):
 
 def _brief_text(job, ref):
     """The text that goes with a repair brief, with this repairer's own link."""
+    if _is_service(job):
+        return ("Hi " + (ref["repairer_business"] or ref["repairer_name"] or "there")
+                + ", Ben from VanPulse here. I have a " + job["category"].lower() + " for you to quote: "
+                + (job["van"] or "caravan") + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "") + ".\n\n"
+                "What the owner needs is all here: " + brief_url(ref) + "\n\n"
+                "Send your quote from that page, or pass if it's not for you.\n\nThanks, Ben")
     return ("Hi " + (ref["repairer_business"] or ref["repairer_name"] or "there")
             + ", Ben from VanPulse here. I have a repair job for you to quote: " + (job["van"] or "caravan")
             + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "") + ".\n\n"
@@ -1201,6 +1268,10 @@ def _sync_notices(job_id):
         _post_notice(job_id, "admin", "send",
                      f"{job['name'] or 'The owner'}'s Pulse Check is built. Send it to them.", admin_url + "#pulse-check")
     refs_all = db.referrals(con, job_id)
+    if _is_service(job) and job["status"] == "sent" and not refs_all:
+        _post_notice(job_id, "admin", "service",
+                     f"New service request: {job['name'] or 'an owner'}'s {van}. Pick repairers to quote.",
+                     admin_url + "#repairer")
     if job["report_ready"] and job["status"] == "sent" \
             and not any(x["status"] in ("booked", "done") for x in refs_all):
         _post_notice(job_id, "owner", "report",
@@ -1393,6 +1464,9 @@ def _attention():
 
 def _task(p, title, text, href, btn, main=True, job_id="", contact=None, group=""):
     """group: what several of these are called together, e.g. "Pulse Checks to build"."""
+    if job_id:
+        job = db.get(con, job_id)
+        title, text = _svc(title, job), _svc(text, job)
     return {"p": p, "title": title, "text": text, "href": href, "btn": btn,
             "main": main, "job_id": job_id, "contact": contact, "group": group}
 
@@ -1456,7 +1530,11 @@ def _admin_tasks():
         elif rank == 4:
             finding.add(j["id"])
             passed = bool(refs_by.get(j["id"]))
-            sent = _days_since(j["sent_at"])
+            sent = _days_since(j["sent_at"]) if j["sent_at"] else ""
+            if _is_service(j) and not passed:
+                out.append(_task(4, f"Find a repairer for {who}", f"{j['category']} for {j['van'] or 'their van'}. Pick who should quote.",
+                                 link + "#repairer", "Find", True, j["id"], group="jobs that need a repairer"))
+                continue
             out.append(_task(4, f"Find {'another' if passed else 'a'} repairer for {who}",
                              ("Every repairer so far has passed on the " + (j["van"] or "job") + "." if passed
                               else f"{j['van'] or 'The van'} has no repairer yet." + (f" Pulse Check sent {sent}." if sent else "")),
@@ -1500,7 +1578,7 @@ def _admin_tasks():
                          f"Brief for {_van_words(job, 'admin')} sent {_days_since(r['sent_at'])}"
                          + (f", reminded {_days_since(last)}" if last else "") + ". No reply yet.",
                          url_for("admin_job", job_id=r["job_id"]) + "#repairer", "Open", True, r["job_id"],
-                         {"sms": sms_href(r["repairer_phone"], reminder) if r["repairer_phone"] else "",
+                         {"sms": sms_href(r["repairer_phone"], _svc(reminder, job)) if r["repairer_phone"] else "",
                           "phone": r["repairer_phone"], "job_id": r["job_id"],
                           "audience": f"repairer:{r['repairer_id']}"}, group="repairers to chase for a reply"))
     for j in fu["owners"]:
@@ -1830,8 +1908,10 @@ def start():
     if atype in ("Concierge", "Repairer"):
         return redirect(url_for(_home_for_type(atype)))
     return render_template("intake.html", danger=DANGER, categories=CATEGORIES,
-                           csrf=csrf_token(), price=price_of(PULSE_PRICE_CENTS), form={}, makes=VAN_MAKES,
-                           triage=_triage_by_category())
+                           csrf=csrf_token(), price=price_of(PULSE_PRICE_CENTS), makes=VAN_MAKES,
+                           form={"need": "service"} if request.args.get("need") == "service" else {},
+                           triage=_triage_by_category(), services=SERVICES, last_serviced=LAST_SERVICED,
+                           wheels=WHEELS_A_SIDE)
 
 
 @app.post("/start/area")
@@ -1903,7 +1983,12 @@ def submit():
     postcode = areas.postcode_of(clean(request.form.get("postcode"), 10), suburb)
     suburb = re.sub(r"[\s,]*\b\d{4}$", "", suburb) if postcode else suburb
     agree = request.form.get("agree")
-    taps = _triage_answers(request.form, category)
+    service = request.form.get("need") == "service"
+    if service:
+        category = clean(request.form.get("service"), 60)
+        category = category if category in SERVICES else ""
+        story, device = clean(request.form.get("service_notes"), 1500), ""
+    taps = {} if service else _triage_answers(request.form, category)
     safety = _triage_danger(category, taps) or safety
 
     if safety in DANGER:
@@ -1936,9 +2021,11 @@ def submit():
         problems.append("your name")
     if not phone:
         problems.append("a mobile number")
-    if not story:
+    if service and not category:
+        problems.append("which service you need")
+    if not service and not story:
         problems.append("what is happening")
-    if category not in CATEGORIES:
+    if not service and category not in CATEGORIES:
         problems.append("what is not working")
     if not suburb and not postcode:
         problems.append("where the van is")
@@ -1949,7 +2036,8 @@ def submit():
         flash("Still needed: " + ", ".join(problems) + ".", "error")
         return render_template("intake.html", danger=DANGER, categories=CATEGORIES,
                                csrf=csrf_token(), price=price_of(PULSE_PRICE_CENTS), form=request.form,
-                               makes=VAN_MAKES, triage=_triage_by_category())
+                               makes=VAN_MAKES, triage=_triage_by_category(), services=SERVICES,
+                               last_serviced=LAST_SERVICED, wheels=WHEELS_A_SIDE)
 
     intake = {
         "safety": safety, "name": name, "phone": phone, "email": email,
@@ -1959,23 +2047,32 @@ def submit():
     if postcode:
         intake["postcode"] = postcode
     intake["share_photos"] = True  # what they ticked says repairers can see them
+    if service:
+        for key, field, allowed in (("Last serviced", "last_serviced", LAST_SERVICED),
+                                    ("Wheels on each side", "wheels", WHEELS_A_SIDE)):
+            if request.form.get(field) in allowed and (field != "wheels" or "hassis" in category):
+                intake[key] = request.form.get(field)
+    price = 0 if service else PULSE_PRICE_CENTS
     job_id, token = db.new_job(
         con, name=name, phone=phone, email=email, suburb=suburb, van=van,
         van_make=van_make, van_model=van_model, van_year=van_year,
         category=category, story=story, safety=safety,
-        amount_cents=PULSE_PRICE_CENTS, paid=0 if PULSE_PRICE_CENTS else 1,
+        amount_cents=price, paid=0 if price else 1,
         intake_json=json.dumps(intake, ensure_ascii=False),
     )
+    if service:  # nothing to build or send first: it's ready for repairers
+        db.update(con, job_id, status="sent")
     save_uploads(job_id, photos)
     db.log_comm(con, job_id, "intake",
                 "Intake received · " + category + ((" · " + suburb) if suburb else ""),
                 channel="system")
     notify_ben(db.get(con, job_id), "new-job",
-               "New VanPulse job " + job_id + (" (not paid yet)" if PULSE_PRICE_CENTS else ""),
+               "New VanPulse " + ("service request " if service else "job ") + job_id + (" (not paid yet)" if price else ""),
                (name or "?") + " · " + (phone or "?") + "\n"
                + (category or "?") + ((" · " + suburb) if suburb else "") + "\n"
                + ((device + "\n") if device else "")
                + (story or "")[:300])
+    _sync_notices(job_id)
 
     return redirect(url_for("thanks", token=token))
 
@@ -2050,7 +2147,8 @@ def thanks(token):
     if not job:
         abort(404)
     return render_template("thanks.html", job=job, money=money,
-                           paid=bool(job["paid"]), price=price_of(PULSE_PRICE_CENTS),
+                           paid=bool(job["paid"]), service=_service_view(job),
+                           price=price_of(0 if _is_service(job) else PULSE_PRICE_CENTS),
                            payment_url=os.environ.get("PAYMENT_URL", "").strip())
 
 
@@ -2063,6 +2161,16 @@ def stop(token):
 
 
 def job_progress(job, refs, audience, ref=None):
+    out = _job_progress(job, refs, audience, ref)
+    if _is_service(job):
+        for s in out["stages"]:
+            s["label"] = _svc(s["label"], job)
+        out["title"], out["text"] = _svc(out["title"], job), _svc(out["text"], job)
+        out["facts"] = [_svc(f, job) for f in out.get("facts") or []]
+    return out
+
+
+def _job_progress(job, refs, audience, ref=None):
     """One progress tracker for every job page. Same steps and look for each
     account; the labels and the current-step words are written for that
     account. Repairers see only their own part: brief to complete."""
@@ -2104,7 +2212,7 @@ def job_progress(job, refs, audience, ref=None):
         repaired = bool(booked) and (bool(booked.get("repairer_done_at")) or done)
         owner = audience == "owner"
         steps = [(("Paid", "To be paid"), bool(job["paid"]) or not job["amount_cents"]),
-                 (("Pulse Check built", "Pulse Check to be built"), bool(job["report_ready"])),
+                 (("Pulse Check built", "Pulse Check to be built"), _can_brief(job)),
                  (("Sent to owner", "To be sent to owner"), sent),
                  (("Brief sent", "Brief to be sent"), bool(refs)),
                  (("Quote received", "Quote to come"), quoted or bool(booked)),
@@ -2159,6 +2267,10 @@ def job_progress(job, refs, audience, ref=None):
             words.insert(3, (f"Call {owner_first}" + (" again" if outcome == "noanswer" else ""),
                              "Check the Pulse Check matches what they're seeing, and ask if they want it fixed. "
                              "Repairers don't hear about it until they say yes."))
+        if owner and _is_service(job):
+            words[4] = ("Ben has your request", "He'll send it to repairers near you, so they can quote.")
+            words[7] = ("Is the service done?", name + " has marked the job done. Check it and confirm below.")
+            words[8] = words[7]
     now = next((i for i, (_, ok) in enumerate(steps) if not ok), len(steps))
     # Finished steps read in the past tense, steps still ahead in the future.
     # After a cancelled booking nothing more is coming, so those read "Not ...".
@@ -2185,7 +2297,9 @@ def job_progress(job, refs, audience, ref=None):
                     "Brief to be sent" if admin and now == 4 else "Quote to come"), [4, 5]),
                   (("Booked", "To be booked"), [6]),
                   (("Repaired", "Repair to be confirmed" if repaired else "To be repaired"), [7, 8])]
-        if job["amount_cents"]:
+        if _is_service(job):
+            groups = [(("Request received", "Request received"), [0, 1, 2, 3])] + groups[3:]
+        elif job["amount_cents"]:
             groups[2:4] = [(groups[3][0], [3, 4, 5])]
         else:
             groups = groups[1:]
@@ -2428,7 +2542,7 @@ def status(token):
     raw_booked = next((r for r in all_refs if r["status"] in ("booked", "done")), None)
     return render_template("status.html", shares="share_photos" in (job["intake_json"] or ""), job=job, files=files, pretty=pretty,
                            messages=messages, appointments=appointments,
-                           quotes=quotes, booked_ref=booked_ref, stage=_job_stage(job, all_refs),
+                           service=_service_view(job), quotes=quotes, booked_ref=booked_ref, stage=_job_stage(job, all_refs),
                            where=_where_view(job, raw_booked, "owner"), move=_move_for(job, raw_booked, "owner"),
                            prog=job_progress(job, all_refs, "owner"),
                            today_iso=datetime.date.today().isoformat(),
@@ -2520,7 +2634,7 @@ def status_complete(token):
                   "You'll get the chance to confirm once they do.", "error")
             return redirect(url_for("status", token=token) + "#quote")
         _apply_completion(job, ref, "owner")
-        flash("Thanks, repair confirmed.", "ok")
+        flash(_svc("Thanks, repair confirmed.", job), "ok")
     else:
         flash("This job is already completed.", "ok")
     return redirect(url_for("status", token=token) + "#quote")
@@ -2714,7 +2828,7 @@ def _fitted_view(job, ref):
     """The "What did you fit?" card: only for the repairer who did the job, from
     the booked day on. None when it shouldn't show. Jobs finish by themselves once
     the booked time passes, so this is its own card, not part of Mark job done."""
-    if not ref or ref["repairer_id"] != session.get("repairer_id") or _booking_cancelled(ref):
+    if not ref or ref["repairer_id"] != session.get("repairer_id") or _booking_cancelled(ref) or _is_service(job):
         return None
     if ref["status"] != "done" and not (ref["status"] == "booked" and _visit_due(ref)):
         return None
@@ -2786,7 +2900,7 @@ def repairer_job(token):
         mine = dict(mine)
         mine["status"] = "cancelled"
     return render_template(
-        "repairer_job.html", job=job, ref=mine, token=token, appt=appt,
+        "repairer_job.html", job=job, service=_service_view(job), ref=mine, token=token, appt=appt,
         owner_first=_first_name(job["name"] or ""),
         prog=job_progress(job, refs, "repairer", prog_ref) if mine else None,
         where=_where_view(job, prog_ref, "repairer") if mine else None,
@@ -3373,6 +3487,7 @@ JOB_STAGES = {  # key: (colour, Concierge tile, {audience: words})
     "building": ("violet", "building", {"admin": "building", "owner": "with Ben"}),
     "ready": ("violet", "ready", {"admin": "ready to send", "owner": "with Ben"}),
     "sent": ("slate", "repairers", {"admin": "Pulse Check sent", "owner": "answer ready"}),
+    "request": ("cyan", "new", {"admin": "service request", "owner": "received"}),
     "briefed": ("slate", "repairers", {"admin": "briefed", "owner": "getting quotes"}),
     "newbrief": ("cyan", "", {"repairer": "new brief"}),
     "quoted": ("orange", "repairers", {"admin": "quoted", "owner": "quote in", "repairer": "quoted"}),
@@ -3416,7 +3531,7 @@ def ref_stage(ref, who="repairer"):
     return {"declined": "passed"}.get(st, st)
 
 
-app.jinja_env.globals.update(stage_pill=stage_pill, stage_colour=stage_colour, ref_stage=ref_stage)
+app.jinja_env.globals.update(stage_pill=stage_pill, stage_label=stage_label, stage_colour=stage_colour, ref_stage=ref_stage)
 
 
 def _job_stage(job, refs):
@@ -3439,7 +3554,7 @@ def _job_stage(job, refs):
         return "quoted"
     if any(r["status"] == "sent" for r in refs):
         return "briefed"
-    return "sent"
+    return "request" if _is_service(job) else "sent"
 
 
 CALL_WHEN = ["As soon as possible", "In the next few weeks", "No rush"]
@@ -3447,8 +3562,8 @@ CALL_WHEN = ["As soon as possible", "In the next few weeks", "No rush"]
 
 def _call_first(job, refs):
     """Ben calls the owner before any repairer hears about the job. Done once
-    they say yes, or if repairers already have the brief."""
-    return not refs and job["call_outcome"] != "yes"
+    they say yes, or if repairers already have the brief. A service needs no call."""
+    return not refs and job["call_outcome"] != "yes" and not _is_service(job)
 
 
 def _concierge_rank(job, refs):
@@ -3708,10 +3823,9 @@ def _admin_job_cards():
                 since = min(r["sent_at"] for r in asked)
             else:
                 head = first
-            when["head"] = "Waiting on " + head
+            when["head"] = _svc("Waiting on " + head, j)
             when["note"] = f"Since {_since_words(since)}"
-        problem = (db.report_state(j).get("fault") or "").strip() \
-            or re.split(r"(?<=[.!?])\s+", (j["story"] or "").strip())[0][:180]
+        problem = _problem_words(j)
         show = [hired] if hired else quotes + asked
         out.append({"id": j["id"], "van": j["van"], "owner": j["name"], "suburb": j["suburb"],
                     "problem": problem or j["category"], "where": where, "when": when,
@@ -3792,6 +3906,8 @@ def admin_job(job_id):
     # The branch Ben settled on wins over what the owner picked.
     _branch = state0.get("branch") or BRANCH.get((job["category"] or "").lower(), "other")
     _words, _cat_label = BRANCH_WORK.get(_branch, (["general"], "General repairs"))
+    if _is_service(job):
+        _words, _cat_label = SERVICES[job["category"]][1], "Does this servicing"
     _fx = state0.get("fixerType") or state0.get("rateType") or ""
     _fee_overdue = _fee_overdue_ids()
     for d in repairer_rows:
@@ -3799,7 +3915,7 @@ def admin_job(job_id):
         reasons = []
         cats = (d["categories"] or "").lower()
         area = (d["area"] or "").lower()
-        cat_match = any(w in cats for w in _words)
+        cat_match = (all if _is_service(job) else any)(w in cats for w in _words)
         if cat_match:
             score += 40
             reasons.append(_cat_label)
@@ -3829,7 +3945,7 @@ def admin_job(job_id):
     referral_rows = []
     _due = {t["contact"]["audience"]: t["contact"] for t in _texts_due(job_id) if t["kind"] == "brief"}
     _emailed = {c["recipient"] for c in comms_rows if c["kind"] == "notice-email" and c["status"] == "sent"
-                and c["message"] == TEXT_WORTHY["repairer"]["brief"]}
+                and c["message"] == _svc(TEXT_WORTHY["repairer"]["brief"], job)}
     for ref in db.referrals(con, job_id):
         d = dict(ref)
         d["text_due"] = _due.get("repairer:" + d["repairer_id"])
@@ -3843,12 +3959,12 @@ def admin_job(job_id):
                     "Repair brief: " + brief_url(ref) + "\n\n"
                     "Did you get a chance to look at it? The owner is keen to get it sorted."
                     "\n\nThanks, Ben")
-        d["reminder_sms_href"] = (sms_href(d["repairer_phone"], reminder)
+        d["reminder_sms_href"] = (sms_href(d["repairer_phone"], _svc(reminder, job))
                                   if d["repairer_phone"] else "")
         d["texted"] = _texted_state(comms_rows, "repairer:" + d["repairer_id"] + ":")
         referral_rows.append(d)
     return render_template("admin_job.html", job=job, files=files, intake=intake,
-                           stage=_job_stage(job, db.referrals(con, job["id"])),
+                           service=_service_view(job), can_brief=_can_brief(job), stage=_job_stage(job, db.referrals(con, job["id"])),
                            counts=db.counts(con),
                            pretty=pretty, money=money,
                            call_first=_call_first(job, referral_rows), call_when=CALL_WHEN,
@@ -3961,7 +4077,7 @@ def admin_job_post(job_id):
             rep = db.get_repairer(con, clean(rid, 40))
             if rep and rep["active"] and _repairer_approved(rep) and (rid not in has or has[rid]["status"] == "declined"):
                 picked.append(rep)
-        if not job["report_ready"]:
+        if not _can_brief(job):
             flash("Publish the Pulse Check first, then send the repair brief.", "error")
         elif _call_first(job, has):
             flash("Call the owner first. The brief goes out once they want it fixed.", "error")
@@ -4581,7 +4697,7 @@ def repairer_fees_pay():
 PAYMENT_METHODS = ["Cash", "EFTPOS", "Bank Transfer"]
 SIGNUP_CATEGORIES = ["Fridge", "Water pumps and plumbing", "Hot water", "Gas",
                      "12V power and battery", "Air-conditioning",
-                     "Brakes and running gear", "General repairs"]
+                     "Brakes and running gear", "Chassis servicing", "House servicing", "General repairs"]
 LICENSE_TYPES = ["Electrical", "Gas", "Refrigeration", "Plumbing"]
 SERVICE_TYPES = ["Mobile", "Workshop"]
 LICENSE_DIR = os.path.join(DATA_DIR, "licenses")
@@ -5187,6 +5303,8 @@ def _duration_label(mins):
 
 def _job_duration_mins(job, default=120):
     """Conservative (high-end) slot length from the report labour estimate."""
+    if _is_service(job):
+        return SERVICES[job["category"]][3]
     try:
         st = db.report_state(job)
     except Exception:
@@ -5581,14 +5699,21 @@ def _finish_past_bookings(now=None):
     return n
 
 
+def _problem_words(job):
+    """The fault in a line, for job cards. A service says which one, then anything they noticed."""
+    first = re.split(r"(?<=[.!?])\s+", (job["story"] or "").strip())[0][:180]
+    if _is_service(job):
+        return job["category"] + (": " + first if first else "")
+    return (db.report_state(job).get("fault") or "").strip() or first
+
+
 def _brief_info(job_id, repairer_id=""):
     """(problem, likely fix, estimated quote) for a brief item, at the repairer's own rate."""
     job = db.get(con, job_id)
     if not job:
         return "", "", ""
     st = db.report_state(job)
-    story = (job["story"] or "").strip()
-    problem = (st.get("fault") or "").strip() or re.split(r"(?<=[.!?])\s+", story)[0][:180]
+    problem = _problem_words(job)
     fix = (st.get("cause") or "").strip()
     own = _own_rate_band(job, db.get_repairer(con, repairer_id) if repairer_id else None)
     est = own["text"] if own else (st.get("bandExact") or st.get("band") or "").strip()
@@ -6746,6 +6871,8 @@ def admin_brief(job_id):
     job = db.get(con, job_id)
     if not job:
         abort(404)
+    if _is_service(job):  # the request is on the job page itself
+        return redirect(url_for("admin_job", job_id=job_id) + "#service")
     return render_report_page(job, readonly=True, only="repairer")
 
 
@@ -6755,6 +6882,8 @@ def admin_report(job_id):
     job = db.get(con, job_id)
     if not job:
         abort(404)
+    if _is_service(job):  # no Pulse Check to build
+        return redirect(url_for("admin_job", job_id=job_id) + "#service")
     page = render_report_page(job)
     return page
 
@@ -6991,6 +7120,8 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
         f'<option value="{escape(o["value"])}"{" selected" if o["selected"] else ""}>{escape(o["label"])}</option>'
         for o in _start_options(job_dur, "09:00"))
     page = page.replace("__QUOTE_TIME_OPTIONS__", time_opts)
+    if actions_only and _is_service(job):  # no estimate to explain; owners compare what they get
+        page = page.replace("Reason for this quote", "What's included in your price?")
     busy = []
     if only == "repairer" and brief_token:
         rid = _viewer_rid()

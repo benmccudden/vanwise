@@ -10,8 +10,8 @@
     <p class="eyebrow">{{ 'Paid &middot; job '|safe if price else 'Job ' }}{{ job.id }}</p>
     <h1>Thanks, I've got it.</h1>
     <p class="lede">
-      {% if price %}Payment is through. {% endif %}I'll read through it and text you when your Pulse Check is ready,
-      usually the same day.
+      {% if service %}I'll send it to repairers near you, and text you when a quote comes in.{% else %}{% if price %}Payment is through. {% endif %}I'll read through it and text you when your Pulse Check is ready,
+      usually the same day.{% endif %}
     </p>
     {% else %}
     <p class="eyebrow">Job {{ job.id }}</p>
@@ -41,8 +41,7 @@
     <div class="card" style="margin-top:22px">
       <h2 class="icon-h" style="font-size:1.05em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Your job link</h2>
       <p class="muted" style="font-size:.92em">
-        Save this link. It shows where your job is up to, and the Pulse Check appears there when it
-        is done. Anyone with the link can see it, so do not post it publicly.
+        Save this link. It shows where your job is up to, and {{ 'your quotes appear there as they come in' if service else 'the Pulse Check appears there when it is done' }}. Anyone with the link can see it, so do not post it publicly.
       </p>
       <p style="margin-bottom:0;word-break:break-all">
         <a href="{{ url_for('status', token=job.token) }}">{{ base_url() }}{{ url_for('status', token=job.token) }}</a>
@@ -56,10 +55,16 @@
     <div class="card">
       <h2 class="icon-h" style="font-size:1.05em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>What happens now</h2>
       <ol style="margin-bottom:0">
+        {% if service %}
+        <li>I send your request to repairers in your area who do this kind of service.</li>
+        <li>They send you a price and a day. Compare them on your job page.</li>
+        <li>You choose who to book, or nobody at all.</li>
+        {% else %}
         <li>I read what you sent and write your Pulse Check: what's likely wrong, if it's safe, and roughly what it should cost.</li>
         <li>I text you when it's ready to read.</li>
         <li>I give you a quick call to check it matches what you're seeing, and ask if you want it fixed.</li>
         <li>If you do, I send it to recommended repairers in your area so they can quote. Nothing goes to a repairer until you say so.</li>
+        {% endif %}
       </ol>
     </div>
 

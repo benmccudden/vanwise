@@ -1842,3 +1842,16 @@ a.owner-job-row { display: block; color: inherit; }
   padding: 12px 0; border-top: 1px solid var(--line-soft); }
 .wait-row .muted { display: block; font-size: .92em; }
 .wait-ok { color: var(--ok); }
+
+/* Servicing: the two-line answers on the form, and the request on job pages. */
+.choices-two { margin-top: 14px; }
+.choices-two label > span { display: block; }
+.choices-two small { display: block; margin-top: 2px; font-size: .9em; font-weight: 400; color: var(--muted); }
+.home-service { margin: 14px 0 0; }
+.home-service a { display: inline-block; padding: 6px 0; font-weight: 700; color: var(--brand-teal); }
+.service-what { margin: 0 0 10px; font-size: 1.05em; }
+.card h3.service-h { margin: 16px 0 6px; font-size: 1em; }
+.service-covers { margin: 0; padding-left: 20px; }
+.service-covers li { margin: 4px 0; }
+.service-more { margin-top: 14px; }
+.service-more summary { cursor: pointer; padding: 8px 0; font-weight: 700; color: var(--accent); }

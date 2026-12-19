@@ -14,6 +14,7 @@
     <h1>Find out what&rsquo;s likely wrong, then get quotes from local repairers.</h1>
     <p class="home-lede">Answer a few questions on your phone. Ben, a real caravan repairer, tells you what&rsquo;s likely wrong, if it&rsquo;s safe, and roughly what it&rsquo;ll cost. Want it fixed? He sends it as a repair brief to recommended repairers in your area, so they can quote.</p>
     <a class="btn wide home-cta" id="hero-cta" href="{{ url_for('start') }}">{{ 'Get a Pulse Check &middot; $'|safe ~ price if price else 'Get a free Pulse Check' }}</a>
+    <p class="home-service">Just need a service? <a href="{{ url_for('start', need='service') }}">Get free service quotes</a></p>
     <ul class="home-assure">
       <li>About 5 minutes</li>
       <li>Answer within 24&nbsp;hours</li>

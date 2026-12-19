@@ -34,8 +34,8 @@
     {% endif %}
 
     {% if jobs %}
-    <section class="card" aria-label="Your Pulse Checks">
-      <h2>Your Pulse Checks</h2>
+    <section class="card" aria-label="Your jobs">
+      <h2>Your jobs</h2>
       {% macro owner_row(job) %}
       {% set b = job.booked_ref %}
       <a class="ref-item owner-job-row" href="{{ url_for('status', token=job.token) }}">
