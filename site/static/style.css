@@ -1806,10 +1806,6 @@ a.owner-job-row { display: block; color: inherit; }
 .wiz-nav .btn[hidden] { display: none; }
 .area-wait p { margin: 4px 0 12px; }
 .area-wait .field { margin-bottom: 12px; }
-.call-card { border-color: var(--accent); scroll-margin-top: 90px; }
-.call-card h3 { margin: 18px 0 8px; font-size: 1em; }
-.call-asks { margin: 0 0 14px; padding-left: 22px; }
-.call-asks li { margin: 4px 0; }
 .btn-row form { margin: 0; }
 .wait-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
   padding: 12px 0; border-top: 1px solid var(--line-soft); }

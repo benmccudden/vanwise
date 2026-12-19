@@ -244,7 +244,7 @@ check(
   check("owner page carries price and guarantee",
     /\$250\u2013\$450/.test(owner) && /look again for free/.test(owner) && !/refunded/.test(owner));
   check("owner page promises repairer quote",
-    /send it to repairers I recommend in your area/.test(owner) &&
+    /send this to repairers I recommend in your area/.test(owner) &&
     /get back to you with a quote/.test(owner));
   check("repairer page opens with a handover intro",
     /thanks for picking this up/.test(pages[1].sections[0].blocks[0].text) &&

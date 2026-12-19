@@ -86,7 +86,6 @@ inspection, never a certificate.
 | `triage/component-db.md` | Model lookup: specs, error codes, settings for the gear you actually see. Batteries covered once by chemistry (section 0), not per brand. |
 | `triage/parts-prices.md` | Part numbers and supply-only price bands, dated and sourced. Some rows are deliberately blank. The report only quotes a part when confidence is Likely and the cause is single – never on gas/240V parts. |
 | `triage/report-template.md` | The one-page report in words, with filled 12V and fridge examples. Same wording as `tools/report-assemble.js`. |
-| `triage/call-script.md` | The 5-minute call after a Pulse Check, before the brief goes out. |
 | `triage/termination-library.md` | The photo record of every physical fault. Build this from job one. |
 | `triage/bench-agreement.md` | Supplier terms for the repairers you route to. Sign before the first routed job. |
 | `triage/intake-form.md`, `triage/report-sheet.md` | The old Tally form and report sheet, word for word. Reference only now. |
@@ -106,12 +105,10 @@ inspection, never a certificate.
 2. **Go public properly.** Domain, HTTPS in front of the app, real
    `ADMIN_PASSWORD` and `SECRET_KEY`, proxy upload limits raised – the
    checklist is in `site/README.md`.
-3. **The call** – practise it once with `call-script.md`. Now
-   you know what twenty minutes feels like.
-4. **Real-phone test.** Submit a job from a phone with real photos, watch
+3. **Real-phone test.** Submit a job from a phone with real photos, watch
    the upload land in the admin, and run the safety path (pick a danger
    answer) end to end.
-5. **Sell three** – 20 past customers, two SEQ caravan groups, one
+4. **Sell three** – 20 past customers, two SEQ caravan groups, one
    Facebook post. The site link is the only thing you're sharing.
 
 Kill criterion: 3 paid reviews in 10 days → continue. 20 asks, zero

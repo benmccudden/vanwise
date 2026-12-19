@@ -94,9 +94,9 @@ r = send()
 job = job_of(r)
 check("free job is ready to build", (job["amount_cents"], job["paid"], job["status"], job["stopped"]) == (0, 1, "new", 0), job)
 t = owner.get("/thanks/" + job["token"]).text
-check("thanks page fits a free one", "quick call" in t and "$" not in re.sub(r"<(script|style).*?</\1>", "", t, flags=re.S) and "Paid" not in t)
+check("thanks page fits a free one", " call" not in t and "$" not in re.sub(r"<(script|style).*?</\1>", "", t, flags=re.S) and "Paid" not in t)
 t = owner.get("/owner/jobs/" + job["token"]).text
-check("owner's page has no payment", "ayment" not in t and "Ben to call you" in t)
+check("owner's page has no payment", "ayment" not in t and "To go to repairers" in t and " call " not in t)
 t = send(agree="").text
 check("still asks them to agree", "a tick to say you agree" in t)
 stop = job_of(send(safety=site.DANGER[0]))
@@ -113,28 +113,19 @@ act = lambda **k: admin.post(url, data={"csrf": "t", **k})
 page = lambda u=url: admin.get(u).text.replace("&#39;", "'")
 check("it is on Concierge's list", "Build Pat's Pulse Check" in page("/concierge") and "paid and waiting" not in page("/concierge"))
 check("jobs list shows it, not the safety stop", job["id"] in page("/concierge/jobs") and stop["id"] not in page("/concierge/jobs"))
-check("no payment card, no call yet", 'id="payment"' not in page() and 'id="call"' not in page())
+check("no payment card, no brief yet", 'id="payment"' not in page() and 'id="brief-form"' not in page())
 
-# ---- the call
+# ---- the brief
 act(action="ready")
 act(action="texted", audience="owner", sent="1")
-check("needs a call", "Call Pat" in page("/concierge") and 'id="call"' in page() and 'id="brief-form"' not in page())
-act(action="referral-send", repairer_id=rid)
-check("brief can't go before the call", not site.db.referrals(CON, job["id"]))
-act(action="call", outcome="noanswer")
-check("no answer stays on the list", "Call Pat again" in page("/concierge") and "Text instead" in page())
-act(action="call", outcome="no")
-check("not now comes off the list", "Call Pat" not in page("/concierge") and "Not going ahead" in page())
-check("owner told how to change their mind", "message Ben" in owner.get("/owner/jobs/" + job["token"]).text)
-act(action="call", outcome="yes", call_when="No rush")
-check("yes unlocks the brief", 'id="brief-form"' in page() and 'id="call"' not in page() and "no rush" in page())
-check("and asks for a repairer", "Find a repairer for Pat" in page("/concierge"))
+check("brief is ready to go, no call first", "Find a repairer for Pat" in page("/concierge") and 'id="brief-form"' in page()
+      and 'id="call"' not in page() and "To be called" not in page())
 act(action="referral-send", repairer_id=rid)
 refs = site.db.referrals(CON, job["id"])
 check("brief sent", len(refs) == 1)
 rep = client()
 t = rep.get("/repairer/jobs/" + refs[0]["brief_token"]).text
-check("repairer sees how soon, not who", "no rush" in t and "Testlast" not in t and "0400 000 000" not in t)
+check("repairer doesn't see who", "Testlast" not in t and "0400 000 000" not in t)
 
 # ---- photos
 job2 = job_of(send(photos=[(io.BytesIO(jpeg()), "a.jpg"), (io.BytesIO(b"v"), "b.mp4")]))
@@ -142,7 +133,6 @@ ups = site.db.uploads(CON, job2["id"])
 check("photo kept, video dropped", [u["kind"] for u in ups] == ["photo"])
 url = "/concierge/jobs/" + job2["id"]
 act(action="ready")
-act(action="call", outcome="yes")
 act(action="referral-send", repairer_id=rid)
 tok = site.db.referrals(CON, job2["id"])[0]["brief_token"]
 link = f"/repairer/jobs/{tok}/photos/{ups[0]['id']}"

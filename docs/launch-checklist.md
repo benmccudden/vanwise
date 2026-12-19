@@ -53,8 +53,7 @@ Sunshine Coast, Brisbane North, Wide Bay.
 ## Week 3: Soft launch
 
 - [ ] End-to-end test on your own phone: intake as a fake customer →
-      build Pulse Check → text owner the link → call them
-      (`triage/call-script.md`) → send the brief to a bench repairer
+      build Pulse Check → text owner the link → send the brief to a bench repairer
 - [ ] First real jobs from word of mouth / park managers in launch areas
 - [ ] Handle at the dashboard daily: Needs your attention → Follow up
       (tap Text on each one listed) → Jobs tiles
@@ -72,8 +71,7 @@ Sunshine Coast, Brisbane North, Wide Bay.
       re-diagnosis (free re-looks used), repairer conversion (briefs sent →
       quoted → booked). Reprice or re-scope if build median creeps > 30 min.
 - [ ] Kill/continue check (from the original strategy): Pulse Checks are
-      free, so watch how many owners say they want it fixed on the call, and
-      how many of those book. Bookings are what earn
+      free, so watch how many owners go on to book. Bookings are what earn
 
 ## Daily rhythm (10 minutes, twice a day)
 
@@ -81,6 +79,5 @@ Sunshine Coast, Brisbane North, Wide Bay.
    follow-ups due. Clear the list top-down.
 2. New jobs: open builder, Step 1 Customer rundown, work the wizard,
    Publish.
-3. Text owner the Pulse Check link, then call them. If they want it fixed,
-   send the brief to the recommended repairer.
+3. Text owner the Pulse Check link, then send the brief to the recommended repairer.
 4. End of day: skim Activity timelines for anything awaiting a reply.

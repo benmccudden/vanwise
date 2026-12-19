@@ -268,7 +268,7 @@
           <label for="phone">Mobile</label>
           <input id="phone" type="tel" name="phone" autocomplete="tel"
                  inputmode="tel" value="{{ form.get('phone', '') }}">
-          <p class="help"><span data-fix>I'll text your Pulse Check here, then give you a quick call about it.</span><span data-service hidden>I'll text you here when a quote comes in.</span></p>
+          <p class="help"><span data-fix>I'll text your Pulse Check here.</span><span data-service hidden>I'll text you here when a quote comes in.</span></p>
         </div>
         <div class="field" style="margin-bottom:0">
           <label for="email">Email <small>(optional)</small></label>
@@ -295,7 +295,7 @@
               inspection or a certificate, and I agree to the</span><span data-service hidden>I want quotes for this service, and I agree to the</span>
               <a href="{{ url_for('terms') }}" target="_blank">terms</a>.
             </label>
-            <span class="muted" style="display:block;font-size:.9em;margin-top:4px"><span data-fix>Ben calls you first. If you want it fixed, he sends the details and any photos to repairers near you so they can quote.</span><span data-service hidden>Ben sends the details and any photos to repairers near you so they can quote.</span> They don't get your surname, phone number or email.</span>
+            <span class="muted" style="display:block;font-size:.9em;margin-top:4px">Ben sends the details and any photos to repairers near you so they can quote. They don't get your surname, phone number or email.</span>
           </span>
         </div>
         <p class="step-error" role="alert" hidden></p>

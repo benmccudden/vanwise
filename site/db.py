@@ -725,7 +725,7 @@ def followups(con):
         (_days_ago(3), _days_ago(3)),
     ).fetchall()
     owners = con.execute(
-        "SELECT * FROM jobs WHERE status = 'sent' AND sent_at != '' AND sent_at <= ? AND call_outcome != 'no'"
+        "SELECT * FROM jobs WHERE status = 'sent' AND sent_at != '' AND sent_at <= ?"
         " AND NOT EXISTS (SELECT 1 FROM referrals rr WHERE rr.job_id = jobs.id"
         "   AND rr.status IN ('sent', 'quoted', 'booked'))"
         " AND NOT EXISTS (SELECT 1 FROM comms c WHERE c.job_id = jobs.id"

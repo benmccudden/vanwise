@@ -1539,13 +1539,6 @@ def _admin_tasks():
             out.append(_task(3, f"{'Finish' if started else 'Build'} {who}'s Pulse Check",
                              f"{j['van'] or 'Van not given'}. Answer due within 24 hours.",
                              link + "#pulse-check", "Finish" if started else "Build", True, j["id"], group="Pulse Checks to build"))
-        elif rank == 4 and _call_first(j, refs_by.get(j["id"])):
-            finding.add(j["id"])
-            tried = j["call_outcome"] == "noanswer"
-            out.append(_task(4, f"Call {who}{' again' if tried else ''}",
-                             (f"No answer {_days_since(j['call_at'])}. " if tried else "")
-                             + f"Check the Pulse Check for {van} matches what they're seeing, and ask if they want it fixed.",
-                             link + "#call", "Call", True, j["id"], group="owners to call"))
         elif rank == 4:
             finding.add(j["id"])
             passed = bool(refs_by.get(j["id"]))
@@ -2272,24 +2265,9 @@ def _job_progress(job, refs, audience, ref=None):
                 words[4] = ("You're waiting on a quote", biz(acc) + " can take the job and will send a quote.")
             if booked and booked.get("review_at"):
                 words[7] = ("Check the finished job", name + " has asked you to review the work. Read their note below, then close out the job.")
-        # Ben's call comes between the Pulse Check and the brief.
-        steps.insert(3, (("Called", "To be called"), not _call_first(job, refs)))
-        outcome = job.get("call_outcome")
-        if owner:
-            words.insert(3, ("Your Pulse Check is ready",
-                             "Have a read. If you'd like it fixed, message Ben and he'll get you quotes." if outcome == "no"
-                             else "Have a read. Ben will call to check it matches what you're seeing, "
-                                  "and to see if you'd like quotes from repairers."))
-        elif outcome == "no":
-            words.insert(3, (f"{owner_first} isn't going ahead for now", "Nothing to do unless they change their mind."))
-        else:
-            words.insert(3, (f"Call {owner_first}" + (" again" if outcome == "noanswer" else ""),
-                             "Check the Pulse Check matches what they're seeing, and ask if they want it fixed. "
-                             "Repairers don't hear about it until they say yes."))
         if owner and _is_service(job):
-            words[4] = ("Ben has your request", "He'll send it to repairers near you, so they can quote.")
+            words[3] = ("Ben has your request", "He'll send it to repairers near you, so they can quote.")
             words[7] = ("Is the service done?", name + " has marked the job done. Check it and confirm below.")
-            words[8] = words[7]
     now = next((i for i, (_, ok) in enumerate(steps) if not ok), len(steps))
     # Finished steps read in the past tense, steps still ahead in the future.
     # After a cancelled booking nothing more is coming, so those read "Not ...".
@@ -2303,23 +2281,23 @@ def _job_progress(job, refs, audience, ref=None):
 
     stages = [{"label": name_step(names, ok), "state": "done" if i < now else ("now" if i == now else "")}
               for i, (names, ok) in enumerate(steps)]
-    if len(steps) == 9:
-        # Owner and Concierge see 5 steps; the 9 internal ones fold into them.
-        # One that was paid for starts with the payment, a free one shows the call.
+    if len(steps) == 8:
+        # Owner and Concierge see 5 steps; the 8 internal ones fold into them.
+        # One that was paid for starts with the payment, a free one shows the brief going out.
         # Concierge's current step names the exact thing to do next.
         admin = audience == "admin"
         groups = [(("Paid", "To be paid"), [0]),
                   (("Pulse Check sent", "Pulse Check to come" if not admin else
                     "Pulse Check to be built" if now < 2 else "Pulse Check to be sent"), [1, 2]),
-                  (("Called", "Owner to be called" if admin else "Ben to call you"), [3]),
-                  (("Quote received", "Owner to be called" if admin and now == 3 else
-                    "Brief to be sent" if admin and now == 4 else "Quote to come"), [4, 5]),
-                  (("Booked", "To be booked"), [6]),
-                  (("Repaired", "Repair to be confirmed" if repaired else "To be repaired"), [7, 8])]
+                  (("Brief sent", "Brief to be sent") if admin else ("Sent to repairers", "To go to repairers"), [3]),
+                  (("Quote received", "Brief to be sent" if admin and now == 3 and (job["amount_cents"] or _is_service(job))
+                    else "Quote to come"), [4]),
+                  (("Booked", "To be booked"), [5]),
+                  (("Repaired", "Repair to be confirmed" if repaired else "To be repaired"), [6, 7])]
         if _is_service(job):
-            groups = [(("Request received", "Request received"), [0, 1, 2, 3])] + groups[3:]
+            groups = [(("Request received", "Request received"), [0, 1, 2]), (groups[3][0], [3, 4])] + groups[4:]
         elif job["amount_cents"]:
-            groups[2:4] = [(groups[3][0], [3, 4, 5])]
+            groups[2:4] = [(groups[3][0], [3, 4])]
         else:
             groups = groups[1:]
         stages = [{"label": name_step(names, max(ix) < now),
@@ -3576,15 +3554,6 @@ def _job_stage(job, refs):
     return "request" if _is_service(job) else "sent"
 
 
-CALL_WHEN = ["As soon as possible", "In the next few weeks", "No rush"]
-
-
-def _call_first(job, refs):
-    """Ben calls the owner before any repairer hears about the job. Done once
-    they say yes, or if repairers already have the brief. A service needs no call."""
-    return not refs and job["call_outcome"] != "yes" and not _is_service(job)
-
-
 def _concierge_rank(job, refs):
     """Where a job sits for Concierge: (priority, next step). 90+ is complete."""
     stage = _job_stage(job, refs)
@@ -3600,8 +3569,6 @@ def _concierge_rank(job, refs):
     paid = job["paid"] or not job["amount_cents"]
     if job["status"] in ("new", "building") and paid:
         return 3, "Build the Pulse Check"
-    if job["status"] == "sent" and _call_first(job, refs):
-        return (90, "Not going ahead for now") if job["call_outcome"] == "no" else (4, "Call the owner")
     if job["status"] == "sent" and (not refs or all(r["status"] == "declined" for r in refs)):
         return 4, "Send the brief to a repairer"
     if not paid:
@@ -3986,11 +3953,6 @@ def admin_job(job_id):
                            service=_service_view(job), can_brief=_can_brief(job), stage=_job_stage(job, db.referrals(con, job["id"])),
                            counts=db.counts(con),
                            pretty=pretty, money=money,
-                           call_first=_call_first(job, referral_rows), call_when=CALL_WHEN,
-                           call_sms=sms_href(job["phone"], "Hi " + first + ", it's Ben from VanPulse. I just tried to "
-                                             "call about your Pulse Check. When's a good time to try again? Or text me "
-                                             "back to say if it matches what you're seeing, and if you'd like it fixed."
-                                             "\n\nThanks, Ben") if job["phone"] else "",
                            repairers=repairer_rows, brief_max=BRIEF_MAX, email_on=_smtp_configured(),
                            referrals=referral_rows,
                            prog=job_progress(job, db.referrals(con, job["id"]), "admin"),
@@ -4072,24 +4034,8 @@ def admin_job_post(job_id):
         if text:
             db.log_comm(con, job_id, "note", text, channel="admin")
             flash("Note added.", "ok")
-    elif action == "call":
-        outcome = request.form.get("outcome")
-        when = request.form.get("call_when")
-        when = when if when in CALL_WHEN and outcome == "yes" else ""
-        if outcome in ("yes", "no", "noanswer") and job["report_ready"]:
-            db.update(con, job_id, call_outcome=outcome, call_at=db.now(), call_when=when)
-            # Talking to them also tells them it's ready, if nothing had yet.
-            if outcome != "noanswer" and job["status"] == "ready":
-                db.update(con, job_id, status="sent", sent_at=db.now())
-            db.log_comm(con, job_id, "call", {
-                "yes": "Called the owner. They want it fixed" + (": " + when.lower() if when else "") + ".",
-                "no": "Called the owner. Not going ahead for now.",
-                "noanswer": "Called the owner. No answer."}[outcome], channel="admin")
-            flash({"yes": "Saved. Now pick a repairer below.", "no": "Saved. Repairers won't hear about this one.",
-                   "noanswer": "Saved. It stays on your list to try again."}[outcome], "ok")
-            return redirect(url_for("admin_job", job_id=job_id) + ("#repairer" if outcome == "yes" else "#call"))
     elif action == "referral-send":
-        # The owner agreed to the terms, then said yes on the call.
+        # The owner agreed to this when they sent the form.
         has = {r["repairer_id"]: r for r in db.referrals(con, job_id)}
         picked = []
         for rid in dict.fromkeys(request.form.getlist("repairer_id")):
@@ -4098,9 +4044,6 @@ def admin_job_post(job_id):
                 picked.append(rep)
         if not _can_brief(job):
             flash("Publish the Pulse Check first, then send the repair brief.", "error")
-        elif _call_first(job, has):
-            flash("Call the owner first. The brief goes out once they want it fixed.", "error")
-            return redirect(url_for("admin_job", job_id=job_id) + "#call")
         elif any(r["status"] in ("booked", "done") for r in has.values()):
             flash("This job already has a repairer.", "error")
         elif not picked:
@@ -6237,14 +6180,13 @@ def _repairers_near(suburb, postcode=""):
 
 
 def _brief_promise(job):
-    """What happens next, in Ben's words: a call, then quotes if they want them.
+    """What happens next, in Ben's words.
     Only promises quotes when there's a repairer near the van."""
     if _repairers_near(*_job_place(job)) is False:
-        return ("I'll give you a quick call to check it matches what you're seeing. There are no VanPulse "
-                "repairers near you yet, so I've made a repair brief you can give to any repairer.")
-    return ("I'll give you a quick call to check it matches what you're seeing. If you'd like it fixed, "
-            "I'll send it to recommended repairers in your area so they can quote. "
-            "Nothing goes to a repairer until you say so.")
+        return ("There are no VanPulse repairers near you yet, so I've made a repair brief you can "
+                "give to any repairer.")
+    return ("Next, I'll send it to recommended repairers in your area so they can quote. You don't have "
+            "to book anyone. If you don't want quotes, just message me on your job page.")
 
 
 def _same_area(a, b):

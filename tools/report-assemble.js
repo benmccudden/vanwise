@@ -2000,8 +2000,8 @@
     }
     if (diy && diy.id !== "owner" && !text(state.diyOther)) {
       ownerNext.push({ kind: "p",
-        text: "I'll call you to check this matches what you're seeing. If you'd like it fixed, " +
-              "I'll send it to repairers I recommend in your area, and they'll get back to you with a quote." });
+        text: "Next, I'll send this to repairers I recommend in your area, and they'll get back to you " +
+              "with a quote. If it doesn't match what you're seeing, message me on your job page." });
     }
 
     var repairerBrief = [
