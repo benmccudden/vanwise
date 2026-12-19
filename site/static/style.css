@@ -1709,6 +1709,8 @@ a.owner-job-row { display: block; color: inherit; }
 .st-jobs .tone-quoted { --tone: #e0953a; }
 .st-jobs .tone-booked { --tone: #3f7fd0; }
 .st-jobs .tone-completed { --tone: #2f9160; }
+.st-jobs.st-types tbody th { width: 11.5em; padding-right: 10px; }
+.st-jobs.st-types .st-bar { padding-right: 0; }
 .st-jobs .none th, .st-jobs .none td { color: var(--muted); font-weight: 500; }
 .st-kpis { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px; }
 .st-kpis > div { display: flex; flex-direction: column; }

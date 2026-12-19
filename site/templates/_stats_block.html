@@ -34,12 +34,26 @@
       </div>
     </div>
     {% if full %}
+    {% if p.categories %}
+    <h3 class="stats-sub" id="{{ stats_id }}-types-{{ p.key }}">Completed by type</h3>
+    <table class="st-jobs st-types" aria-labelledby="{{ stats_id }}-types-{{ p.key }}">
+      <thead class="sr-only"><tr><th scope="col">Type</th><th scope="col">Completed</th></tr></thead>
+      <tbody>
+        {% for c, n in p.categories %}
+        <tr class="tone-completed">
+          <th scope="row">{{ c }}</th>
+          <td class="st-n">{{ n }}</td>
+          <td class="st-bar" aria-hidden="true"><span style="width:{{ (100 * n / p.categories[0][1])|round|int }}%"></span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
     <h3 class="stats-sub">More</h3>
     <dl class="stats-times">
       <div><dt>Quotes vs estimate</dt><dd>{{ p.estimate.below }} below &middot; {{ p.estimate.within }} within &middot; {{ p.estimate.above }} above</dd></div>
       <div><dt>Reviews requested</dt><dd>{{ p.reviews }}</dd></div>
       {% if not skip_fees %}<div><dt>VanPulse fees</dt><dd>{{ p.fees_billed }} billed &middot; {{ p.fees_paid }} paid</dd></div>{% endif %}
-      <div><dt>Completed by type</dt><dd>{% for c, n in p.categories %}{{ c }} {{ n }}{% if not loop.last %} &middot; {% endif %}{% else %}&ndash;{% endfor %}</dd></div>
     </dl>
     {% endif %}
   </div>

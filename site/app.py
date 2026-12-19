@@ -5990,6 +5990,15 @@ def _fmt_span(mins):
     return f"{d:.1f} days".replace(".0 days", " days")
 
 
+# Short names for the stats, so a fault counts once whether the job has its old or new name.
+TYPE_NAMES = {"12v": "12V / battery", "fridge": "Fridge", "water": "Water", "hotwater": "Hot water", "gas": "Gas",
+              "brakes": "Brakes / running gear", "leaks": "Leaks and body"}
+
+
+def _type_name(category):
+    return TYPE_NAMES.get(BRANCH.get((category or "").lower())) or category or "Other"
+
+
 def _ref_events():
     """Every referral with the times of each step, for stats."""
     comms = {}
@@ -6030,7 +6039,7 @@ def _ref_events():
         quote_c = r["quote_amount_cents"]
         out.append({
             "rid": rid, "job_id": r["job_id"], "status": r["status"],
-            "category": (job["category"] if job else "") or "Other",
+            "category": _type_name(job["category"] if job else ""),
             "sent": _ts(r["sent_at"]), "quoted": quoted, "passed": passed,
             "booked": booked, "cancelled": cancelled, "done": done,
             "repairer_done": _ts(r["repairer_done_at"]), "paid": _ts(r["paid_at"]),
