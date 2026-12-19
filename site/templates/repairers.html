@@ -27,9 +27,30 @@
     <div class="job-head2">
       <div class="job-title-block">
         <h1 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.7c2.3.2 4 1.6 4.6 4.3"/></svg>Repairers</h1>
-        <p class="job-subline">{{ repairers|length }} on the books. Owners agree to the brief being passed to a repairer when they buy a diagnosis (see Privacy).</p>
+        <p class="job-subline">{{ repairers|length }} on the books. The brief goes to a repairer once the owner says they want it fixed.</p>
       </div>
     </div>
+
+    {% if waiting %}
+    <div class="card" id="waiting" style="margin-top:16px">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Areas owners are asking for</h2>
+      <p class="muted" style="margin:0 0 4px">No repairer covered these places, so they left an email.</p>
+      {% for w in waiting %}
+      <div class="wait-row">
+        <div><b>{{ w.place }}</b><span class="muted">{{ w.n }} owner{{ '' if w.n == 1 else 's' }} waiting{% if w.covered %} &middot; <b class="wait-ok">a repairer covers it now</b>{% endif %}</span></div>
+        {% if w.covered %}<div class="btn-row">
+          <a class="btn small" href="{{ w.mail }}">Email them</a>
+          <form method="post">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="action" value="waiting-done">
+            <input type="hidden" name="ids" value="{{ w.ids }}">
+            <button class="btn quiet small" type="submit">Done</button>
+          </form>
+        </div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
 
     {% if applications %}
     <div class="card" style="margin-top:16px;border-color:#9dc0b6">

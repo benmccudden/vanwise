@@ -24,15 +24,14 @@
     repairerMetaSuffix: "Prepared by Ben, one of our concierges",
     stopLine: "Stop after 10 minutes. Don't dismantle anything.",
     guarantee:
-      "Message me. If I got it wrong, re-diagnosis is free and the $39 is refunded. " +
-      "If I can't give you a clear next step, you don't pay.",
+      "Message me. If I got it wrong, I'll look again for free.",
     disclaimer:
-      "This is a remote opinion based on your description, photos and video. It is not " +
+      "This is a remote opinion of the likely cause, based on what you sent. It is not " +
       "an inspection or a certificate. Gas and electrical work must be carried out by a " +
       "licensed tradesperson. Part prices are indicative retail at the time of writing, " +
       "supply only, freight extra. Valid for 30 days.",
     disclaimerNoPart:
-      "This is a remote opinion based on your description, photos and video. It is not " +
+      "This is a remote opinion of the likely cause, based on what you sent. It is not " +
       "an inspection or a certificate. Gas and electrical work must be carried out by a " +
       "licensed tradesperson. Valid for 30 days.",
     signature: "",
@@ -83,7 +82,7 @@
   var DIY = [
     {
       id: "owner", level: "possible", hint: "Safe 12V or settings work only",
-      label: "Owner DIY \u2013 steps in the video",
+      label: "Owner DIY",
       short: "Owner DIY",
       line: "This one is safe to do yourself: no gas, no 240V, nothing that holds pressure."
     },
@@ -1584,7 +1583,7 @@
       lines.push("Likely part: " + partLabel + (part.oem ? " (" + part.oem + ")" : "") + ".");
     }
     lines.push(
-      "Photos and video available. Located " +
+      (state.briefPhotos ? "Photos with the brief. " : "") + "Located " +
       (withState(state.located) || "to confirm") + ", " +
       (text(state.moving) || "stationary") + "."
     );
@@ -1717,7 +1716,7 @@
     var diyOther = text(state.diyOther);
     if (diyOther) {
       s7.push({ kind: "kv", label: "Verdict:", value: sentence(diyOther) });
-      s7.push({ kind: "p", text: text(state.diyWhy) || "Verdict from the photos and video." });
+      s7.push({ kind: "p", text: text(state.diyWhy) || "Verdict from what you sent." });
     } else if (diy) {
       s7.push({ kind: "kv", label: "Verdict:", value: diy.label + "." });
       s7.push({ kind: "p", text: text(state.diyWhy) || diy.line });
@@ -1770,7 +1769,7 @@
     function ownerDiyLine() {
       if (text(state.diyOther)) return text(state.diyWhy) || sentence(state.diyOther);
       if (!diy) return "No next-step choice written yet.";
-      if (diy.id === "owner") return "The good news is that this is usually something you can sort yourself by following the steps in the video.";
+      if (diy.id === "owner") return "The good news is that this is usually something you can sort yourself. I'll talk you through it when I call.";
       if (diy.id === "guided") return "I'd recommend doing this yourself with my help. Send me a photo before you reconnect anything.";
       if (diy.id === "trade") {
         return "This is gas, 240V or refrigerant work, so it needs someone licensed for it. " +
@@ -1784,8 +1783,9 @@
 
     function ownerSureLine() {
       var c = text(state.confidence);
-      var sent = state.ownerVideo ? "the photos and video you've provided" : "the photos you've provided";
-      if (c === "Likely") return "Based on " + sent + ", I'm reasonably confident in this diagnosis.";
+      var sent = state.ownerVideo ? "the photos and video you've provided"
+        : state.ownerPhotos ? "your answers and photos" : "your answers";
+      if (c === "Likely") return "Based on " + sent + ", I'm reasonably confident this is the cause.";
       if (c === "Possible") return "Based on " + sent + ", this is my best guess.";
       if (c === "Unclear from the photos") {
         return "Based on " + sent + ", this is the best fit so far." +
@@ -1824,19 +1824,19 @@
     }
     if (diy && diy.id !== "owner" && !text(state.diyOther)) {
       ownerNext.push({ kind: "p",
-        text: "I'll pass this report on to a repairer I recommend for the job, " +
-              "and they'll get back to you with a quote." });
+        text: "I'll call you to check this matches what you're seeing. If you'd like it fixed, " +
+              "I'll send it to repairers I recommend in your area, and they'll get back to you with a quote." });
     }
 
     var repairerBrief = [
       { kind: "p", cls: "repairer-intro",
         text: "Hi, thanks for picking this up. This repair brief is the technical " +
-              "copy for you: what the owner reported, what I found from their photos " +
+              "copy for you: what the owner reported, the likely cause, " +
               (needsPart(state)
-                ? "and video, what's worth checking first, and the likely part to bring. "
-                : "and video, and what's worth checking first. It looks like a repair, with no new part needed. ") +
+                ? "what's worth checking first, and the likely part to bring. "
+                : "and what's worth checking first. It looks like a repair, with no new part needed. ") +
               "The owner has the Pulse Check, the plain-English version. " +
-              "Shout if you need the photos or video resent. Thanks, Ben" },
+              (state.briefPhotos ? "Their photos are on your job page. " : "") + "Thanks, Ben" },
       { kind: "kv", label: "Van:", value: text(state.van) || "to confirm" },
       { kind: "kv", label: "Fault:",
         value: sentence(text(state.fault) || text(state.toldYou)) || "to confirm" }
@@ -1914,17 +1914,17 @@
           { kind: "p", cls: "letter-greet", text: greeting },
           { kind: "p", text: "Thank you for choosing VanPulse. Getting this checked " +
               "first was the smart move: it's much better to go to a repairer knowing what's " +
-              "likely wrong than not knowing anything. I've reviewed your " +
-              (state.ownerVideo ? "photos and video" : "photos") + ". Here's the short version" +
-              (text(state.benVideo) ? "; I'll talk you through it in the video." : ".") }] },
+              "likely wrong than not knowing anything. I've gone through " +
+              (state.ownerVideo ? "your photos and video" : state.ownerPhotos ? "your answers and photos" : "everything you told me") +
+              ". Here's the short version." }] },
         { n: 2, title: "What I've found", blocks: ownerCause },
         { n: 3, title: "Is it safe to use?", blocks: ownerSafety },
         { n: 4, title: "What I recommend doing next", blocks: ownerNext },
         { n: 5, title: "The VanPulse promise", blocks: [
-          { kind: "p", text: "What if I've got it wrong? Tell me and I'll look again " +
-              "for free. If my diagnosis is wrong, your $39 is refunded. If I can't " +
-              "give you a clear next step, you don't pay." },
-          { kind: "p", text: "Thanks for your " + (state.ownerVideo ? "photos and video" : "photos") + ". I hope it's a " +
+          { kind: "p", text: "What if I've got it wrong? Tell me and I'll look again for free." +
+              (text(state.price) ? " If my answer is wrong, your $" + text(state.price) + " is refunded. If I can't " +
+              "give you a clear next step, you don't pay." : "") },
+          { kind: "p", text: "Thanks for using VanPulse. I hope it's a " +
               "straightforward fix and you're back on the road soon." },
           { kind: "p", cls: "letter-signoff",
             text: "Warm regards, Ben" }] }
@@ -1971,7 +1971,7 @@
       w.push("Confidence is Unclear, so say what would settle it.");
     }
     if (text(state.why).length < 25) {
-      w.push("Section 3 is thin: say which photo or video moment, in a sentence.");
+      w.push("Section 3 is thin: say what points to it, in a sentence.");
     }
     if (!find(SAFETY, state.safety)) w.push("Section 4 has no safety verdict.");
     if (!(state.checks || []).length && !text(state.checksOther)) {

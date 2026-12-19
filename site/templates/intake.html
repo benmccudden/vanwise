@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Get a Pulse Check &middot; {{ brand }}{% endblock %}
-{% block description %}Tell me what the van is doing and send photos. $39, paid at the end.{% endblock %}
+{% block description %}Tell me what the van is doing. I'll tell you what's likely wrong and get you quotes from local repairers.{% if price %} ${{ price }}, paid at the end.{% else %} Free.{% endif %}{% endblock %}
 {% block bodyclass %}wizard-bg{% endblock %}
 
 {% block content %}
 <section class="section-tight">
   <div class="wrap">
-    <p class="eyebrow">Pulse Check &middot; ${{ price }}</p>
+    <p class="eyebrow">{{ 'Pulse Check &middot; $'|safe ~ price if price else 'Free Pulse Check' }}</p>
     <h1>Tell me about the van</h1>
-    <p class="lede">One short question at a time. It takes about six minutes, and your answers are kept if you need to stop.</p>
+    <p class="lede">One short question at a time. It takes about five minutes, and your answers are kept if you need to stop.</p>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}
@@ -46,6 +46,41 @@
         </p>
         <p class="step-error" role="alert" hidden></p>
         <div class="wiz-nav">
+          <button type="button" class="btn wiz-next">Continue</button>
+        </div>
+      </div>
+
+      <!-- Where the van is. Asked early, so nobody fills in the rest for an area
+           no repairer covers. -->
+      <div class="form-block step" data-step="place">
+        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>Where is the van?</h2>
+        <p class="muted">So I can check there are repairers near it.</p>
+        <div class="field van-two">
+          <div>
+            <label for="suburb">Town or suburb</label>
+            <input id="suburb" type="text" name="suburb" autocomplete="off"
+                   value="{{ form.get('suburb', '') }}">
+          </div>
+          <div>
+            <label for="postcode">Postcode</label>
+            <input id="postcode" type="text" name="postcode" maxlength="4" inputmode="numeric" autocomplete="off"
+                   value="{{ form.get('postcode', '') }}">
+          </div>
+        </div>
+        <div class="area-note" id="area-note" role="status" hidden></div>
+        <div class="area-note area-wait" id="area-wait" role="status" hidden>
+          <b>We're not in your area yet.</b>
+          <p>There's no VanPulse repairer near you. Leave your email and Ben will let you know when there is.</p>
+          <div class="field">
+            <label for="wait-email">Email</label>
+            <input id="wait-email" type="email" autocomplete="email">
+          </div>
+          <button type="button" class="btn wide" id="wait-send">Let me know</button>
+          <p class="step-error" id="wait-error" role="alert" hidden></p>
+        </div>
+        <p class="step-error" role="alert" hidden></p>
+        <div class="wiz-nav">
+          <button type="button" class="btn quiet wiz-back">Back</button>
           <button type="button" class="btn wiz-next">Continue</button>
         </div>
       </div>
@@ -108,38 +143,22 @@
         </div>
       </div>
 
-      <!-- Photos and video -->
+      <!-- Photos, if they have any -->
       <div class="form-block step" data-step="photos">
-        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Photos and video</h2>
-        <p class="muted">
-          Good photos make all the difference. Take them in daylight, get close, and
-          don't tidy anything up first. I need to see it as it is.
-        </p>
-        <div class="field">
-          <label for="photos">Photos <small>(at least one)</small></label>
+        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Got a photo? It helps</h2>
+        <p class="muted">You don't need one. If you have a photo, it helps me, and it helps repairers quote.</p>
+        <div class="field" style="margin-bottom:0">
+          <label for="photos">Photos <small>(optional)</small></label>
           <input id="photos" type="file" name="photos" multiple
                  accept="image/*,.heic,.heif">
           <label for="photos" class="btn ghost wide photo-add" id="photo-add" hidden>Take or choose photos</label>
           <div class="photo-picks" id="photo-picks" aria-live="polite"></div>
-          <p class="help">
-            Six to ten is plenty: the fault itself, the panel or fuse box, the battery and
-            its terminals, the plug or charger, and any label with a model number on it.
-          </p>
-        </div>
-        <div class="field" style="margin-bottom:0">
-          <label for="video">A short video <small>(optional, but worth it)</small></label>
-          <input id="video" type="file" name="video" accept="video/*">
-          <label for="video" class="btn ghost wide photo-add" id="video-add" hidden>Film or choose a video</label>
-          <p class="photo-video" id="video-pick" aria-live="polite" hidden></p>
-          <p class="help">
-            Sixty seconds is plenty. Film what's happening, then any meter or screen.
-            Talk through what you're doing as you go.
-          </p>
+          <p class="help">The most useful ones are the fault itself, and any label with a model number on it.</p>
         </div>
         <p class="step-error" role="alert" hidden></p>
         <div class="wiz-nav">
           <button type="button" class="btn quiet wiz-back">Back</button>
-          <button type="button" class="btn wiz-next">Continue</button>
+          <button type="button" class="btn wiz-next" id="photo-next">Continue</button>
         </div>
       </div>
 
@@ -167,20 +186,6 @@
           </div>
           <p class="help">For example, Jayco Silverline, 2018. Your best guess at the year is fine.</p>
         </div>
-        <div class="field van-two">
-          <div>
-            <label for="suburb">Town or suburb</label>
-            <input id="suburb" type="text" name="suburb" autocomplete="off"
-                   value="{{ form.get('suburb', '') }}">
-          </div>
-          <div>
-            <label for="postcode">Postcode</label>
-            <input id="postcode" type="text" name="postcode" maxlength="4" inputmode="numeric" autocomplete="off"
-                   value="{{ form.get('postcode', '') }}">
-          </div>
-          <p class="help">Where the van is now, so I can find repairers near it.</p>
-        </div>
-        <div class="area-note" id="area-note" role="status" hidden></div>
         <p class="step-error" role="alert" hidden></p>
         <div class="wiz-nav">
           <button type="button" class="btn quiet wiz-back">Back</button>
@@ -202,7 +207,7 @@
           <label for="phone">Mobile</label>
           <input id="phone" type="tel" name="phone" autocomplete="tel"
                  inputmode="tel" value="{{ form.get('phone', '') }}">
-          <p class="help">I text your answer to this number.</p>
+          <p class="help">I'll text your Pulse Check here, then give you a quick call about it.</p>
         </div>
         <div class="field" style="margin-bottom:0">
           <label for="email">Email <small>(optional)</small></label>
@@ -216,34 +221,33 @@
         </div>
       </div>
 
-      <!-- Pay and send -->
-      <div class="form-block step" data-step="pay">
-        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Pay and send</h2>
+      <!-- Check and send -->
+      <div class="form-block step" data-step="send">
+        <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>{{ 'Pay and send' if price else 'Check and send' }}</h2>
         <div class="wiz-summary" id="wiz-summary" hidden></div>
         <div class="agree" style="margin-bottom:16px">
           <input id="agree" type="checkbox" name="agree" value="yes"
                  {% if form.get('agree') %}checked{% endif %}>
           <span>
             <label for="agree">
-              I understand this is the concierge's opinion based on what I send, not an inspection
-              or a certificate, and I agree to the
-              <a href="{{ url_for('terms') }}" target="_blank">terms</a>, including VanPulse
-              sending my repair brief to recommended repairers in my area so they can quote for the work.
+              I understand a Pulse Check is Ben's opinion of the likely cause from what I send, not an
+              inspection or a certificate, and I agree to the
+              <a href="{{ url_for('terms') }}" target="_blank">terms</a>.
             </label>
-            <span class="muted" style="display:block;font-size:.9em;margin-top:4px">A Pulse Check is an opinion from your photos, not a safety inspection.</span>
+            <span class="muted" style="display:block;font-size:.9em;margin-top:4px">Ben calls you first. If you want it fixed, he sends the details and any photos to repairers near you so they can quote. They don't get your surname, phone number or email.</span>
           </span>
         </div>
         <p class="step-error" role="alert" hidden></p>
         <div class="wiz-nav">
           <button type="button" class="btn quiet wiz-back">Back</button>
-          <button type="submit" class="btn wiz-submit">Continue to payment &ndash; ${{ price }}</button>
+          <button type="submit" class="btn wiz-submit">{% if price %}Continue to payment: ${{ price }}{% else %}Get my free Pulse Check{% endif %}</button>
         </div>
         <button class="btn wide wiz-plain-submit" type="submit">
-          Continue to payment &ndash; ${{ price }}
+          {% if price %}Continue to payment: ${{ price }}{% else %}Get my free Pulse Check{% endif %}
         </button>
         <p class="help" style="text-align:center;margin-top:10px">
-          You'll pay safely by card on the next screen, then get a link to follow your
-          job. Please keep that link safe.
+          {% if price %}You'll pay safely by card on the next screen, then get a link to follow your
+          job.{% else %}Nothing to pay. You'll get a link to follow your job.{% endif %} Please keep that link safe.
         </p>
       </div>
     </form>
@@ -258,7 +262,7 @@
         <h2 id="safety-modal-title" tabindex="-1"></h2>
         <p>
           You told me: <strong id="safety-modal-what"></strong>. That is not something to
-          diagnose from photos, and do not use the van until someone qualified has looked at it.
+          sort out from a distance, and do not use the van until someone qualified has looked at it.
         </p>
         <p class="muted" style="text-align:center;font-size:.95em;font-weight:600;margin:18px 0 8px">
           Life-threatening emergency? Tap below.
@@ -562,11 +566,13 @@
       return !q || taps[tapName(tapSet(), q)] ? "" : "Tap the closest answer, or Not sure.";
     },
     story: function () { return val("story") ? "" : "Tell me what is happening, even in a sentence or two."; },
-    photos: function () { return photoCount() ? "" : "Add at least one photo. That is the part the answer is built on."; },
-    van: function () {
-      var y = val("van_year"), p = val("postcode");
+    place: function () {
+      var p = val("postcode");
       if (!val("suburb") && !p) return "Add the town or suburb where the van is.";
-      if (p && !/^\d{4}$/.test(p)) return "Check the postcode. It should be four numbers.";
+      return p && !/^\d{4}$/.test(p) ? "Check the postcode. It should be four numbers." : "";
+    },
+    van: function () {
+      var y = val("van_year");
       return !y || (/^(19[5-9]\d|20\d\d)$/.test(y) && +y <= new Date().getFullYear() + 1)
         ? "" : "Check the year. It should be four numbers, like 2018, or leave it blank.";
     },
@@ -577,14 +583,14 @@
       if (missing.length) return "Still needed: " + missing.join(" and ") + ".";
       return val("phone").replace(/\D/g, "").length >= 8 ? "" : "Check the mobile number. It looks too short.";
     },
-    pay: function () { return document.getElementById("agree").checked ? "" : "Tick the box to agree, then continue to payment."; }
+    send: function () { return document.getElementById("agree").checked ? "" : "Tick the box to agree, then send it."; }
   };
   var validators = steps.map(function (s) {
     return need[s.getAttribute("data-step")] || function () { return ""; };
   });
 
   // ---- photos: picking again adds to the ones already there ----
-  var photoInput = document.getElementById("photos"), videoInput = document.getElementById("video");
+  var photoInput = document.getElementById("photos");
   var photos = [];
   var canStack = false;
   try { canStack = !!new DataTransfer().items; } catch (e) { /* old phone: picking again replaces */ }
@@ -609,6 +615,7 @@
       box.appendChild(d);
     });
     document.getElementById("photo-add").textContent = photoCount() ? (canStack ? "Add more photos" : "Choose different photos") : "Take or choose photos";
+    document.getElementById("photo-next").textContent = photoCount() ? "Continue" : "Skip this";
   }
   function putPhotos() {
     var dt = new DataTransfer();
@@ -625,13 +632,9 @@
     });
     putPhotos();
   });
-  videoInput.addEventListener("change", function () {
-    var f = videoInput.files[0], p = document.getElementById("video-pick");
-    p.hidden = !f; p.textContent = f ? "Video added: " + f.name : "";
-    document.getElementById("video-add").textContent = f ? "Choose a different video" : "Film or choose a video";
-  });
-  [photoInput, videoInput].forEach(function (x) { x.classList.add("file-tucked"); });
-  document.getElementById("photo-add").hidden = document.getElementById("video-add").hidden = false;
+  photoInput.classList.add("file-tucked");
+  document.getElementById("photo-add").hidden = false;
+  drawPhotos();
 
   // ---- answers are kept on this phone for three days, in case they get interrupted ----
   var KEPT = "vanpulse-form", KEEP_IDS = ["device", "story", "van_make", "van_model", "van_year", "suburb", "postcode", "name", "phone", "email"];
@@ -643,7 +646,7 @@
   function bringBack() {
     var o = null;
     try { o = JSON.parse(localStorage.getItem(KEPT) || "null"); } catch (e) { return; }
-    if (!o || Date.now() - o.at > 3 * 864e5 || !o.category) return;
+    if (!o || Date.now() - o.at > 3 * 864e5 || !(o.category || (o.f && (o.f.suburb || o.f.postcode)))) return;
     form.querySelectorAll('input[name="category"]').forEach(function (r) { r.checked = r.value === o.category; });
     KEEP_IDS.forEach(function (id) { if (o.f && o.f[id]) document.getElementById(id).value = o.f[id]; });
     taps = o.taps || {};
@@ -672,10 +675,9 @@
     box.innerHTML = "";
     [["category", "Problem", checked("category")],
      ["story", "What's happening", story],
-     ["photos", "Photos", n + (n === 1 ? " photo" : " photos") + (videoInput.files.length ? " and a video" : "")],
-     ["van", "Van", [van, [val("suburb"), val("postcode")].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "Not given"],
-     ["van", "Local repair quotes", near === false ? "No repairers near you yet. You still get your Pulse Check and a repair brief."
-        : near ? "Yes, there are repairers near you." : "I'll check who's near you."],
+     ["photos", "Photos", n ? n + (n === 1 ? " photo" : " photos") : "None"],
+     ["van", "Van", van || "Not given"],
+     ["place", "Where it is", [val("suburb"), val("postcode")].filter(Boolean).join(" ")],
      ["contact", "You", [val("name"), val("phone")].filter(Boolean).join(", ")]
     ].forEach(function (row) {
       var d = document.createElement("div"), t = document.createElement("p"), b = document.createElement("button");
@@ -703,34 +705,36 @@
     if (scroll !== false) form.scrollIntoView({ block: "start" });
   }
 
-  // Before they pay: are there repairers near the van? Says so if not, and lets
-  // them carry on. Never holds anyone up if the answer can't be fetched.
+  // Are there repairers near the van? If not, it stops here and takes an email.
+  // Never holds anyone up if the answer can't be fetched.
   var near = null, asked = "", askedCode = false;
-  var vanNext = steps[STEP.van].querySelector(".wiz-next"), areaNote = document.getElementById("area-note");
+  var placeNext = steps[STEP.place].querySelector(".wiz-next"), areaNote = document.getElementById("area-note");
+  var areaWait = document.getElementById("area-wait"), waitHtml = areaWait.innerHTML;
   function areaKey() { return val("suburb").toLowerCase() + "|" + val("postcode"); }
   function clearArea() {
-    asked = ""; near = null; areaNote.hidden = true; vanNext.textContent = "Continue";
+    asked = ""; near = null; areaNote.hidden = areaWait.hidden = true; placeNext.hidden = false;
   }
   ["suburb", "postcode"].forEach(function (id) { document.getElementById(id).addEventListener("input", clearArea); });
   function checkArea(done) {
-    if (asked === areaKey()) { done(); return; }
+    if (asked === areaKey()) { if (near !== false) done(); return; }
     var key = areaKey(), body = new FormData(), stop = window.AbortController ? new AbortController() : null;
     body.append("csrf", form.querySelector('[name="csrf"]').value);
     body.append("suburb", val("suburb")); body.append("postcode", val("postcode"));
-    vanNext.disabled = true;
+    placeNext.disabled = true;
     var timer = setTimeout(function () { if (stop) stop.abort(); }, 5000);
     fetch("{{ url_for('start_area') }}", { method: "POST", body: body, signal: stop ? stop.signal : undefined })
       .then(function (r) { return r.ok ? r.json() : { near: null, failed: true }; })
       .catch(function () { return { near: null, failed: true }; })
       .then(function (r) {
-        clearTimeout(timer); vanNext.disabled = false;
+        clearTimeout(timer); placeNext.disabled = false;
         if (key !== areaKey()) return;
         asked = key; near = r.near;
         if (near === false) {
-          areaNote.innerHTML = "<b>There are no VanPulse repairers near you yet.</b> You can still get your Pulse Check, "
-            + "with a repair brief you can give to any repairer. It\u2019s the same price, but you won\u2019t get quotes through VanPulse.";
-          areaNote.hidden = false; vanNext.textContent = "Continue anyway";
-          areaNote.scrollIntoView({ block: "center" });
+          areaWait.innerHTML = waitHtml;
+          document.getElementById("wait-email").value = val("email");
+          document.getElementById("wait-send").addEventListener("click", joinWait);
+          areaNote.hidden = true; areaWait.hidden = false; placeNext.hidden = true;
+          areaWait.scrollIntoView({ block: "center" });
         } else if (near === null && !r.failed && !val("postcode") && !askedCode) {
           askedCode = true;
           areaNote.textContent = "I don\u2019t know that place. Add the postcode so I can check for repairers near you, or continue without it.";
@@ -738,6 +742,23 @@
           document.getElementById("postcode").focus();
         } else done();
       });
+  }
+
+  function joinWait() {
+    var email = val("wait-email"), err = document.getElementById("wait-error"), b = document.getElementById("wait-send");
+    var bad = function (t) { err.textContent = t; err.hidden = false; b.disabled = false; };
+    if (!/^[^@\s,]+@[^@\s,]+\.[^@\s,]+$/.test(email)) { bad("Check the email address."); return; }
+    err.hidden = true; b.disabled = true;
+    var body = new FormData();
+    body.append("csrf", form.querySelector('[name="csrf"]').value); body.append("inline", "1");
+    body.append("email", email); body.append("suburb", val("suburb")); body.append("postcode", val("postcode"));
+    fetch("{{ url_for('start_waiting') }}", { method: "POST", body: body })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (r) {
+        if (!r.ok) { bad("Check the email address."); return; }
+        areaWait.innerHTML = "<b>Thanks, you\u2019re on the list.</b><p>Ben will email you when there\u2019s a repairer near you.</p>";
+      })
+      .catch(function () { bad("That didn\u2019t send. Check your connection and try again."); });
   }
 
   function advance() {
@@ -751,7 +772,7 @@
       if (qAt < list.length - 1) { qAt += 1; show(current); return; }
     }
     if (current === STEP.category) qAt = 0;
-    if (current === STEP.van) { checkArea(function () { if (current === STEP.van) show(current + 1); }); return; }
+    if (current === STEP.place) { checkArea(function () { if (current === STEP.place) show(current + 1); }); return; }
     show(current + 1);
   }
 
@@ -784,10 +805,10 @@
     // Photos can take a while on a phone connection. Say so, and stop a second tap.
     form.querySelectorAll(".wiz-submit").forEach(function (b) {
       b.disabled = true;
-      b.textContent = "Sending your photos\u2026";
+      b.textContent = photoCount() ? "Sending your photos\u2026" : "Sending\u2026";
     });
     var note = steps[current].querySelector(".step-error");
-    note.textContent = "This can take a minute or two. Please keep this page open.";
+    note.textContent = photoCount() ? "This can take a minute or two. Please keep this page open." : "Please keep this page open.";
     note.classList.add("calm"); note.hidden = false;
   });
   window.addEventListener("pageshow", function (e) { if (e.persisted) location.reload(); });

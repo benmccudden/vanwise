@@ -38,7 +38,7 @@
     <section class="card" id="payment" aria-label="Payment" style="order:1">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Payment</h2>
       {% if payment_url %}
-      <p style="margin:0 0 12px">Your photos are saved. Pay ${{ price }} and Ben starts on your Pulse Check.</p>
+      <p style="margin:0 0 12px">Your answers are saved. Pay ${{ price }} and Ben starts on your Pulse Check.</p>
       <a class="btn wide" href="{{ payment_url }}{% if '?' in payment_url %}&amp;{% else %}?{% endif %}client_reference_id={{ job.id }}">Pay ${{ price }} by card</a>
       <p class="muted" style="margin:8px 0 0">Just paid? It can take a minute to show here.</p>
       {% else %}
@@ -50,7 +50,7 @@
     {% if job.report_ready %}
     <section class="card" aria-label="Your Pulse Check" style="order:{{ 3 if not (booked_ref or quotes) else 30 }}">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>Your Pulse Check</h2>
-      <p style="margin:0 0 12px">{{ 'What Ben found, whether it is safe, and what the fix should cost.' if not (booked_ref or quotes) else 'Ben\'s answer on what is wrong and what the fix should cost.' }}</p>
+      <p style="margin:0 0 12px">{{ 'What\'s likely wrong, whether it is safe, and what the fix should cost.' if not (booked_ref or quotes) else 'What\'s likely wrong and what the fix should cost.' }}</p>
       <a class="btn {{ 'wide' if not (booked_ref or quotes) else 'quiet' }}" href="{{ url_for('status_report', token=job.token) }}">Open your Pulse Check</a>
     </section>
     {% endif %}
@@ -250,17 +250,17 @@
 
     {% if not booked_ref %}
     <div class="card" id="add-photos" style="order:45">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Add more photos</h2>
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>{{ 'Add more photos' if files else 'Add a photo' }}</h2>
       <p class="muted" style="font-size:.93em">
-        If I ask for another photo, or you remember something else, add it here. It
-        goes straight to Ben with your job.
+        Got a photo that shows the problem? Add it here. Ben sees it{% if shares %}, and so do any
+        repairers he sends your job to{% endif %}.
       </p>
       <form method="post" action="{{ url_for('status_add', token=job.token) }}"
             enctype="multipart/form-data">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <div class="field">
-          <label for="more">Photos or a short video</label>
-          <input id="more" type="file" name="photos" multiple accept="image/*,video/*">
+          <label for="more">Photos</label>
+          <input id="more" type="file" name="photos" multiple accept="image/*,.heic,.heif">
         </div>
         <button class="btn quiet" type="submit">Add to this job</button>
       </form>

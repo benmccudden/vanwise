@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ brand }}: caravan diagnosis and local repair quotes, ${{ price }}{% endblock %}
-{% block description %}Send photos and a short video of your caravan fault. Ben tells you what it is, if it's safe and roughly what it will cost, then sends a repair brief to recommended repairers in your area so they can quote. ${{ price }}, South East Queensland.{% endblock %}
+{% block title %}{{ brand }}: {{ '' if price else 'free ' }}caravan Pulse Check and local repair quotes{% endblock %}
+{% block description %}Tell Ben what your caravan is doing. He tells you what's likely wrong, if it's safe and roughly what it will cost, then gets you quotes from recommended repairers in your area. {{ '$' ~ price if price else 'Free' }}, South East Queensland.{% endblock %}
 {% block head %}<link rel="preload" as="image" href="{{ url_for('static', filename='img/hero-coast-mobile.webp') }}" media="(max-width: 760px)"><link rel="preload" as="image" href="{{ url_for('static', filename='img/hero-coast-2400.webp') }}" media="(min-width: 761px)">{% endblock %}
 {% block bodyclass %}home{% endblock %}
 
@@ -11,13 +11,13 @@
   <div class="home-photo" role="img" aria-label="A caravan parked on a grassy headland above the coast at sunrise"></div>
   <div class="wrap home-hero-copy">
     <p class="home-kicker"><span class="pulse-dot" aria-hidden="true"></span>Caravan fault? Get a Pulse Check</p>
-    <h1>Find out what&rsquo;s wrong, then get quotes from local repairers.</h1>
-    <p class="home-lede">Send a few photos from your phone. Ben, a real caravan repairer, tells you what it is, if it&rsquo;s safe, and roughly what it&rsquo;ll cost. Then he sends it as a repair brief to recommended repairers in your area, so they can quote.</p>
-    <a class="btn wide home-cta" id="hero-cta" href="{{ url_for('start') }}">Get a Pulse Check &middot; ${{ price }}</a>
+    <h1>Find out what&rsquo;s likely wrong, then get quotes from local repairers.</h1>
+    <p class="home-lede">Answer a few questions on your phone. Ben, a real caravan repairer, tells you what&rsquo;s likely wrong, if it&rsquo;s safe, and roughly what it&rsquo;ll cost. Want it fixed? He sends it as a repair brief to recommended repairers in your area, so they can quote.</p>
+    <a class="btn wide home-cta" id="hero-cta" href="{{ url_for('start') }}">{{ 'Get a Pulse Check &middot; $'|safe ~ price if price else 'Get a free Pulse Check' }}</a>
     <ul class="home-assure">
-      <li>About 6 minutes</li>
+      <li>About 5 minutes</li>
       <li>Answer within 24&nbsp;hours</li>
-      <li>Not clear? Money back</li>
+      <li>{{ 'Not clear? Money back' if price else 'Nothing to pay' }}</li>
     </ul>
   </div>
 </section>
@@ -28,23 +28,23 @@
     <ol class="home-steps">
       <li>
         <span class="step-n" aria-hidden="true">1</span>
-        <div><b>Send photos and the story</b>
-        <p>One short question at a time on your phone. A short video helps but isn&rsquo;t required.</p></div>
+        <div><b>Tell Ben what it&rsquo;s doing</b>
+        <p>One short question at a time on your phone. Add a photo if you have one.</p></div>
       </li>
       <li>
         <span class="step-n" aria-hidden="true">2</span>
-        <div><b>Ben checks it</b>
-        <p>A real repairer looks at your photos, not software. Usually the same day.</p></div>
+        <div><b>Get your Pulse Check</b>
+        <p>One plain page that says what&rsquo;s likely wrong, if it&rsquo;s safe and what to do next. Usually the same day.</p></div>
       </li>
       <li>
         <span class="step-n" aria-hidden="true">3</span>
-        <div><b>Get your answer</b>
-        <p>One plain page that says what&rsquo;s wrong, if it&rsquo;s safe and what to do next.</p></div>
+        <div><b>Ben gives you a quick call</b>
+        <p>To check it matches what you&rsquo;re seeing, and ask if you want it fixed.</p></div>
       </li>
       <li>
         <span class="step-n" aria-hidden="true">4</span>
         <div><b>Local repairers quote</b>
-        <p>Ben sends a repair brief to recommended repairers in your area. You choose who to book, or nobody at all.</p></div>
+        <p>If you want it fixed, Ben sends a repair brief to recommended repairers in your area. You choose who to book, or nobody at all.</p></div>
       </li>
     </ol>
   </div>
@@ -52,9 +52,9 @@
 
 <section class="home-section">
   <div class="wrap">
-    <h2 class="home-h2">Your answer tells you</h2>
+    <h2 class="home-h2">Your Pulse Check tells you</h2>
     <ul class="home-gets">
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg><b>What&rsquo;s wrong</b><span>The most likely cause, in plain words</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg><b>What&rsquo;s likely wrong</b><span>The most likely cause, in plain words</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.4 3 8 7 10 4-2 7-5.6 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><b>Is it safe?</b><span>Whether to keep using the van, and any limits</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M16.5 7.5c-.8-1.3-2.4-2-4.5-2-2.6 0-4.2 1.3-4.2 3.2 0 4.6 8.9 2.3 8.9 7 0 2-1.8 3.3-4.6 3.3-2.3 0-4-.8-4.8-2.3"/></svg><b>Rough cost</b><span>A price range, so a quote doesn&rsquo;t surprise you</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8 7.2 20l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg><b>Who should fix it</b><span>A job you can do, or one for a licensed repairer</span></li>
@@ -73,24 +73,30 @@
 
     <div class="home-price-card">
       <div class="home-price-row">
-        <span class="home-amount">${{ price }}</span>
+        {% if price %}<span class="home-amount">${{ price }}</span>
         <span>flat fee, one fault, repair brief included<br><b>Not clear enough to act on? You don&rsquo;t pay.</b></span>
+        {% else %}<span class="home-amount">Free</span>
+        <span>Pulse Check, call and quotes included<br><b>You only pay a repairer, and only if you book one.</b></span>{% endif %}
       </div>
-      <a class="btn wide" href="{{ url_for('start') }}">Get a Pulse Check</a>
+      <a class="btn wide" href="{{ url_for('start') }}">Get a {{ '' if price else 'free ' }}Pulse Check</a>
     </div>
 
     <div class="faq home-faq" id="questions">
+      {% if not price %}<details>
+        <summary>Why is it free?</summary>
+        <div class="answer"><p>Repairers pay VanPulse a fee when you book them through us. You don&rsquo;t pay VanPulse anything, and you don&rsquo;t have to book.</p></div>
+      </details>{% endif %}
       <details>
-        <summary>What photos do I need?</summary>
-        <div class="answer"><p>Whatever shows the problem: the faulty part, any labels or model plates, and a wide shot so Ben can see where it sits. The form tells you as you go.</p></div>
+        <summary>Do I need photos?</summary>
+        <div class="answer"><p>No, but they help. If you can, add one of the fault and one of any label with a model number on it.</p></div>
       </details>
       <details>
         <summary>Is this an inspection?</summary>
-        <div class="answer"><p>No. A Pulse Check is an opinion from your photos, not a safety inspection or a roadworthy. Gas and electrical work is always done by licensed tradespeople.</p></div>
+        <div class="answer"><p>No. A Pulse Check is an opinion of the likely cause, from what you tell Ben. It isn&rsquo;t a safety inspection or a roadworthy. Gas and electrical work is always done by licensed tradespeople.</p></div>
       </details>
       <details>
         <summary>Do I have to use your repairers?</summary>
-        <div class="answer"><p>No. You don&rsquo;t have to accept any quote, and the repair brief is yours to give to anyone. If you&rsquo;d rather Ben didn&rsquo;t send it out, just tell him.</p></div>
+        <div class="answer"><p>No. You don&rsquo;t have to accept any quote, and the repair brief is yours to give to anyone. Ben only sends it out if you say you want it fixed.</p></div>
       </details>
     </div>
     </div>
@@ -99,7 +105,7 @@
 
 {# Sticky button for phones once the hero button scrolls away. #}
 <div class="home-sticky" id="home-sticky" hidden>
-  <a class="btn wide" href="{{ url_for('start') }}">Get a Pulse Check &middot; ${{ price }}</a>
+  <a class="btn wide" href="{{ url_for('start') }}">{{ 'Get a Pulse Check &middot; $'|safe ~ price if price else 'Get a free Pulse Check' }}</a>
 </div>
 <script>
 (function () {

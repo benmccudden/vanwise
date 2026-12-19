@@ -1,6 +1,7 @@
 # Caravan triage – working files
 
-Everything for the $39 remote diagnosis. The live system is now this repo's
+Everything for VanPulse, the remote caravan Pulse Check. It's free to owners:
+VanPulse earns from booking fees. `PULSE_PRICE_CENTS` brings a price back. The live system is now this repo's
 own website: one small Python/Flask app (`site/`) that takes the booking,
 stores the photos, and builds the report. Tally and Canva are out of the
 live path (see "Legacy" below). Run and deploy notes are in
@@ -18,7 +19,7 @@ physical faults first, device last.
 
 ## The two fees
 
-- **Triage fee – $39, paid by the customer.** The revenue at launch. Not a
+- **Triage fee – $39, paid by the customer. Switched off: Pulse Checks are free now.** The revenue at launch. Not a
   deposit, not credited against a repair. Refunded if no clear next step
   can be given, or if the diagnosis was wrong.
 - **Booking fee – $30, paid by the repairer.** Starts in the concierge
@@ -85,7 +86,7 @@ inspection, never a certificate.
 | `triage/component-db.md` | Model lookup: specs, error codes, settings for the gear you actually see. Batteries covered once by chemistry (section 0), not per brand. |
 | `triage/parts-prices.md` | Part numbers and supply-only price bands, dated and sourced. Some rows are deliberately blank. The report only quotes a part when confidence is Likely and the cause is single – never on gas/240V parts. |
 | `triage/report-template.md` | The one-page report in words, with filled 12V and fridge examples. Same wording as `tools/report-assemble.js`. |
-| `triage/video-script.md` | The 2-minute video, timestamps and wording. |
+| `triage/call-script.md` | The 5-minute call after a Pulse Check, before the brief goes out. |
 | `triage/termination-library.md` | The photo record of every physical fault. Build this from job one. |
 | `triage/bench-agreement.md` | Supplier terms for the repairers you route to. Sign before the first routed job. |
 | `triage/intake-form.md`, `triage/report-sheet.md` | The old Tally form and report sheet, word for word. Reference only now. |
@@ -105,7 +106,7 @@ inspection, never a certificate.
 2. **Go public properly.** Domain, HTTPS in front of the app, real
    `ADMIN_PASSWORD` and `SECRET_KEY`, proxy upload limits raised – the
    checklist is in `site/README.md`.
-3. **The demo video** – record one sample using `video-script.md`. Now
+3. **The call** – practise it once with `call-script.md`. Now
    you know what twenty minutes feels like.
 4. **Real-phone test.** Submit a job from a phone with real photos, watch
    the upload land in the admin, and run the safety path (pick a danger

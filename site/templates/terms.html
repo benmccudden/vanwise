@@ -13,23 +13,27 @@
       <p style="margin-bottom:0">
         {{ brand }}{% if abn %} (ABN {{ abn }}){% endif %}, operated by Ben{% if email %} ({{ email }}){% endif %},
         and reachable through this website. In these terms, "I" and "me" mean
-        that business, and "you" means the person buying the diagnosis.
+        that business, and "you" means the person asking for a Pulse Check.
       </p>
     </div>
 
     <div class="card">
-      <h2>2. What you are buying</h2>
+      <h2>2. What you get</h2>
       <p>
-        A remote opinion about one fault on one caravan, for ${{ price }}. It is based only
-        on what you send me: your description, your photos and your video, plus anything you
-        tell me afterwards. It includes the Pulse Check, marked-up photos and a short
-        video. It also includes me passing the repair brief (the second page in your
-        report) to recommended repairers in your area so they can quote for the work, as described in
-        the privacy page, unless you tell me not to.
+        A remote opinion about the likely cause of one fault on one caravan, {% if price %}for ${{ price }}{% else %}free of charge{% endif %}.
+        It is based only on what you send me: your answers, your description and any photos, plus
+        anything you tell me afterwards. I write it up as a Pulse Check, then call you to check it
+        matches what you are seeing.
+      </p>
+      <p>
+        If you tell me you want it fixed, I pass a repair brief and any photos you sent to recommended
+        repairers in your area so they can quote, as described in the privacy page. I do not pass
+        anything on until you say so. Repairers pay VanPulse a fee when you book one of them. You do
+        not have to book anyone.
       </p>
       <p style="margin-bottom:0">
         The opinion is about the fault you describe. If you ask about a second, unrelated
-        fault, that is a second diagnosis.
+        fault, that is a second Pulse Check.
       </p>
     </div>
 
@@ -51,15 +55,15 @@
     <div class="card">
       <h2>4. What I need from you</h2>
       <ul>
-        <li>An honest description, and photos that show the fault and the gear around it.</li>
-        <li>Access to the van to take more photos if I ask.</li>
+        <li>An honest description. Photos of the fault help, but you do not have to send any.</li>
+        <li>A phone number I can reach you on.</li>
         <li>That you do not dismantle, adjust or test anything you are not confident and
             safe doing.</li>
       </ul>
       <p style="margin-bottom:0">
         If the information you give me is wrong or incomplete, the opinion can be wrong
-        through no fault of mine. I will still look again, but the refund promise in clause
-        6 is about my diagnosis, not about information I was not given.
+        through no fault of mine. I will still look again.{% if price %} The refund promise in clause
+        6 is about my opinion, not about information I was not given.{% endif %}
       </p>
     </div>
 
@@ -67,11 +71,21 @@
       <h2>5. Turnaround</h2>
       <p style="margin-bottom:0">
         I aim to send the Pulse Check within a few hours during the day, and always within 24 hours
-        of having everything I need. If it will take longer, I will tell you. If I cannot
-        reach you or the photos are not usable, the clock waits until we sort that out.
+        of having everything I need. If it will take longer, I will tell you. If I need
+        to ask you something first, the clock waits until we sort that out.
       </p>
     </div>
 
+    {% if not price %}
+    <div class="card">
+      <h2>6. If I get it wrong</h2>
+      <p style="margin-bottom:0">
+        Tell me what the repairer actually found and I will look again for free. There is nothing
+        to refund, because you do not pay for a Pulse Check. Anything you pay a repairer for their
+        work is between you and them.
+      </p>
+    </div>
+    {% else %}
     <div class="card">
       <h2>6. Refunds</h2>
       <p>
@@ -89,6 +103,7 @@
         the two promises above are the refund.
       </p>
     </div>
+    {% endif %}
 
     <div class="card">
       <h2>7. Price bands</h2>
@@ -104,7 +119,7 @@
     <div class="card">
       <h2>8. Safety</h2>
       <p style="margin-bottom:0">
-        Safety questions are answered free, whether or not you buy a diagnosis. If I tell
+        Safety questions are answered free, whether or not you ask for a Pulse Check. If I tell
         you to stop using the van, stop using it. If you smell gas, see smoke, or have a
         battery that is hot, swollen or hissing, get out and call 000 before you call me.
       </p>
@@ -118,8 +133,8 @@
         consumer guarantees that cannot be excluded.
       </p>
       <p style="margin-bottom:0">
-        To the extent the law allows, my liability for any claim connected with a diagnosis
-        is limited to the fee you paid for it. I am not liable for a repair, a part, a delay
+        To the extent the law allows, my liability for any claim connected with a Pulse Check
+        is limited to {% if price %}the fee you paid for it{% else %}doing it again, or paying the cost of having it done again{% endif %}. I am not liable for a repair, a part, a delay
         or a decision made by a third party, including a repairer you choose.
       </p>
     </div>
@@ -129,8 +144,8 @@
       <p style="margin-bottom:0">
         What I collect and why is set out in the <a href="{{ url_for('privacy') }}">privacy
         page</a>. Short version: your details and files are used to produce the Pulse Check,
-        to stay in touch about the job, and (unless you tell me not to) to pass the repair
-        brief to recommended repairers in your area. They are not sold.
+        to stay in touch about the job, and (once you tell me you want it fixed) to pass the repair
+        brief and any photos to recommended repairers in your area. They are not sold.
       </p>
     </div>
 

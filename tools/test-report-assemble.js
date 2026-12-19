@@ -242,9 +242,9 @@ check(
   check("owner page has no part numbers, repairer page does",
     !owner.includes("2890170521") && repairer.includes("2890170521"));
   check("owner page carries price and guarantee",
-    /\$250\u2013\$450/.test(owner) && /refunded/.test(owner));
+    /\$250\u2013\$450/.test(owner) && /look again for free/.test(owner) && !/refunded/.test(owner));
   check("owner page promises repairer quote",
-    /pass this report on to a repairer I recommend/.test(owner) &&
+    /send it to repairers I recommend in your area/.test(owner) &&
     /get back to you with a quote/.test(owner));
   check("repairer page opens with a handover intro",
     /thanks for picking this up/.test(pages[1].sections[0].blocks[0].text) &&

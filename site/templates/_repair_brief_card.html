@@ -8,6 +8,7 @@
           {% endif %}
           {% if not booked_ref and job.report_ready %}
           {% if quoted_refs %}<details class="opt-note brief-more"><summary>Send the brief to another repairer</summary>{% endif %}
+          {% if job.call_when and not referrals %}<p class="brief-intro"><b>They want it fixed:</b> {{ job.call_when|lower }}.</p>{% endif %}
           <p class="muted brief-intro">Pick up to {{ brief_max }}. Each gets the brief in their inbox{{ " and by email" if email_on }}, with their own link to quote from.</p>
           <form method="post" class="brief-steps" id="brief-form">
                 <input type="hidden" name="csrf" value="{{ csrf }}">

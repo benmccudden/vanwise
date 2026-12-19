@@ -15,7 +15,7 @@
     <div class="job-head2">
       <div class="job-title-row">
         <h1>{{ job.van or 'Van not given' }}</h1>
-        {{ stage_pill(stage, 'admin', 'closed · safety, no charge' if stage == 'closed' and not job.amount_cents else '') }}
+        {{ stage_pill(stage, 'admin', 'closed · safety, no charge' if stage == 'closed' and job.stopped else '') }}
       </div>
       <p class="job-subline">{{ job.category or 'Category not given' }} &middot; {{ job.id }} &middot; Received {{ pretty(job.created_at) }}</p>
       <div class="job-contact">
@@ -96,7 +96,44 @@
     </section>
     {% endif %}
 
-    {% if (job.report_ready or referrals) and not closed %}
+    {% if call_first and job.report_ready and not closed %}
+    {% set first = (job.name or 'the owner').split()[0] %}
+    <section class="card call-card" id="call" aria-label="Call the owner">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>{{ 'Not going ahead for now' if job.call_outcome == 'no' else 'Call ' ~ first }}</h2>
+      {% if job.call_outcome == 'no' %}
+      <p class="muted" style="margin:0 0 12px">You called {{ pretty(job.call_at) }}. If they change their mind, mark it here and you can send the brief.</p>
+      {% else %}
+      <p style="margin:0 0 10px">{% if job.call_outcome == 'noanswer' %}No answer {{ pretty(job.call_at) }}. {% endif %}Repairers don't hear about this until {{ first }} wants it fixed.</p>
+      <ol class="call-asks">
+        <li>Does the Pulse Check match what you're seeing?</li>
+        <li>Do you want it fixed?</li>
+        <li>How soon?</li>
+      </ol>
+      {% if job.phone %}
+      <div class="btn-row">
+        <a class="btn" href="tel:{{ job.phone }}">Call {{ job.phone }}</a>
+        {% if job.call_outcome == 'noanswer' and call_sms %}<a class="btn quiet" href="{{ call_sms }}">Text instead</a>{% endif %}
+      </div>
+      {% endif %}
+      <h3>How did it go?</h3>
+      {% endif %}
+      <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="action" value="call">
+        <div class="field">
+          <label for="call-when">How soon do they want it?</label>
+          <select id="call-when" name="call_when"><option value="">Didn't say</option>{% for w in call_when %}<option>{{ w }}</option>{% endfor %}</select>
+        </div>
+        <div class="btn-row">
+          <button class="btn" type="submit" name="outcome" value="yes">Wants it fixed</button>
+          {% if job.call_outcome != 'no' %}
+          <button class="btn quiet" type="submit" name="outcome" value="no">Not now</button>
+          <button class="btn quiet" type="submit" name="outcome" value="noanswer">No answer</button>
+          {% endif %}
+        </div>
+      </form>
+    </section>
+    {% elif (job.report_ready or referrals) and not closed %}
       {% include "_repair_brief_card.html" %}
       {% endif %}
       <div class="job-grid">
@@ -106,7 +143,7 @@
           <summary class="submission-summary"><span class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>Customer&rsquo;s Submission: Story, Photos &amp; Answers</span></summary>
           <h3 class="icon-h" style="margin:16px 0 6px;font-size:1em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>In their words</h3>
           <p style="white-space:pre-wrap;margin:0">{{ job.story or '(nothing written)' }}</p>
-          <h3 class="icon-h" style="margin:16px 0 6px;font-size:1em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Photos and video
+          <h3 class="icon-h" style="margin:16px 0 6px;font-size:1em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Photos
             <span class="muted" style="font-weight:400;font-size:.85em">({{ files|length }})</span>
           </h3>
           {% if files %}

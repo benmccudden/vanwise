@@ -324,8 +324,14 @@ def money(cents):
 
 
 def price_of(cents):
-    """Templates carry the dollar sign themselves, so hand them the number."""
-    return str(cents // 100)
+    """Templates carry the dollar sign themselves, so hand them the number.
+    Empty when it's free, so a template can leave the price out."""
+    return str(cents // 100) if cents else ""
+
+
+# What an owner pays for a Pulse Check. Free: VanPulse earns from booking fees.
+# Setting this brings back the price, the payment step and the refund promise.
+PULSE_PRICE_CENTS = int(os.environ.get("PULSE_PRICE_CENTS") or 0)
 
 
 TIMEZONES = [  # (IANA name, label, fallback UTC offset hours without daylight saving)
@@ -1105,12 +1111,9 @@ def _brief_text(job, ref):
 def _owner_ready_text(job):
     """The text that tells an owner their Pulse Check is ready."""
     return ("Hi " + ((job["name"] or "there").split() or ["there"])[0] + ", it's Ben from VanPulse. Good news, your "
-            "VanPulse answer is ready: " + base_url() + url_for("status_report", token=job["token"])
-            + "\n\nIt explains in plain words what I found and what to do "
-            "next. If anything doesn't make sense, just reply to this text "
-            "and I'll happily go through it with you. Thanks for sending "
-            "the photos through.\n\n" + _brief_promise(job) + " I'll also text you a short video explaining it. "
-            "There's no rush to reply.\n\nBen")
+            "Pulse Check is ready: " + base_url() + url_for("status_report", token=job["token"])
+            + "\n\nIt says in plain words what's most likely wrong, whether the van is safe to use, "
+            "and what to do next.\n\n" + _brief_promise(job) + "\n\nBen")
 
 
 def _texts_due(job_id=None):
@@ -1196,7 +1199,7 @@ def _sync_notices(job_id):
     admin_url = "/concierge/jobs/" + job_id
     if job["status"] in ("new", "building") and not job["report_ready"]:
         _post_notice(job_id, "admin", "build",
-                     f"New Pulse Check paid: {job['name'] or 'an owner'}'s {van}. Answer due within 24 hours.",
+                     f"New Pulse Check to build: {job['name'] or 'an owner'}'s {van}. Answer due within 24 hours.",
                      admin_url + "#pulse-check")
     if job["status"] == "ready":
         _post_notice(job_id, "admin", "send",
@@ -1445,8 +1448,15 @@ def _admin_tasks():
         elif rank == 3:
             started = j["status"] == "building"
             out.append(_task(3, f"{'Finish' if started else 'Build'} {who}'s Pulse Check",
-                             f"{j['van'] or 'Van not given'}, paid and waiting. Answer due within 24 hours.",
+                             f"{j['van'] or 'Van not given'}. Answer due within 24 hours.",
                              link + "#pulse-check", "Finish" if started else "Build", True, j["id"], group="Pulse Checks to build"))
+        elif rank == 4 and _call_first(j, refs_by.get(j["id"])):
+            finding.add(j["id"])
+            tried = j["call_outcome"] == "noanswer"
+            out.append(_task(4, f"Call {who}{' again' if tried else ''}",
+                             (f"No answer {_days_since(j['call_at'])}. " if tried else "")
+                             + f"Check the Pulse Check for {van} matches what they're seeing, and ask if they want it fixed.",
+                             link + "#call", "Call", True, j["id"], group="owners to call"))
         elif rank == 4:
             finding.add(j["id"])
             passed = bool(refs_by.get(j["id"]))
@@ -1468,6 +1478,11 @@ def _admin_tasks():
                          url_for("repairer_admin") + "#rep-" + r["id"], "Open", True, "",
                          {"sms": sms_href(r["phone"], _welcome_text(r)) if r["phone"] else "", "phone": r["phone"],
                           "job_id": "", "audience": "welcome:" + r["id"]}, group="texts to send"))
+    for w in _waiting_places():
+        if w["covered"]:
+            out.append(_task(6, f"Tell {w['n']} owner{'' if w['n'] == 1 else 's'} in {w['place']}",
+                             "They asked to know when there's a repairer near them, and now there is.",
+                             url_for("repairer_admin") + "#waiting", "Open", True, group="places now covered"))
     texts = _texts_due()
     for t in texts:
         out.append(_task(4, ("Text " if t["contact"]["sms"] else "Contact ") + t["who"], t["why"],
@@ -1483,8 +1498,7 @@ def _admin_tasks():
                     "brief I sent on " + pretty(r["sent_at"]) + " for a " + (job["van"] or "caravan")
                     + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "")
                     + " (" + job["id"] + ").\n\nRepair brief: " + brief_url(r) + "\n\n"
-                    "Did you get a chance to look at it? Happy to resend photos "
-                    "or video if that helps. The owner is keen to get it sorted.\n\nThanks, Ben")
+                    "Did you get a chance to look at it? The owner is keen to get it sorted.\n\nThanks, Ben")
         last = _last_text(r["job_id"], "repairer:" + str(r["repairer_id"]), r["sent_at"])
         out.append(_task(6, f"Ask {biz} if they can take the job",
                          f"Brief for {_van_words(job, 'admin')} sent {_days_since(r['sent_at'])}"
@@ -1632,20 +1646,20 @@ def _scoped_jobs(actor):
     if role == "owner":
         if session.get("test_switch"):
             rows = con.execute(
-                "SELECT * FROM jobs WHERE amount_cents > 0"
+                "SELECT * FROM jobs WHERE stopped = 0"
                 " ORDER BY created_at DESC").fetchall()
         else:
             email = (session.get("owner_email") or "").strip().lower()
             if not email:
                 return []
             rows = con.execute(
-                "SELECT * FROM jobs WHERE lower(email) = ? AND amount_cents > 0"
+                "SELECT * FROM jobs WHERE lower(email) = ? AND stopped = 0"
                 " ORDER BY created_at DESC", (email,)).fetchall()
         return [dict(r) for r in rows]
     if session.get("test_switch"):
         rows = con.execute(
             "SELECT DISTINCT j.* FROM jobs j JOIN referrals r ON r.job_id = j.id"
-            " WHERE j.amount_cents > 0 ORDER BY j.created_at DESC").fetchall()
+            " WHERE j.stopped = 0 ORDER BY j.created_at DESC").fetchall()
     else:
         rows = con.execute(
             "SELECT DISTINCT j.* FROM jobs j JOIN referrals r ON r.job_id = j.id"
@@ -1766,7 +1780,8 @@ def slug(name):
     return re.sub(r"[^A-Za-z0-9._-]", "_", name or "file")[:80]
 
 
-def save_uploads(job_id, files):
+def save_uploads(job_id, files, kind="photo"):
+    """Photos only. kind "proof" is for a review, which repairers are never shown."""
     os.makedirs(UPLOAD_DIR, exist_ok=True)
     saved = 0
     for item in files:
@@ -1776,7 +1791,7 @@ def save_uploads(job_id, files):
             break
         ext = os.path.splitext(item.filename)[1].lower()
         mime = ALLOWED.get(ext)
-        if not mime:
+        if not mime or mime.startswith("video/"):
             continue
         blob = item.read(MAX_FILE + 1)
         if not blob or len(blob) > MAX_FILE:
@@ -1785,7 +1800,6 @@ def save_uploads(job_id, files):
         path = os.path.join(UPLOAD_DIR, name)
         with open(path, "wb") as f:
             f.write(blob)
-        kind = "video" if mime.startswith("video/") else "photo"
         db.add_upload(con, job_id, name, slug(item.filename), mime, len(blob), kind)
         saved += 1
     return saved
@@ -1811,7 +1825,7 @@ def index():
     endpoint = _home_for_type(_account_type())
     if endpoint:
         return redirect(url_for(endpoint))
-    return render_template("index.html", price=price_of(3900), danger=DANGER)
+    return render_template("index.html", price=price_of(PULSE_PRICE_CENTS), danger=DANGER)
 
 
 @app.get("/start")
@@ -1820,17 +1834,56 @@ def start():
     if atype in ("Concierge", "Repairer"):
         return redirect(url_for(_home_for_type(atype)))
     return render_template("intake.html", danger=DANGER, categories=CATEGORIES,
-                           csrf=csrf_token(), price=price_of(3900), form={}, makes=VAN_MAKES,
+                           csrf=csrf_token(), price=price_of(PULSE_PRICE_CENTS), form={}, makes=VAN_MAKES,
                            triage=_triage_by_category())
 
 
 @app.post("/start/area")
 def start_area():
-    """The order form asks this before payment: are there repairers near the van?"""
+    """The form asks this near the start: are there repairers near the van?"""
     if not check_csrf():
         abort(400)
     return {"near": _repairers_near(clean(request.form.get("suburb"), 120),
                                     clean(request.form.get("postcode"), 10))}
+
+
+@app.post("/start/waiting")
+def start_waiting():
+    """No repairer near them yet: keep their email, so Ben can tell them when there is."""
+    if not check_csrf():
+        abort(400, "Bad form token. Go back and try again.")
+    email = clean(request.form.get("email"), 120)
+    suburb = clean(request.form.get("suburb"), 120)
+    postcode = areas.postcode_of(clean(request.form.get("postcode"), 10), suburb)
+    suburb = re.sub(r"[\s,]*\b\d{4}$", "", suburb) if postcode else suburb
+    ok = bool(re.fullmatch(r"[^@\s,]+@[^@\s,]+\.[^@\s,]+", email)) and bool(suburb or postcode)
+    if ok:
+        db.add_waiting(con, email, suburb, postcode)
+    if request.form.get("inline"):
+        return {"ok": ok}
+    return render_template("not_yet.html", done=ok, email=email, suburb=suburb, postcode=postcode,
+                           error="" if ok else "Check the email address.", csrf=csrf_token())
+
+
+def _waiting_places():
+    """The waiting list by place: who is waiting, and whether someone covers it now."""
+    out = {}
+    for w in db.waiting(con):
+        p = out.setdefault((areas.plain(w["suburb"]), w["postcode"]), {
+            "place": " ".join(x for x in (w["suburb"] and _with_state(w["suburb"]), w["postcode"]) if x),
+            "covered": _repairers_near(w["suburb"], w["postcode"]) is True, "people": []})
+        p["people"].append(w)
+    esc = lambda t: urllib.parse.quote(t, safe="@,")
+    for p in out.values():
+        p["n"] = len(p["people"])
+        p["ids"] = ",".join(str(w["id"]) for w in p["people"])
+        # Bcc, so nobody sees anyone else's address.
+        p["mail"] = ("mailto:?bcc=" + esc(",".join(w["email"] for w in p["people"]))
+                     + "&subject=" + esc("There's a caravan repairer near you now") + "&body="
+                     + esc("Hi,\n\nYou asked me to let you know when there's a caravan repairer near you. "
+                           "There is now.\n\nIf the van still needs a look, you can get a Pulse Check here: "
+                           + base_url() + url_for("start") + "\n\nThanks,\nBen\nVanPulse"))
+    return sorted(out.values(), key=lambda p: (not p["covered"], -p["n"], p["place"]))
 
 
 @app.post("/start")
@@ -1861,7 +1914,7 @@ def submit():
         job_id, token = db.new_job(
             con, name=name, phone=phone, email=email, suburb=suburb, van=van,
             van_make=van_make, van_model=van_model, van_year=van_year,
-            category=category, story=story, safety=safety, amount_cents=0,
+            category=category, story=story, safety=safety, amount_cents=0, stopped=1,
             intake_json=json.dumps({"safety": safety, "name": name, "phone": phone,
                                     "email": email, "suburb": suburb, "van": van,
                                     "category": category, "device": device,
@@ -1878,6 +1931,10 @@ def submit():
                    + (name or "?") + " · " + (phone or "?") + " · " + (van or "?"))
         return redirect(url_for("stop", token=token))
 
+    if _repairers_near(suburb, postcode) is False:
+        return render_template("not_yet.html", done=False, email=email, suburb=suburb,
+                               postcode=postcode, error="", csrf=csrf_token())
+
     problems = []
     if not name:
         problems.append("your name")
@@ -1890,14 +1947,12 @@ def submit():
     if not suburb and not postcode:
         problems.append("where the van is")
     photos = [f for f in request.files.getlist("photos") if f and f.filename]
-    if not photos:
-        problems.append("at least one photo")
     if not agree:
-        problems.append("the agreement to pay")
+        problems.append("a tick to say you agree")
     if problems:
         flash("Still needed: " + ", ".join(problems) + ".", "error")
         return render_template("intake.html", danger=DANGER, categories=CATEGORIES,
-                               csrf=csrf_token(), price=price_of(3900), form=request.form,
+                               csrf=csrf_token(), price=price_of(PULSE_PRICE_CENTS), form=request.form,
                                makes=VAN_MAKES, triage=_triage_by_category())
 
     intake = {
@@ -1907,22 +1962,22 @@ def submit():
     }
     if postcode:
         intake["postcode"] = postcode
+    intake["share_photos"] = True  # what they ticked says repairers can see them
     job_id, token = db.new_job(
         con, name=name, phone=phone, email=email, suburb=suburb, van=van,
         van_make=van_make, van_model=van_model, van_year=van_year,
         category=category, story=story, safety=safety,
+        amount_cents=PULSE_PRICE_CENTS, paid=0 if PULSE_PRICE_CENTS else 1,
         intake_json=json.dumps(intake, ensure_ascii=False),
     )
-    near = _repairers_near(suburb, postcode)
-    save_uploads(job_id, photos + request.files.getlist("video"))
+    save_uploads(job_id, photos)
     db.log_comm(con, job_id, "intake",
                 "Intake received · " + category + ((" · " + suburb) if suburb else ""),
                 channel="system")
     notify_ben(db.get(con, job_id), "new-job",
-               "New VanPulse job " + job_id + " (not paid yet)",
+               "New VanPulse job " + job_id + (" (not paid yet)" if PULSE_PRICE_CENTS else ""),
                (name or "?") + " · " + (phone or "?") + "\n"
                + (category or "?") + ((" · " + suburb) if suburb else "") + "\n"
-               + ("No repairers near them yet. They were told before paying.\n" if near is False else "")
                + ((device + "\n") if device else "")
                + (story or "")[:300])
 
@@ -1985,6 +2040,7 @@ def _told(job):
     """What the owner told us, with their tap answers as plain questions and answers."""
     intake = json.loads(job["intake_json"] or "{}")
     taps = intake.pop("triage", None) or {}
+    intake.pop("share_photos", None)
     for q in TRIAGE.get(BRANCH.get((job["category"] or "").lower(), "other"), []):
         for o in q[2]:
             if taps.get(q[0]) == o.split("|")[0]:
@@ -1998,8 +2054,7 @@ def thanks(token):
     if not job:
         abort(404)
     return render_template("thanks.html", job=job, money=money,
-                           paid=bool(job["paid"]), price=price_of(3900),
-                           near=_repairers_near(*_job_place(job)),
+                           paid=bool(job["paid"]), price=price_of(PULSE_PRICE_CENTS),
                            payment_url=os.environ.get("PAYMENT_URL", "").strip())
 
 
@@ -2071,15 +2126,15 @@ def job_progress(job, refs, audience, ref=None):
                      ("Answer a quote", "Review the quote below."),
                      ("You're booked in with " + name, name + " will mark the job done once it's repaired."),
                      ("Is your van fixed?", name + " has marked the job done. Check the repair and confirm below.")]
-            words[0] = ("Pay to get started", "Your photos are saved. Ben starts on your Pulse Check once payment is through.")
+            words[0] = ("Pay to get started", "Your answers are saved. Ben starts on your Pulse Check once payment is through.")
             words[1] = ("Ben is looking at your van", "You'll usually have your answer the same day.")
             words[2] = ("Your answer is nearly ready", "Ben is just finishing it.")
-            words[3] = ("Your Pulse Check is ready", "Have a read. When you're ready, Ben can send the job to a repairer for a quote.")
+            words[3] = ("Your Pulse Check is ready", "Ben is sending your job to repairers near you, so they can quote.")
             words[4] = ("Ben has sent your job to repairers", "You'll see their quotes here as soon as they come in.")
             words[5] = ("You've got a quote", "Have a look below, then confirm the booking.")
         else:
             words = [("Waiting for payment", "Text the owner their payment link, or mark it paid if they paid another way."),
-                     (f"Build {owner_first}'s Pulse Check", "Their photos and story are in. The draft saves as you build."),
+                     (f"Build {owner_first}'s Pulse Check", "Their answers are in. The draft saves as you build."),
                      (f"Send {owner_first} their Pulse Check", "It's published. Copy the message below; nothing sends automatically."),
                      (f"Find a repairer for {owner_first}", "Pick a repairer below and text them the brief."),
                      ("You're waiting on a quote", "Chase any repairer who hasn't replied in 3 days."),
@@ -2094,6 +2149,20 @@ def job_progress(job, refs, audience, ref=None):
                 words[4] = ("You're waiting on a quote", biz(acc) + " can take the job and will send a quote.")
             if booked and booked.get("review_at"):
                 words[7] = ("Check the finished job", name + " has asked you to review the work. Read their note below, then close out the job.")
+        # Ben's call comes between the Pulse Check and the brief.
+        steps.insert(3, (("Called", "To be called"), not _call_first(job, refs)))
+        outcome = job.get("call_outcome")
+        if owner:
+            words.insert(3, ("Your Pulse Check is ready",
+                             "Have a read. If you'd like it fixed, message Ben and he'll get you quotes." if outcome == "no"
+                             else "Have a read. Ben will call to check it matches what you're seeing, "
+                                  "and to see if you'd like quotes from repairers."))
+        elif outcome == "no":
+            words.insert(3, (f"{owner_first} isn't going ahead for now", "Nothing to do unless they change their mind."))
+        else:
+            words.insert(3, (f"Call {owner_first}" + (" again" if outcome == "noanswer" else ""),
+                             "Check the Pulse Check matches what they're seeing, and ask if they want it fixed. "
+                             "Repairers don't hear about it until they say yes."))
     now = next((i for i, (_, ok) in enumerate(steps) if not ok), len(steps))
     # Finished steps read in the past tense, steps still ahead in the future.
     # After a cancelled booking nothing more is coming, so those read "Not ...".
@@ -2107,16 +2176,23 @@ def job_progress(job, refs, audience, ref=None):
 
     stages = [{"label": name_step(names, ok), "state": "done" if i < now else ("now" if i == now else "")}
               for i, (names, ok) in enumerate(steps)]
-    if len(steps) == 8:
-        # Owner and Concierge see 5 steps; the 8 internal ones fold into them.
+    if len(steps) == 9:
+        # Owner and Concierge see 5 steps; the 9 internal ones fold into them.
+        # One that was paid for starts with the payment, a free one shows the call.
         # Concierge's current step names the exact thing to do next.
         admin = audience == "admin"
         groups = [(("Paid", "To be paid"), [0]),
                   (("Pulse Check sent", "Pulse Check to come" if not admin else
                     "Pulse Check to be built" if now < 2 else "Pulse Check to be sent"), [1, 2]),
-                  (("Quote received", "Brief to be sent" if admin and now == 3 else "Quote to come"), [3, 4]),
-                  (("Booked", "To be booked"), [5]),
-                  (("Repaired", "Repair to be confirmed" if repaired else "To be repaired"), [6, 7])]
+                  (("Called", "Owner to be called" if admin else "Ben to call you"), [3]),
+                  (("Quote received", "Owner to be called" if admin and now == 3 else
+                    "Brief to be sent" if admin and now == 4 else "Quote to come"), [4, 5]),
+                  (("Booked", "To be booked"), [6]),
+                  (("Repaired", "Repair to be confirmed" if repaired else "To be repaired"), [7, 8])]
+        if job["amount_cents"]:
+            groups[2:4] = [(groups[3][0], [3, 4, 5])]
+        else:
+            groups = groups[1:]
         stages = [{"label": name_step(names, max(ix) < now),
                    "state": "done" if max(ix) < now else ("now" if now in ix else "")}
                   for names, ix in groups]
@@ -2354,7 +2430,7 @@ def status(token):
     booked_ref = next((_quote_view(r) for r in all_refs
                        if r["status"] in ("booked", "done")), None)
     raw_booked = next((r for r in all_refs if r["status"] in ("booked", "done")), None)
-    return render_template("status.html", job=job, files=files, pretty=pretty,
+    return render_template("status.html", shares="share_photos" in (job["intake_json"] or ""), job=job, files=files, pretty=pretty,
                            messages=messages, appointments=appointments,
                            quotes=quotes, booked_ref=booked_ref, stage=_job_stage(job, all_refs),
                            where=_where_view(job, raw_booked, "owner"), move=_move_for(job, raw_booked, "owner"),
@@ -2512,11 +2588,11 @@ def owner_dashboard():
     rows = []
     if session.get("test_switch"):
         rows = con.execute(
-            "SELECT * FROM jobs WHERE amount_cents > 0"
+            "SELECT * FROM jobs WHERE stopped = 0"
             " ORDER BY created_at DESC").fetchall()
     elif email:
         rows = con.execute(
-            "SELECT * FROM jobs WHERE lower(email) = ? AND amount_cents > 0"
+            "SELECT * FROM jobs WHERE lower(email) = ? AND stopped = 0"
             " ORDER BY created_at DESC", (email,)).fetchall()
     for r in rows:
         j = dict(r)
@@ -2718,11 +2794,11 @@ def repairer_job(token):
         owner_first=_first_name(job["name"] or ""),
         prog=job_progress(job, refs, "repairer", prog_ref) if mine else None,
         where=_where_view(job, prog_ref, "repairer") if mine else None,
-        fitted=_fitted_view(job, prog_ref),
+        fitted=_fitted_view(job, prog_ref), photos=_shared_photos(job),
         move=_move_for(job, prog_ref, "repairer") if prog_ref and prog_ref["repairer_id"] == session.get("repairer_id") else None,
         actions_html=Markup(actions_html), pretty=pretty, csrf=csrf_token(),
         brief_js=Markup(open(os.path.join(TOOLS, "report-assemble.js"), encoding="utf-8").read()),
-        brief_state=Markup(json.dumps(dict(db.report_state(job), owner=_first_name(job["name"] or ""),
+        brief_state=Markup(json.dumps(dict(db.report_state(job), **_report_facts(job), owner=_first_name(job["name"] or ""),
                                            repairerBand=_own_rate_band(job, db.get_repairer(con, _viewer_rid()))
                                            if _viewer_rid() else None),
                                       ensure_ascii=False).replace("</", "<\\/")))
@@ -3075,12 +3151,12 @@ def brief_message_send(token):
 
 @app.get("/terms")
 def terms():
-    return render_template("terms.html", price=price_of(3900))
+    return render_template("terms.html", price=price_of(PULSE_PRICE_CENTS))
 
 
 @app.get("/privacy")
 def privacy():
-    return render_template("privacy.html")
+    return render_template("privacy.html", price=price_of(PULSE_PRICE_CENTS))
 
 
 @app.get("/healthz")
@@ -3370,6 +3446,15 @@ def _job_stage(job, refs):
     return "sent"
 
 
+CALL_WHEN = ["As soon as possible", "In the next few weeks", "No rush"]
+
+
+def _call_first(job, refs):
+    """Ben calls the owner before any repairer hears about the job. Done once
+    they say yes, or if repairers already have the brief."""
+    return not refs and job["call_outcome"] != "yes"
+
+
 def _concierge_rank(job, refs):
     """Where a job sits for Concierge: (priority, next step). 90+ is complete."""
     stage = _job_stage(job, refs)
@@ -3385,6 +3470,8 @@ def _concierge_rank(job, refs):
     paid = job["paid"] or not job["amount_cents"]
     if job["status"] in ("new", "building") and paid:
         return 3, "Build the Pulse Check"
+    if job["status"] == "sent" and _call_first(job, refs):
+        return (90, "Not going ahead for now") if job["call_outcome"] == "no" else (4, "Call the owner")
     if job["status"] == "sent" and (not refs or all(r["status"] == "declined" for r in refs)):
         return 4, "Send the brief to a repairer"
     if not paid:
@@ -3449,18 +3536,19 @@ def _earnings(tzname):
     fees = [(_ts(r["booked_at"]), _ref_fee(r)) for r in con.execute(
         "SELECT booked_at, fee_cents FROM referrals WHERE status IN ('booked', 'done') AND booked_at != ''"
         " AND fee_waived_at = '' AND fee_credit = ''")]
+    has_checks = bool(checks or PULSE_PRICE_CENTS)
     periods = []
     for key, label in STAT_PERIODS:
         start = _period_start(key, tzname)
         rows = []
-        for name, what in (("Pulse Checks", checks), ("Booking fees", fees)):
+        for name, what in [("Pulse Checks", checks)] * has_checks + [("Booking fees", fees)]:
             got = [cents for t, cents in what if t and t >= start]
             rows.append({"label": name, "n": len(got), "cents": sum(got), "value": _money_cents(sum(got))})
         total = sum(r["cents"] for r in rows)
         for r in rows:
             r["share"] = round(100 * r["cents"] / total) if total else 0
         periods.append({"key": key, "label": label, "rows": rows, "total": _money_cents(total)})
-    return {"periods": periods}
+    return {"periods": periods, "checks": has_checks}
 
 
 def _draft_stats():
@@ -3663,18 +3751,6 @@ def admin_job(job_id):
     _mark_messages_read(job_id, "admin")
     files = db.uploads(con, job_id)
     intake = _told(job)
-    message = (
-        f"Hi {(job['name'] or 'there').split()[0]}, it's Ben from VanPulse.\n\n"
-        "Good news, your VanPulse answer is ready. You can read it here: "
-        f"{base_url()}/owner/jobs/{job['token']}\n\n"
-        "Inside you'll find, in plain words: what I think is wrong, whether it's "
-        "safe to use, and the next step I'd suggest. " + _brief_promise(job) + " "
-        "I'll also text you a short video that talks you through it.\n\n"
-        "Please have a read through, and if anything doesn't match what you're "
-        "seeing, or doesn't make sense, just reply to this message and I'll "
-        "happily go through it with you. There's no rush at all.\n\n"
-        "Thanks for trusting me with it.\nBen"
-    )
     first = (job["name"] or "there").split()[0]
     status_url = base_url() + url_for("status", token=job["token"])
     if job["status"] == "closed":
@@ -3686,15 +3762,15 @@ def admin_job(job_id):
         owner_text = _owner_ready_text(job)
     elif job["amount_cents"] and not job["paid"]:
         owner_text = ("Hi " + first + ", it's Ben from VanPulse. Thank you for sending "
-                      "your photos through. I've got them safe and sound.\n\n"
-                      "The next step is the $39 payment, which you can do here: "
+                      "everything through. I've got it safe and sound.\n\n"
+                      "The next step is the " + money(job["amount_cents"]) + " payment, which you can do here: "
                       + status_url
                       + "\nOnce that's done, I'll get straight on to your Pulse Check. "
                       "If the link gives you any trouble, just reply to this text or "
                       "give me a ring.\n\nThanks, Ben")
     else:
         owner_text = ("Hi " + first + ", it's Ben from VanPulse. I've received your "
-                      "photos for the " + (job["van"] or "van") + ", thank you. I'm "
+                      "answers for the " + (job["van"] or "van") + ", thank you. I'm "
                       "looking through them now and I'll have your Pulse Check ready "
                       "for you soon. No need to do anything else just now; I'll be in "
                       "touch.\n\nBen")
@@ -3769,8 +3845,7 @@ def admin_job(job_id):
                     + ((" in " + _with_state(job["suburb"])) if job["suburb"] else "")
                     + " (" + job["id"] + ").\n\n"
                     "Repair brief: " + brief_url(ref) + "\n\n"
-                    "Did you get a chance to look at it? Happy to resend photos or "
-                    "video if that helps. The owner is keen to get it sorted."
+                    "Did you get a chance to look at it? The owner is keen to get it sorted."
                     "\n\nThanks, Ben")
         d["reminder_sms_href"] = (sms_href(d["repairer_phone"], reminder)
                                   if d["repairer_phone"] else "")
@@ -3779,7 +3854,12 @@ def admin_job(job_id):
     return render_template("admin_job.html", job=job, files=files, intake=intake,
                            stage=_job_stage(job, db.referrals(con, job["id"])),
                            counts=db.counts(con),
-                           pretty=pretty, money=money, message=message,
+                           pretty=pretty, money=money,
+                           call_first=_call_first(job, referral_rows), call_when=CALL_WHEN,
+                           call_sms=sms_href(job["phone"], "Hi " + first + ", it's Ben from VanPulse. I just tried to "
+                                             "call about your Pulse Check. When's a good time to try again? Or text me "
+                                             "back to say if it matches what you're seeing, and if you'd like it fixed."
+                                             "\n\nThanks, Ben") if job["phone"] else "",
                            repairers=repairer_rows, brief_max=BRIEF_MAX, email_on=_smtp_configured(),
                            referrals=referral_rows,
                            prog=job_progress(job, db.referrals(con, job["id"]), "admin"),
@@ -3834,17 +3914,13 @@ def admin_job_post(job_id):
             db.log_comm(con, job_id, "assessment", "Pulse Check published.",
                         channel="admin")
             notify(db.get(con, job_id)["id"], "assessment-ready",
-                   "Your VanPulse answer is ready",
+                   "Your Pulse Check is ready",
                    "Hi " + ((job["name"] or "there").split()[0]) + ",\n\n"
-                   "Good news, I've finished looking at your photos and video, and "
-                   "your VanPulse answer is ready to read here:\n"
+                   "Good news, your Pulse Check is ready to read here:\n"
                    + base_url() + url_for("status_report", token=job["token"]) + "\n\n"
-                   "It explains in plain words what I found, whether the van is safe "
-                   "to use, and what I'd suggest doing next. "
-                   + _brief_promise(job) + " "
-                   "I'll also text you a short video that talks you through it.\n\n"
-                   "If anything doesn't match what you're seeing, or you'd like me to "
-                   "go over it again, just reply to this email. There's no rush at all.\n\n"
+                   "It says in plain words what's most likely wrong, whether the van is safe "
+                   "to use, and what I'd suggest doing next.\n\n"
+                   + _brief_promise(job) + "\n\n"
                    "Thanks for choosing VanPulse.\n\nWarm regards,\nBen\nVanPulse",
                    email_to=job["email"] or None)
             if job["status"] not in ("sent", "closed"):
@@ -3865,9 +3941,24 @@ def admin_job_post(job_id):
         if text:
             db.log_comm(con, job_id, "note", text, channel="admin")
             flash("Note added.", "ok")
+    elif action == "call":
+        outcome = request.form.get("outcome")
+        when = request.form.get("call_when")
+        when = when if when in CALL_WHEN and outcome == "yes" else ""
+        if outcome in ("yes", "no", "noanswer") and job["report_ready"]:
+            db.update(con, job_id, call_outcome=outcome, call_at=db.now(), call_when=when)
+            # Talking to them also tells them it's ready, if nothing had yet.
+            if outcome != "noanswer" and job["status"] == "ready":
+                db.update(con, job_id, status="sent", sent_at=db.now())
+            db.log_comm(con, job_id, "call", {
+                "yes": "Called the owner. They want it fixed" + (": " + when.lower() if when else "") + ".",
+                "no": "Called the owner. Not going ahead for now.",
+                "noanswer": "Called the owner. No answer."}[outcome], channel="admin")
+            flash({"yes": "Saved. Now pick a repairer below.", "no": "Saved. Repairers won't hear about this one.",
+                   "noanswer": "Saved. It stays on your list to try again."}[outcome], "ok")
+            return redirect(url_for("admin_job", job_id=job_id) + ("#repairer" if outcome == "yes" else "#call"))
     elif action == "referral-send":
-        # Sharing is covered by the purchase agreement (intake/terms/privacy);
-        # there is no per-send permission step.
+        # The owner agreed to the terms, then said yes on the call.
         has = {r["repairer_id"]: r for r in db.referrals(con, job_id)}
         picked = []
         for rid in dict.fromkeys(request.form.getlist("repairer_id")):
@@ -3876,6 +3967,9 @@ def admin_job_post(job_id):
                 picked.append(rep)
         if not job["report_ready"]:
             flash("Publish the Pulse Check first, then send the repair brief.", "error")
+        elif _call_first(job, has):
+            flash("Call the owner first. The brief goes out once they want it fixed.", "error")
+            return redirect(url_for("admin_job", job_id=job_id) + "#call")
         elif any(r["status"] in ("booked", "done") for r in has.values()):
             flash("This job already has a repairer.", "error")
         elif not picked:
@@ -3894,7 +3988,7 @@ def admin_job_post(job_id):
                 who = rep["business"] or rep["name"]
                 names.append(who)
                 db.log_comm(con, job_id, "referral",
-                            "Repair brief sent to " + who + " (covered by purchase agreement).",
+                            "Repair brief sent to " + who + ".",
                             channel="inbox", recipient="repairer:" + rep["id"])
             if job["status"] == "ready":
                 flash("The owner hasn't been told their Pulse Check is ready yet. Text them too.", "error")
@@ -4643,7 +4737,7 @@ def repairer_admin():
                               f'{rows_by["Completed"]["n"]} completed \u00b7 {st["win_rate"]} win rate')
     return render_template("repairers.html", repairers=rows, applications=applications,
                            next_invoice=_short_date(_next_invoice_day(datetime.datetime.now(_tz(_tzn)).date())),
-                           fees_mode=_fees_mode(),
+                           fees_mode=_fees_mode(), waiting=_waiting_places(),
                            payment_methods=PAYMENT_METHODS,
                            license_types=LICENSE_TYPES,
                            service_types=SERVICE_TYPES,
@@ -4681,6 +4775,11 @@ def repairer_admin_post():
         fields["password_hash"] = generate_password_hash(new_pw[:200])
     if action in ("add", "edit") and not fields["hourly_rate"]:
         flash("Please add the repairer's hourly rate. Quotes are worked out from it.", "error")
+    elif action == "waiting-done":
+        ids = [int(x) for x in (request.form.get("ids") or "").split(",") if x.isdigit()][:500]
+        con.executemany("UPDATE waitlist SET told_at = ? WHERE id = ? AND told_at = ''", [(db.now(), i) for i in ids])
+        con.commit()
+        flash("Taken off the waiting list.", "ok")
     elif action in ("add", "edit") and not fields["service_type"]:
         flash("Please pick how the repairer works: mobile or workshop.", "error")
     elif action in ("add", "edit") and not fields["payments"]:
@@ -5386,7 +5485,7 @@ def _request_review(job, ref, actor, note):
                     "repairer:" + ref["repairer_id"]
                     + "::Review requested: " + note, channel="brief page")
         label = who or "Repairer"
-    saved = save_uploads(job["id"], request.files.getlist("proof"))
+    saved = save_uploads(job["id"], request.files.getlist("proof"), "proof")
     if saved:
         db.log_comm(con, job["id"], "photos",
                     label + " added " + str(saved) + " proof file"
@@ -5957,12 +6056,14 @@ def _repairers_near(suburb, postcode=""):
 
 
 def _brief_promise(job):
-    """What happens with the repair brief, in Ben's words. Only promises quotes
-    when there's a repairer near the van."""
+    """What happens next, in Ben's words: a call, then quotes if they want them.
+    Only promises quotes when there's a repairer near the van."""
     if _repairers_near(*_job_place(job)) is False:
-        return ("There are no VanPulse repairers near you yet, so I've made a repair brief "
-                "you can give to any repairer.")
-    return "I'll also send a repair brief to recommended repairers in your area, so they can quote."
+        return ("I'll give you a quick call to check it matches what you're seeing. There are no VanPulse "
+                "repairers near you yet, so I've made a repair brief you can give to any repairer.")
+    return ("I'll give you a quick call to check it matches what you're seeing. If you'd like it fixed, "
+            "I'll send it to recommended repairers in your area so they can quote. "
+            "Nothing goes to a repairer until you say so.")
 
 
 def _same_area(a, b):
@@ -6696,6 +6797,61 @@ def status_upload(token, upload_id):
     return send_from_directory(UPLOAD_DIR, row["stored"], mimetype=row["mime"] or None)
 
 
+def _shared_photos(job):
+    """The photos repairers may see. Only from owners who agreed to it: earlier
+    ones were promised theirs wouldn't be passed on."""
+    try:
+        agreed = json.loads(job["intake_json"] or "{}").get("share_photos")
+    except ValueError:
+        agreed = False
+    return [u for u in db.uploads(con, job["id"])
+            if u["kind"] == "photo" and u["mime"] in ("image/jpeg", "image/png")] if agreed else []
+
+
+def _without_place(blob):
+    """A JPEG without its hidden details. Phones store where a photo was taken,
+    and repairers are only told the suburb. Keeps which way up it goes."""
+    if blob[:2] != b"\xff\xd8":
+        return blob
+    out, i, turn = [], 2, 1
+    while i + 4 <= len(blob) and blob[i] == 0xFF and blob[i + 1] != 0xDA:
+        kind, size = blob[i + 1], 2 + int.from_bytes(blob[i + 2:i + 4], "big")
+        seg = blob[i:i + size]
+        if kind == 0xE1 and seg[4:10] == b"Exif\0\0":
+            t = seg[10:]
+            order = "little" if t[:2] == b"II" else "big"
+            at = int.from_bytes(t[4:8], order)
+            for k in range(int.from_bytes(t[at:at + 2], order)):
+                e = t[at + 2 + 12 * k:at + 14 + 12 * k]
+                if int.from_bytes(e[:2], order) == 0x0112:
+                    turn = int.from_bytes(e[8:10], order)
+        # Colour profiles stay. Every other app segment and comment goes.
+        elif not (0xE1 <= kind <= 0xEF or kind == 0xFE) or kind == 0xEE or seg[4:15] == b"ICC_PROFILE":
+            out.append(seg)
+        i += size
+    end = blob.find(b"\xff\xd9", i)  # some phones tack a second picture on the end
+    exif = b""
+    if 1 < turn <= 8:
+        exif = (b"Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0"
+                + bytes([turn]) + b"\0\0\0\0\0\0")
+        exif = b"\xff\xe1" + (len(exif) + 2).to_bytes(2, "big") + exif
+    return b"\xff\xd8" + exif + b"".join(out) + blob[i:end + 2 if end >= 0 else len(blob)]
+
+
+@app.get("/repairer/jobs/<token>/photos/<upload_id>")
+def brief_photo(token, upload_id):
+    """One of the owner's photos, for a repairer who has the brief."""
+    job = _brief_job(token)
+    row = next((u for u in _shared_photos(job) if u["id"] == upload_id), None)
+    path = os.path.join(UPLOAD_DIR, row["stored"]) if row else ""
+    if not row or not os.path.exists(path):
+        abort(404)
+    with open(path, "rb") as f:
+        resp = Response(_without_place(f.read()), mimetype=row["mime"])
+    resp.headers["Cache-Control"] = "private, max-age=3600"
+    return resp
+
+
 def tidy_text(value):
     """Light-touch tidy of the customer's own words: spacing, capitalisation,
     basic punctuation and common contractions. Wording is left untouched."""
@@ -6740,6 +6896,13 @@ def _shared_chrome_css():
             + _CHROME_CSS["css"]
             + "\n@media (min-width: 821px) and (max-width: 1239px) { body:has(.loggedin-bottomnav) .stage { padding-left: 120px; } }\n"
             "</style>")
+
+
+def _report_facts(job):
+    """What the Pulse Check's wording depends on: what they sent, and if they paid."""
+    kinds = {u["kind"] for u in db.uploads(con, job["id"])}
+    return {"ownerVideo": "video" in kinds, "ownerPhotos": "photo" in kinds,
+            "briefPhotos": len(_shared_photos(job)), "price": price_of(job["amount_cents"])}
 
 
 def render_report_page(job, readonly=False, only=None, brief_token="", actions_only=False):
@@ -6793,7 +6956,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
                  "published": bool(job["report_ready"])},
         "defaults": defaults,
         "saved": dict(db.report_state(job),
-                      ownerVideo=any(u["kind"] == "video" for u in db.uploads(con, job["id"]))),
+                      **_report_facts(job)),
         "answers": answers,
         "questions": [] if readonly else TRIAGE.get(defaults["branch"], []),
         "triage": {} if readonly else (json.loads(job["intake_json"] or "{}").get("triage") or {}),

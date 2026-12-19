@@ -157,6 +157,15 @@ CREATE TABLE IF NOT EXISTS texts (
     notice_id INTEGER PRIMARY KEY,
     done_at   TEXT NOT NULL DEFAULT ''
 );
+-- Owners in places no repairer covers yet, to be told when one does.
+CREATE TABLE IF NOT EXISTS waitlist (
+    id         INTEGER PRIMARY KEY,
+    email      TEXT NOT NULL,
+    suburb     TEXT DEFAULT '',
+    postcode   TEXT DEFAULT '',
+    created_at TEXT NOT NULL,
+    told_at    TEXT NOT NULL DEFAULT ''
+);
 """
 
 STATUSES = ["new", "building", "ready", "sent", "closed"]
@@ -189,6 +198,14 @@ def init(path):
     for col in ("van_location", "van_location_at", "van_make", "van_model", "van_year"):
         if cols and col not in cols:
             con.execute(f"ALTER TABLE jobs ADD COLUMN {col} TEXT DEFAULT ''")
+    # The call before the brief goes out: "yes", "no", "noanswer" or "" (not called).
+    for col in ("call_outcome", "call_at", "call_when"):
+        if cols and col not in cols:
+            con.execute(f"ALTER TABLE jobs ADD COLUMN {col} TEXT DEFAULT ''")
+    # A safety answer stops the job. Those used to be the only jobs that cost $0.
+    if cols and "stopped" not in cols:
+        con.execute("ALTER TABLE jobs ADD COLUMN stopped INTEGER DEFAULT 0")
+        con.execute("UPDATE jobs SET stopped = 1 WHERE amount_cents = 0")
     if "brief_token" not in cols:
         con.execute("ALTER TABLE jobs ADD COLUMN brief_token TEXT DEFAULT ''")
     rcols = [r[1] for r in con.execute("PRAGMA table_info(repairers)")]
@@ -288,7 +305,7 @@ def new_job(con, **fields):
     }
     allowed = {"name", "phone", "email", "suburb", "van", "category", "story",
                "van_make", "van_model", "van_year",
-               "safety", "intake_json", "amount_cents"}
+               "safety", "intake_json", "amount_cents", "paid", "stopped"}
     for k, v in fields.items():
         if k in allowed:
             cols[k] = v
@@ -329,9 +346,8 @@ def listing(con, status=None):
              "building", "sent", "closed"}
     if tab not in known:
         tab = "all"
-    # Safety-stop jobs (free $0 jobs with a danger answer) stay out of the list.
-    not_safety = ("(amount_cents > 0 OR safety = '' OR safety IS NULL "
-                  "OR safety LIKE 'No%')")
+    # Safety-stop jobs stay out of the list.
+    not_safety = "stopped = 0"
     if tab == "all":
         where, params = "WHERE " + not_safety, ()
     elif tab == "in-progress":
@@ -359,8 +375,7 @@ def listing(con, status=None):
 
 def counts(con):
     out = {}
-    not_safety = ("(amount_cents > 0 OR safety = '' OR safety IS NULL "
-                  "OR safety LIKE 'No%')")
+    not_safety = "stopped = 0"
     for s in STATUSES:
         out[s] = con.execute(
             "SELECT COUNT(*) AS n FROM jobs WHERE status = ? AND " + not_safety, (s,)
@@ -400,6 +415,20 @@ def add_upload(con, job_id, stored, original, mime, size, kind):
     )
     con.commit()
     return up_id
+
+
+def add_waiting(con, email, suburb, postcode):
+    """One row per email and place, however many times they ask."""
+    if not con.execute("SELECT 1 FROM waitlist WHERE lower(email) = lower(?) AND lower(suburb) = lower(?)"
+                       " AND postcode = ? AND told_at = ''", (email, suburb, postcode)).fetchone():
+        con.execute("INSERT INTO waitlist (email, suburb, postcode, created_at) VALUES (?,?,?,?)",
+                    (email, suburb, postcode, now()))
+        con.commit()
+
+
+def waiting(con):
+    """Everyone still waiting for a repairer near them, longest wait first."""
+    return con.execute("SELECT * FROM waitlist WHERE told_at = '' ORDER BY created_at").fetchall()
 
 
 def uploads(con, job_id):
@@ -696,7 +725,7 @@ def followups(con):
         (_days_ago(3), _days_ago(3)),
     ).fetchall()
     owners = con.execute(
-        "SELECT * FROM jobs WHERE status = 'sent' AND sent_at != '' AND sent_at <= ?"
+        "SELECT * FROM jobs WHERE status = 'sent' AND sent_at != '' AND sent_at <= ? AND call_outcome != 'no'"
         " AND NOT EXISTS (SELECT 1 FROM referrals rr WHERE rr.job_id = jobs.id"
         "   AND rr.status IN ('sent', 'quoted', 'booked'))"
         " AND NOT EXISTS (SELECT 1 FROM comms c WHERE c.job_id = jobs.id"

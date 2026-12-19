@@ -53,13 +53,13 @@ Sunshine Coast, Brisbane North, Wide Bay.
 ## Week 3: Soft launch
 
 - [ ] End-to-end test on your own phone: intake as a fake customer →
-      build Pulse Check → record demo video from `triage/video-script.md` →
-      text owner link + video → pass brief to a bench repairer when published
+      build Pulse Check → text owner the link → call them
+      (`triage/call-script.md`) → send the brief to a bench repairer
 - [ ] First real jobs from word of mouth / park managers in launch areas
 - [ ] Handle at the dashboard daily: Needs your attention → Follow up
       (tap Text on each one listed) → Jobs tiles
 - [ ] Track the numbers in **Time per job**: build median target ≤ 20 min,
-      send ≤ 5 min (it’s mostly the video), brief reply median watched
+      send ≤ 5 min, brief reply median watched
       per repairer; drop or re-brief serial non-repliers
 
 ## Week 4: Steady state + money
@@ -71,16 +71,16 @@ Sunshine Coast, Brisbane North, Wide Bay.
 - [ ] Review: build time median, % of jobs Ben-diagnosed correctly on
       re-diagnosis (free re-looks used), repairer conversion (briefs sent →
       quoted → booked). Reprice or re-scope if build median creeps > 30 min.
-- [ ] Kill/continue check (from the original strategy): 3 paid Pulse Checks
-      in the first 10 days of selling = workable wedge, keep going;
-      20 genuine asks with zero sales = change the offer framing, not the tech
+- [ ] Kill/continue check (from the original strategy): Pulse Checks are
+      free, so watch how many owners say they want it fixed on the call, and
+      how many of those book. Bookings are what earn
 
 ## Daily rhythm (10 minutes, twice a day)
 
 1. Dashboard → Needs your attention: ready-to-send [Review], not-yet-built,
    follow-ups due. Clear the list top-down.
 2. New jobs: open builder, Step 1 Customer rundown, work the wizard,
-   record the text video, Publish.
-3. Text owner the Pulse Check link + video (Mark Texted), then Step 2 in
-   Pass to a Repairer: Text the recommended repairer, Mark Texted.
+   Publish.
+3. Text owner the Pulse Check link, then call them. If they want it fixed,
+   send the brief to the recommended repairer.
 4. End of day: skim Activity timelines for anything awaiting a reply.

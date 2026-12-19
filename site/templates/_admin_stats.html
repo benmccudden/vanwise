@@ -51,7 +51,7 @@
           </table>
         </div>
         {% endfor %}
-        <p class="muted" style="margin:14px 0 0;font-size:.88em">Pulse Checks count when they're paid. Booking fees count when the booking is confirmed. Before Stripe's charges and any refunds.</p>
+        <p class="muted" style="margin:14px 0 0;font-size:.88em">{% if earnings.checks %}Pulse Checks count when they're paid. {% endif %}Booking fees count when the booking is confirmed. Before Stripe's charges and any refunds.</p>
       </div>
       {% include "_stats_tabs_js.html" %}
     </section>

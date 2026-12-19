@@ -812,7 +812,7 @@ __SITE_CHROME__
         <div id="intro-story" class="intro-story"></div>
         <div id="intro-taps" class="intro-list" hidden></div>
         <div class="hidden-field"><textarea id="f-told" rows="3"></textarea></div>
-        <p class="hint">Have a good look through their photos, video and words, then tap Continue to start the Pulse Check.</p>
+        <p class="hint">Have a good look through what they sent, then tap Continue to start the Pulse Check.</p>
       </fieldset>
     </div>
 
@@ -854,7 +854,7 @@ __SITE_CHROME__
     <div class="bstep" data-title="Why and checks">
       <fieldset>
         <legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="leg-icon"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Why I think that</legend>
-        <label for="f-why">The sentence, citing photo and video</label>
+        <label for="f-why">What points to it, in a sentence</label>
         <textarea id="f-why" rows="5"></textarea>
         <button type="button" class="ghost" id="why-draft-btn">Draft it for me</button>
         <button type="button" class="ghost icon-btn" id="why-mic-btn" aria-label="Dictate" title="Dictate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -981,7 +981,7 @@ __SITE_CHROME__
     </div>
     <div class="publish-row">
       <button type="button" id="publish-btn">Publish Pulse Check</button>
-      <p class="hint" id="publish-hint">Saves the draft and marks the job ready for the owner. Send the video as usual.</p>
+      <p class="hint" id="publish-hint">Saves the draft and marks it ready for the owner. Then text them, and call to check it matches.</p>
     </div>
     </div>
 
@@ -1233,7 +1233,7 @@ __ASSEMBLE__
     var clear = autoDraft.causes.length;
     box.appendChild(el("b", "", clear ? "Drafted from their answers" : "Not sure from their answers"));
     box.appendChild(el("p", "", clear
-      ? "Check it against the photos and video, then change anything that's wrong. The draft can't see either."
+      ? "Check it against what they wrote" + ((DATA.meta || {}).photos ? " and their photos" : "") + ", then change anything that's wrong. The draft only reads their taps."
       : "Their answers don't point clearly to one fault, so it's blank for you to pick."));
     if (clear) {
       var ul = el("ul");
@@ -1349,7 +1349,7 @@ __ASSEMBLE__
   function whyDraftText() {
     var c1 = primaryCauseLabel() || computeSuggestedCause();
     if (!c1) return "";
-    var txt = "From the photos and video, the most likely cause is that " +
+    var txt = "From what you told me" + (DATA.saved && DATA.saved.ownerPhotos ? " and your photos" : "") + ", the most likely cause is that " +
       lower1st(c1.replace(/\.$/, "")) + ".";
     var labels = checked().map(function (id) {
       var lib = R.CHECKS[branch()] || [];
@@ -1960,7 +1960,7 @@ __ASSEMBLE__
       mediaBox.appendChild(el("p", "hint",
         DATA.meta.photos
           ? DATA.meta.photos + " photo(s) on the job (media loads in the full builder)."
-          : "No photos or video were sent with this one."));
+          : "No photos with this one."));
     }
     var storyAns = null;
     var byLabel = {};
@@ -2120,7 +2120,7 @@ __ASSEMBLE__
           pc.appendChild(b);
         })(pi);
       }
-      if (np > 0) {
+      if (DATA.saved && DATA.saved.ownerVideo) {
         var vb = el("button", "ghost icon-btn", "\u25b6");
         vb.setAttribute("aria-label", "Insert: The video shows");
         vb.title = "Video";
@@ -2170,7 +2170,9 @@ __ASSEMBLE__
       labourNote: legacyLabourNote,
       ownerVideo: !!(DATA.saved && DATA.saved.ownerVideo),
       repairerBand: (DATA.saved && DATA.saved.repairerBand) || null,
-      benVideo: (DATA.saved && DATA.saved.benVideo) || "",
+      ownerPhotos: !!(DATA.saved && DATA.saved.ownerPhotos),
+      briefPhotos: (DATA.saved && DATA.saved.briefPhotos) || 0,
+      price: (DATA.saved && DATA.saved.price) || "",
       band: $("f-band").value,
       bandExact: $("f-band-exact").value,
       bandManual: bandManual,

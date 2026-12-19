@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Not in your area yet &middot; {{ brand }}{% endblock %}
+{% block bodyclass %}owner-flow{% endblock %}
+{% block content %}
+{# No repairer covers this place. The form normally says so in place; this page is
+   for anyone who gets past that, or has no JavaScript. #}
+<section class="section-tight">
+  <div class="wrap">
+    {% if done %}
+    <h1>Thanks, you&rsquo;re on the list</h1>
+    <p class="lede">Ben will email you when there&rsquo;s a repairer near you.</p>
+    <p><a class="btn quiet" href="{{ url_for('index') }}">Back to the home page</a></p>
+    {% else %}
+    <h1>We&rsquo;re not in your area yet</h1>
+    <p class="lede">There&rsquo;s no VanPulse repairer near {{ suburb or postcode or 'you' }}. Leave your email and Ben will let you know when there is.</p>
+    <form class="card" method="post" action="{{ url_for('start_waiting') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="field van-two">
+        <div><label for="suburb">Town or suburb</label><input id="suburb" type="text" name="suburb" value="{{ suburb }}"></div>
+        <div><label for="postcode">Postcode</label><input id="postcode" type="text" name="postcode" maxlength="4" inputmode="numeric" value="{{ postcode }}"></div>
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" name="email" autocomplete="email" required value="{{ email }}">
+        {% if error %}<p class="step-error" role="alert">{{ error }}</p>{% endif %}
+      </div>
+      <button class="btn wide" type="submit">Let me know</button>
+    </form>
+    <p class="muted">Wrong place? <a href="{{ url_for('start') }}">Go back to the form</a> and change it. Your answers are still there.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

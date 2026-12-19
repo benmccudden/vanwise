@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ brand }}{% endblock %}</title>
-<meta name="description" content="{% block description %}Remote caravan diagnosis from photos and a short video. One page, a clear next step, $39.{% endblock %}">
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261221b">
+<meta name="description" content="{% block description %}Find out what's likely wrong with your caravan, then get quotes from local repairers.{% endblock %}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261221c">
 <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='favicon-48.png') }}">
 <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
@@ -47,7 +47,7 @@
           <img class="brand-mark" src="{{ url_for('static', filename='vanpulse-mark-light.png') }}" alt="" width="64" height="42">
           <span class="name">{% if brand == "VanPulse" %}<span class="name-van">Van</span><span class="name-pulse">Pulse</span>{% else %}{{ brand }}{% endif %}</span>
         </a>
-        <p>Caravan faults diagnosed from your photos, and a repairer lined up to fix them.</p>
+        <p>Find out what&rsquo;s likely wrong with your caravan, and get quotes from local repairers.</p>
       </div>
       <nav aria-labelledby="foot-owners">
         <h2 id="foot-owners">Van owners</h2>

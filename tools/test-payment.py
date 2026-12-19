@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Payment status and login redirect checks, on a throwaway database.
+"""Payment status and login redirect checks, on a throwaway database. Pulse Checks
+are free now, so this turns the price back on to check it still works.
 
     python3 tools/test-payment.py
 """
@@ -15,7 +16,7 @@ import tempfile
 import time
 
 os.environ.update(DATA_DIR=tempfile.mkdtemp(), ADMIN_PASSWORD="test-pass",
-                  PAYMENT_URL="https://pay.example/link",
+                  PAYMENT_URL="https://pay.example/link", PULSE_PRICE_CENTS="3900",
                   STRIPE_WEBHOOK_SECRET="whsec_test", PUBLIC_BASE="",
                   NOTIFY_WEBHOOK_URL="", SMTP_HOST="", EMAIL="",
                   CLERK_PUBLISHABLE_KEY="", CLERK_JWT_KEY="", ACCOUNT_SWITCH="")
@@ -23,6 +24,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import app as site  # noqa: E402
 
 FAILED = []
+# The form only takes vans a repairer covers.
+site.db.add_repairer(site.db.connect(os.path.join(os.environ["DATA_DIR"], "app.db")), name="Sam", area="Sunshine Coast")
 
 
 def check(name, ok):
