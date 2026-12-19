@@ -61,7 +61,7 @@
     var shop = !/mobile/i.test(z[1]), address = rnd(2, 90) + " " + pick(STREETS) + ", " + place[0] + " " + place[1];
     var biz = !!form.querySelector('[name="business"]');
     return {
-      name: p.name, phone: p.phone, abn: abn(), business: z[0], area: z[1], categories: some(["Fridge", "12V", "Water pumps", "Hot water", "Brakes", "General repairs"], 3).join(", "),
+      name: p.name, phone: p.phone, abn: abn(), business: z[0], area: z[1], categories: some(["Fridge", "12V", "240V", "Water pumps", "Hot water", "Brakes", "General repairs"], 3).join(", "),
       email: biz ? slug(p.first) + "@" + slug(z[0]) + ".example" : p.email,
       hourly_rate: String(rnd(22, 32) * 5), workshop_address: address, service_type: shop ? "Workshop" : "Mobile",
       suburb: place[0], postcode: place[1], park: "Palm Grove Holiday Park", site: String(rnd(1, 80)), address: address,

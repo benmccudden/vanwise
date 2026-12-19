@@ -214,8 +214,8 @@ BRANCH_WORK = {
     "gas": (["gas"], "Gas work"),
     "aircon": (["air-con"], "Air-conditioning work"),
     "brakes": (["brake", "running gear"], "Brakes and running gear"),
-    "12v": (["12v", "power", "battery", "solar", "charg"], "12V / power work"),
-    "240v": (["12v", "power"], "Power work"),
+    "12v": (["12v", "battery", "solar", "charg"], "12V / power work"),
+    "240v": (["240"], "240V work"),
     "toilet": (["plumb"], "Plumbing work"),
 }
 
@@ -4666,7 +4666,7 @@ def repairer_fees_pay():
 
 PAYMENT_METHODS = ["Cash", "EFTPOS", "Bank Transfer"]
 SIGNUP_CATEGORIES = ["Fridge", "Water pumps and plumbing", "Hot water", "Gas",
-                     "12V power and battery", "Air-conditioning",
+                     "12V power and battery", "240V power", "Air-conditioning",
                      "Brakes and running gear", "Chassis servicing", "House servicing", "General repairs"]
 LICENSE_TYPES = ["Electrical", "Gas", "Refrigeration", "Plumbing"]
 SERVICE_TYPES = ["Mobile", "Workshop"]
