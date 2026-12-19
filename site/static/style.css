@@ -1044,21 +1044,24 @@ details.opt-note[open] > summary:not(.rep-edit-btn)::after { transform: rotate(1
 /* -------------------------------------------------------------- home page */
 /* Mobile first: most visitors are on a phone, often standing next to the van. */
 
+/* Two screens, each as tall as the window under the header. */
+body.home { --head: 69px; }
+.home-hero { position: relative; display: flex; flex-direction: column; min-height: calc(100vh - var(--head)); min-height: calc(100svh - var(--head)); scroll-margin-top: calc(var(--head) - 90px); /* undoes the page's own 90px */ }
 .home-photo {
-  height: 230px;
+  flex: 1 1 130px; min-height: 130px;
   background: #a8d9f7 url("img/hero-coast-mobile.webp") no-repeat 72% 62% / cover;
 }
 /* One solid white panel that laps over the photo. */
 .home-panel {
-  position: relative; margin: -44px 0 0; padding: 24px 20px 20px;
+  position: relative; margin: -30px 0 0; padding: 22px 20px 16px;
   background: var(--paper); border-radius: 18px; box-shadow: var(--shadow-lg);
 }
-.home-panel h1 { font-size: 1.85em; line-height: 1.14; color: var(--accent); margin: 0 0 .45em; text-wrap: balance; }
-.home-lede { color: var(--ink-soft); margin: 0 0 20px; }
-.home-cta { min-height: 58px; font-size: 1.1em; }
+.home-panel h1, .home-panel h2 { font-size: 1.7em; line-height: 1.14; color: var(--accent); margin: 0 0 .35em; text-wrap: balance; }
+.home-lede { color: var(--ink-soft); margin: 0 0 14px; }
+.home-cta { min-height: 56px; font-size: 1.1em; }
 .home-assure {
-  list-style: none; padding: 0; margin: 14px 0 0;
-  display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .9em; color: var(--ink-soft);
+  list-style: none; padding: 0; margin: 12px 0 0;
+  display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: .9em; color: var(--ink-soft);
 }
 .home-assure li { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
 .home-assure li::before {
@@ -1066,67 +1069,67 @@ details.opt-note[open] > summary:not(.rep-edit-btn)::after { transform: rotate(1
   border-right: 2.5px solid var(--brand-teal); border-bottom: 2.5px solid var(--brand-teal);
   transform: rotate(45deg);
 }
+.home-more { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 20px; margin: 12px 0 0; padding-top: 8px; border-top: 1px solid var(--line-soft); font-size: .95em; }
+.home-more a { padding: 6px 0; font-weight: 700; color: var(--brand-teal); }
 
-.home-section { padding: 44px 0; }
-.home-band { background: #f2f8fa; }
-.home-h2 { font-size: 1.45em; color: var(--accent); margin: 0 0 18px; }
-.home-side { color: var(--ink-soft); margin: 0 0 22px; }
-
-.home-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
-.home-steps li {
-  display: flex; gap: 14px; margin: 0; padding: 18px;
-  background: var(--paper); border: 1px solid #d9e6ea; border-radius: 14px;
-}
+.home-steps { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 10px; }
+.home-steps li { display: flex; gap: 12px; align-items: flex-start; margin: 0; line-height: 1.4; }
 .step-n {
-  flex: 0 0 36px; height: 36px; border-radius: 50%;
-  display: grid; place-items: center; font-weight: 800;
+  flex: 0 0 28px; height: 28px; border-radius: 50%; margin-top: -2px;
+  display: grid; place-items: center; font-weight: 800; font-size: .95em;
   background: var(--accent-soft); color: var(--brand-teal);
 }
-.home-steps b { display: block; font-size: 1.08em; color: var(--accent); margin-top: 4px; }
-.home-steps p { margin: 4px 0 0; color: var(--ink-soft); }
 
-/* The example Pulse Check. */
-.home-sample { background: var(--paper); border: 1px solid #d9e6ea; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); }
+/* Down to the repairers' screen. */
+.home-next { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 20px; font-weight: 700; color: var(--accent); text-decoration: none; }
+.home-next svg { width: 20px; height: 20px; }
+
+/* Repairers: the same layout on navy, with an example brief where the photo was. */
+.home-trade { background: var(--accent); justify-content: center; padding: 28px 0; }
+.home-sample { background: var(--paper); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow-lg); }
 .sample-top {
   display: flex; justify-content: space-between; align-items: center; margin: 0;
-  padding: 14px 20px; background: var(--accent); color: #fff;
+  padding: 12px 20px; background: var(--accent-soft); color: var(--accent);
 }
-.sample-top span { font-size: .85em; padding: 2px 12px; border: 1px solid #fff; border-radius: 99px; }
-.home-sample dl { margin: 0; padding: 4px 20px; }
-.home-sample dl > div { padding: 14px 0; border-top: 1px solid var(--line-soft); }
+.sample-top span { font-size: .85em; padding: 2px 12px; border: 1px solid var(--accent); border-radius: 99px; }
+.home-sample dl { margin: 0; padding: 2px 20px; }
+.home-sample dl > div { padding: 10px 0; border-top: 1px solid var(--line-soft); }
 .home-sample dl > div:first-child { border-top: 0; }
 .home-sample dt { font-size: .88em; font-weight: 700; color: var(--brand-teal); }
 .home-sample dd { margin: 2px 0 0; }
 
-.home-section .faq { border-top: 0; }
-.home-split .faq { margin-top: -18px; }
+.home-questions { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 22px; border: 0; border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-lg); }
+.home-questions::backdrop { background: rgba(18, 48, 71, .6); }
+.home-questions h3 { margin: 18px 0 6px; color: var(--accent); }
+.home-questions p { margin: 0 0 10px; }
+.hq-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.hq-head h2, .hq-head form { margin: 0; }
 
-.home-sticky {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-  background: #fff; border-top: 1px solid var(--line);
+@media (max-width: 760px) {
+  /* One screen: the steps already say what's in a brief. */
+  .home-trade .home-sample { display: none; }
+  .home-trade .home-panel { margin: 0; }
 }
-.home-sticky[hidden] { display: none; }
-
+/* Small phones: less photo, so the button still shows without scrolling. */
+@media (max-width: 760px) and (max-height: 700px) {
+  .home-photo { flex-basis: 84px; min-height: 84px; }
+  .home-panel { padding-top: 18px; }
+  .home-steps { gap: 8px; margin-bottom: 14px; }
+}
 @media (min-width: 761px) {
-  .home-hero { position: relative; display: flex; align-items: center; min-height: 600px; }
+  body.home { --head: 77px; }
+  .home-hero { justify-content: center; }
+  .home-hero > .wrap { width: 100%; padding-top: 32px; padding-bottom: 32px; }
   .home-photo {
-    position: absolute; inset: 0; height: auto;
+    position: absolute; inset: 0; min-height: 0;
     background-image: url("img/hero-coast-2400.webp"); background-position: 80% 50%;
   }
-  .home-panel { max-width: 500px; margin: 48px 0; padding: 36px; }
-  .home-panel h1 { font-size: 2.2em; }
-  .home-section { padding: 68px 0; }
-  .home-h2 { font-size: 1.7em; margin-bottom: 24px; }
-  .home-steps { grid-template-columns: repeat(3, 1fr); gap: 20px; }
-  .home-steps li { flex-direction: column; padding: 24px; }
-  .step-n { flex: none; width: 36px; }
-  .home-steps b { margin-top: 0; }
-  .home-split { display: grid; grid-template-columns: 5fr 7fr; gap: 48px; align-items: center; }
-  .home-split:has(.faq) { align-items: start; }
-  .home-split .home-h2 { margin-bottom: 14px; }
-  .home-side { margin: 0; }
-  .home-sticky { display: none; }
+  .home-panel { max-width: 500px; margin: 0; padding: 32px 34px 22px; }
+  .home-panel h1, .home-panel h2 { font-size: 2.1em; }
+  .home-next { position: absolute; right: 28px; bottom: 24px; padding: 10px 20px; border-radius: 99px; background: var(--paper); box-shadow: var(--shadow); }
+  .home-trade { padding: 0; }
+  .home-trade .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); gap: 56px; align-items: center; }
+  .home-trade .home-panel { margin: 0; }
 }
 
 /* ------------------------------------------------------------------- wizard */
@@ -1838,8 +1841,6 @@ a.owner-job-row { display: block; color: inherit; }
 .choices-two { margin-top: 14px; }
 .choices-two label > span { display: block; }
 .choices-two small { display: block; margin-top: 2px; font-size: .9em; font-weight: 400; color: var(--muted); }
-.home-service { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line-soft); font-size: .95em; }
-.home-service a { display: inline-block; padding: 6px 0; font-weight: 700; color: var(--brand-teal); }
 .service-what { margin: 0 0 10px; font-size: 1.05em; }
 .card h3.service-h { margin: 16px 0 6px; font-size: 1em; }
 .service-covers { margin: 0; padding-left: 20px; }

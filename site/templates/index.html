@@ -5,100 +5,85 @@
 {% block bodyclass %}home{% endblock %}
 
 {% block content %}
-{# Photo, then one white panel with the promise and one thumb-sized button.
-   Each section after it says only what the ones before haven't. #}
+{# Two screens, each one page high: owners, then repairers. Anything longer
+   sits in the questions pop-up, so the page itself stays this short. #}
 <section class="home-hero">
   <div class="home-photo" role="img" aria-label="A caravan parked on a grassy headland above the coast at sunrise"></div>
   <div class="wrap">
     <div class="home-panel">
       <h1>Find out what&rsquo;s likely wrong with your caravan</h1>
-      <p class="home-lede">Tell Ben, a real caravan repairer, what it&rsquo;s doing. He&rsquo;ll give you a {{ '' if price else 'free ' }}Pulse Check, then send it as a repair brief to recommended repairers in your area, so they can quote.</p>
+      <p class="home-lede">Get a {{ '' if price else 'free ' }}Pulse Check from Ben, a real caravan repairer.</p>
+      <ol class="home-steps">
+        <li><span class="step-n" aria-hidden="true">1</span><span>Answer a few questions about what it&rsquo;s doing.</span></li>
+        <li><span class="step-n" aria-hidden="true">2</span><span>Ben tells you what&rsquo;s likely wrong, if it&rsquo;s safe and roughly what it should cost.</span></li>
+        <li><span class="step-n" aria-hidden="true">3</span><span>He sends it as a repair brief to recommended repairers in your area, so they can quote.</span></li>
+      </ol>
       <a class="btn wide home-cta" id="hero-cta" href="{{ url_for('start') }}">{{ 'Get a Pulse Check &middot; $'|safe ~ price if price else 'Get a free Pulse Check' }}</a>
       <ul class="home-assure">
         <li>Takes 5 minutes</li>
         <li>Answer within 24&nbsp;hours</li>
         {% if price %}<li>Not clear? Money back</li>{% endif %}
       </ul>
-      <p class="home-service">Nothing wrong, just due for a service? <a href="{{ url_for('start', need='service') }}">Get service quotes</a></p>
+      <p class="home-more"><a href="{{ url_for('start', need='service') }}">Just need a service?</a><a href="#questions" id="open-questions">{{ 'Common questions' if price else 'Why is it free?' }}</a></p>
     </div>
   </div>
+  <a class="home-next" href="#repairers">Are you a repairer? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
 </section>
 
-<section class="home-section" id="how-it-works">
+<section class="home-hero home-trade" id="repairers">
   <div class="wrap">
-    <h2 class="home-h2">How it works</h2>
-    <ol class="home-steps">
-      <li>
-        <span class="step-n" aria-hidden="true">1</span>
-        <div><b>Answer a few questions</b>
-        <p>Do it on your phone, next to the van. Add a photo if you have one.</p></div>
-      </li>
-      <li>
-        <span class="step-n" aria-hidden="true">2</span>
-        <div><b>Read your Pulse Check</b>
-        <p>See what&rsquo;s likely wrong, if it&rsquo;s safe, and roughly what it should cost.</p></div>
-      </li>
-      <li>
-        <span class="step-n" aria-hidden="true">3</span>
-        <div><b>Compare quotes</b>
-        <p>Choose who to book, or nobody at all.</p></div>
-      </li>
-    </ol>
-  </div>
-</section>
-
-<section class="home-section home-band">
-  <div class="wrap home-split">
-    <div>
-      <h2 class="home-h2">What you&rsquo;ll get</h2>
-      <p class="home-side">A straight answer in plain English, like this one.</p>
-    </div>
     <div class="home-sample">
-      <p class="sample-top"><b>Pulse Check</b><span>Example</span></p>
+      <p class="sample-top"><b>Repair brief</b><span>Example</span></p>
       <dl>
-        <div><dt>What you told us</dt><dd>The water pump buzzes, but nothing comes out of the taps.</dd></div>
+        <div><dt>The job</dt><dd>2019 Jayco Journey, Caloundra. The water pump buzzes, but nothing comes out of the taps.</dd></div>
         <div><dt>Likely cause</dt><dd><b>The water pump has failed</b></dd></div>
-        <div><dt>Safe to use?</dt><dd>Yes, the van is fine to travel in. Carry water until it&rsquo;s fixed.</dd></div>
-        <div><dt>Cost to fix</dt><dd><b>About $180 to $380</b>, with the pump and fitting</dd></div>
+        <div><dt>Parts to bring</dt><dd>12V water pump and fittings</dd></div>
+        <div><dt>Likely time</dt><dd>About 1 hour</dd></div>
       </dl>
     </div>
-  </div>
-</section>
-
-<section class="home-section">
-  <div class="wrap home-split">
-    <h2 class="home-h2">Good to know</h2>
-    <div class="faq" id="questions">
-      {% if not price %}<details>
-        <summary>Why is it free?</summary>
-        <div class="answer"><p>When you book a repairer through VanPulse, they pay us a fee. That covers Ben&rsquo;s time on your Pulse Check.</p>
-        <p>You pay the repairer for their work, and nothing to VanPulse. If you don&rsquo;t go ahead, or the fix is something you can do yourself, it still costs you nothing.</p></div>
-      </details>{% endif %}
-      <details>
-        <summary>Is it an inspection?</summary>
-        <div class="answer"><p>No. It&rsquo;s Ben&rsquo;s opinion of the most likely cause, based on your answers and any photos. He doesn&rsquo;t see the van in person, so the repairer confirms the fault before fixing it.</p>
-        <p>It only covers the problem you describe. It isn&rsquo;t a safety inspection, a roadworthy or a gas or electrical certificate. For those, you need a licensed person to look over the van, and we&rsquo;ll connect you with one.</p></div>
-      </details>
+    <div class="home-panel">
+      <h2>Are you a caravan repairer?</h2>
+      <p class="home-lede">Get local job leads that come with a repair brief, so you know what you&rsquo;re quoting on.</p>
+      <ol class="home-steps">
+        <li><span class="step-n" aria-hidden="true">1</span><span>We send you the fault, the likely cause and the parts to bring.</span></li>
+        <li><span class="step-n" aria-hidden="true">2</span><span>You send a quote and a time that suits you.</span></li>
+        <li><span class="step-n" aria-hidden="true">3</span><span>The owner books you and pays you directly.</span></li>
+      </ol>
+      <a class="btn wide home-cta" href="{{ url_for('repairer_signup') }}">Join as a repairer</a>
+      <ul class="home-assure">
+        <li>Free to join and quote</li>
+        <li>Pay a fee only when you&rsquo;re booked</li>
+      </ul>
+      <p class="home-more"><a href="{{ url_for('account_login') }}">Already joined? Log in</a></p>
     </div>
   </div>
 </section>
 
-{# Sticky button for phones once the hero button scrolls away. #}
-<div class="home-sticky" id="home-sticky" hidden>
-  <a class="btn wide" href="{{ url_for('start') }}">{{ 'Get a Pulse Check &middot; $'|safe ~ price if price else 'Get a free Pulse Check' }}</a>
-</div>
+<dialog class="home-questions" id="questions" aria-labelledby="questions-title">
+  <div class="hq-head">
+    <h2 id="questions-title">Common questions</h2>
+    <form method="dialog"><button class="btn quiet small">Close</button></form>
+  </div>
+  {% if not price %}
+  <h3>Why is it free?</h3>
+  <p>When you book a repairer through VanPulse, they pay us a fee. That covers Ben&rsquo;s time on your Pulse Check.</p>
+  <p>You pay the repairer for their work, and nothing to VanPulse. If you don&rsquo;t go ahead, or the fix is something you can do yourself, it still costs you nothing.</p>
+  {% endif %}
+  <h3>Is it an inspection?</h3>
+  <p>No. It&rsquo;s Ben&rsquo;s opinion of the most likely cause, based on your answers and any photos. He doesn&rsquo;t see the van in person, so the repairer confirms the fault before fixing it.</p>
+  <p>It only covers the problem you describe. It isn&rsquo;t a safety inspection, a roadworthy or a gas or electrical certificate. For those, you need a licensed person to look over the van, and we&rsquo;ll connect you with one.</p>
+</dialog>
 <script>
 (function () {
-  // Show the bar only while no other Pulse Check button is on screen.
-  var bar = document.getElementById("home-sticky");
-  var btns = document.querySelectorAll("main .btn:not(#home-sticky .btn)");
-  if (!bar || !btns.length || !("IntersectionObserver" in window)) return;
-  var seen = new Set();
-  var io = new IntersectionObserver(function (es) {
-    es.forEach(function (e) { e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); });
-    bar.hidden = seen.size > 0;
+  var box = document.getElementById("questions");
+  if (!box || !box.showModal) { if (box) box.setAttribute("open", ""); return; }
+  function show() { if (!box.open) box.showModal(); }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest('a[href$="#questions"]');
+    if (a) { e.preventDefault(); show(); }
+    if (e.target === box) box.close();
   });
-  btns.forEach(function (b) { io.observe(b); });
+  if (location.hash === "#questions") show();
 })();
 </script>
 {% endblock %}
