@@ -1,4 +1,6 @@
-{# ABN boxes: catch a mistyped number using its built-in checksum. Same sum as _clean_abn in app.py. #}
+{# ABN boxes: catch a mistyped number using its built-in checksum. Same sum as _clean_abn in app.py.
+   Off while testing, when any number will do. #}
+{% if not account_switch %}
 <script>
 document.querySelectorAll("[data-abn]").forEach(function (box) {
   var help = box.parentNode.querySelector(".help"), hint = help.textContent;
@@ -22,3 +24,4 @@ document.querySelectorAll("[data-abn]").forEach(function (box) {
   check();
 });
 </script>
+{% endif %}

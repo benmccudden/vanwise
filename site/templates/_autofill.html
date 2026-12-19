@@ -1,0 +1,127 @@
+{# TEMPORARY, testing only: an Auto fill button on every form, filled with made-up
+   details. Shown only with ACCOUNT_SWITCH=1, like Switch Account. To remove it:
+   delete this file, its include in base.html, form.autoFill in intake.html,
+   _autofill_places in app.py and .autofill in style.css. #}
+<script>
+(function () {
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function some(a, n) { return a.slice().sort(function () { return Math.random() - .5; }).slice(0, n); }
+  function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, ""); }
+
+  var PLACES = {{ autofill_places()|tojson }};
+  var FIRST = ["Karen", "Greg", "Helen", "Trevor", "Sue", "Colin", "Margaret", "Phil", "Janine", "Barry", "Robyn", "Neil", "Lorraine", "Steve", "Wendy", "Ross", "Denise", "Kev", "Maree", "Alan"];
+  var LAST = ["Whitfield", "Larsen", "Pritchard", "Boyd", "Nolan", "Hartley", "Kirk", "Sutton", "Dawes", "Macklin", "Reeves", "Farrow", "Bright", "Teale", "Corbett", "Ashby"];
+  /* Numbers kept aside for made-up people, so a test text can't reach anyone. */
+  var PHONES = ["0491 570 006", "0491 570 156", "0491 570 157", "0491 570 158", "0491 570 159", "0491 570 110", "0491 570 313", "0491 570 737", "0491 571 266", "0491 571 491", "0491 571 804", "0491 572 549", "0491 572 665", "0491 572 983", "0491 573 770", "0491 573 087", "0491 574 118", "0491 574 632", "0491 575 254", "0491 575 789", "0491 576 398", "0491 576 801", "0491 577 426", "0491 577 644", "0491 578 957", "0491 578 148", "0491 578 888", "0491 579 212", "0491 579 760", "0491 579 455"];
+  var VANS = [["Jayco", "Journey"], ["Jayco", "Silverline"], ["Avida", "Esplanade"], ["Windsor", "Rapid"], ["New Age", "Manta Ray"], ["Coromal", "Element"], ["Crusader", "Musketeer"], ["Lotus", "Trooper"], ["Goldstream", "Crown"]];
+  var STORIES = {
+    "Power and battery": "The lights dim after about an hour off grid and the battery shows 11.8 volts by morning. It's fine when we're plugged in.",
+    "Fridge not cooling": "The fridge won't get cold enough. The freezer is okay but the milk is going off. It started on our last trip.",
+    "Water, pumps and plumbing": "The water pump runs but the taps only splutter. We filled the tank before we left and can't see any leaks.",
+    "Hot water": "No hot water since the weekend. It clicks when we turn it on, then nothing happens.",
+    "Gas, cooking and heating": "Two of the burners won't stay lit. They light, then go out as soon as I let go of the knob.",
+    "Air-conditioning": "The air conditioner fan runs but the air isn't cold. It worked well last summer.",
+    "240V power": "The safety switch trips when we turn on the microwave. Everything else seems to work.",
+    "Brakes, wheels and towing": "The van brakes feel weak and the controller shows an error now and then when we're towing.",
+    "Leaks, roof and body": "There's a damp patch in the front corner after rain, and the wall feels a bit soft.",
+    "Awning, doors and windows": "The awning won't roll all the way in and sits crooked on one side.",
+    "Toilet": "The toilet won't flush. The light on the panel comes on but no water goes through.",
+    "Something else": "There's a rattle from under the sink whenever we drive, and a cupboard door has come loose."
+  };
+  var BIZ = [["Coastline Caravan Repairs", "Sunshine Coast, mobile"], ["Northside RV Service", "Brisbane North"], ["Southern Cross Van Tech", "Gold Coast"], ["Ranges Caravan Care", "Ipswich"], ["Bayside Mobile RV", "Redlands and Brisbane South"], ["Open Road Caravan Workshop", "Sunshine Coast"], ["Happy Camper Repairs", "Brisbane North, mobile"], ["Coral Coast RV Repairs", "Bundaberg"]];
+  var STREETS = ["Wattle Street", "Banksia Drive", "Enterprise Street", "Ocean View Road", "Industrial Avenue"];
+
+  function abn() {
+    var w = [10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19];
+    for (;;) {
+      var d = [rnd(1, 9)];
+      while (d.length < 11) d.push(rnd(0, 9));
+      if (d.reduce(function (t, x, i) { return t + (i ? x : x - 1) * w[i]; }, 0) % 89 === 0)
+        return d.join("").replace(/^(..)(...)(...)(...)$/, "$1 $2 $3 $4");
+    }
+  }
+  function person() {
+    var f = pick(FIRST), l = pick(LAST), n = rnd(10, 99);
+    return { first: f, name: f + " " + l, email: slug(f + l) + n + "@example.com", phone: pick(PHONES) };
+  }
+  function photo(words) {
+    var c = document.createElement("canvas"), x = c.getContext("2d");
+    c.width = 900; c.height = 600;
+    x.fillStyle = pick(["#123047", "#007f91", "#5b6b78"]); x.fillRect(0, 0, 900, 600);
+    x.fillStyle = "#fff"; x.font = "bold 64px sans-serif"; x.textAlign = "center"; x.fillText(words, 450, 320);
+    var b = atob(c.toDataURL("image/jpeg", .8).split(",")[1]), a = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+    return new File([a], "test-photo-" + rnd(100, 999) + ".jpg", { type: "image/jpeg" });
+  }
+  window.AUTOFILL = { pick: pick, rnd: rnd, some: some, person: person, photo: photo, places: PLACES, vans: VANS, stories: STORIES };
+
+  function details(form) {
+    var p = person(), z = pick(BIZ), d = new Date(Date.now() + rnd(200, 700) * 864e5), place = pick(PLACES.length ? PLACES : [["Buderim", "4556"]]);
+    var shop = !/mobile/i.test(z[1]), address = rnd(2, 90) + " " + pick(STREETS) + ", " + place[0] + " " + place[1];
+    var biz = !!form.querySelector('[name="business"]');
+    return {
+      name: p.name, phone: p.phone, abn: abn(), business: z[0], area: z[1], categories: some(["Fridge", "12V", "Water pumps", "Hot water", "Brakes", "General repairs"], 3).join(", "),
+      email: biz ? slug(p.first) + "@" + slug(z[0]) + ".example" : p.email,
+      hourly_rate: String(rnd(22, 32) * 5), workshop_address: address, service_type: shop ? "Workshop" : "Mobile",
+      suburb: place[0], postcode: place[1], park: "Palm Grove Holiday Park", site: String(rnd(1, 80)), address: address,
+      note: "Van is down the left side of the house.", move_note: "Something has come up that day.",
+      notes: "Over ten years working on caravans. (Test details)",
+      message_text: pick(["Hi, just checking how this is going.", "Thanks, that day suits me.", "The van will be unlocked from 8 AM."]),
+      review_note: "The repair was finished on the day and everything is working.",
+      quote_note: form.querySelector("#brief-slider-wrap[hidden]") ? "Labour, grease, seals and a full check of the van." : "The job needs a bit more time than the estimate allows for.",
+      expires_at: d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2),
+      part_name: "Water pump", part_model: "Shurflo 4009"
+    };
+  }
+  /* Only touches what's empty, or what an earlier press filled in. */
+  function open(el) { return !el.disabled && !el.readOnly && (!el.value || el.dataset.auto === el.value); }
+  function set(el, v) {
+    el.value = v; el.dataset.auto = el.value;
+    el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  function fill(form) {
+    if (form.autoFill) return form.autoFill();
+    var d = details(form), groups = {}, said = "";
+    Array.prototype.forEach.call(form.elements, function (el) {
+      var t = el.type, n = el.name;
+      if (!n || t === "hidden" || t === "submit" || t === "password" || n === "website") return;
+      if (t === "radio" || t === "checkbox") {
+        if (!/^hours_/.test(n)) (groups[n] = groups[n] || []).push(el);
+      } else if (t === "file") {
+        if (el.files.length || (!el.required && n !== "proof")) return;
+        try { var dt = new DataTransfer(); dt.items.add(photo("Test file")); el.files = dt.files; el.dispatchEvent(new Event("change", { bubbles: true })); } catch (e) { said = "Pick the file yourself, this browser won't let me."; }
+      } else if (el.tagName !== "SELECT" && d[n] && open(el) && el.getClientRects().length) set(el, d[n]);
+    });
+    Object.keys(groups).forEach(function (n) {
+      var all = groups[n], on = all.filter(function (x) { return x.checked; });
+      if (on.length && !on[0].dataset.auto) return;
+      on.forEach(function (x) { x.checked = false; });
+      var want = all.filter(function (x) { return x.value === d[n]; });
+      if (!want.length) want = some(all, all[0].type === "radio" || all.length === 1 ? 1 : n === "categories" ? 5 : 2);
+      want.forEach(function (x) { x.checked = true; x.dataset.auto = "1"; x.dispatchEvent(new Event("change", { bubbles: true })); });
+    });
+    var price = form.querySelector("#brief-quote-amount");  /* a service has no estimate to start from */
+    if (price && open(price)) set(price, rnd(50, 110) * 5);
+    var day = form.querySelector('[name="quote_date"]'), time = form.querySelector('[name="quote_time"]');
+    if (day && time && window.vpSetDay && (!day.value || day.dataset.auto)) {
+      for (var i = rnd(2, 6), end = i + 40; i < end; i++) {  /* the first day with a free time */
+        var x = new Date(); x.setDate(x.getDate() + i);
+        window.vpSetDay(x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2));
+        var free = Array.prototype.filter.call(time.options, function (o) { return o.value && !o.disabled; });
+        if (free.length) { time.value = pick(free).value; day.dataset.auto = "1"; break; }
+      }
+    }
+    return said;
+  }
+
+  var FIELDS = '[name="abn"], [name="suburb"], [name="license_file"], [name="message_text"], [name="review_note"], [name="park"], [name="move_note"], [name="quote_date"], [name="part_name"]';
+  document.querySelectorAll('form[method="post"]').forEach(function (form) {
+    if (!form.querySelector(FIELDS) || form.querySelector('[id^="e-"]')) return;  /* not the edit boxes for saved repairers */
+    var bar = document.createElement("div"), b = document.createElement("button"), note = document.createElement("span");
+    bar.className = "autofill"; b.type = "button"; b.textContent = "Auto fill (testing)"; note.setAttribute("role", "status");
+    b.addEventListener("click", function () { note.textContent = fill(form) || ""; });
+    bar.appendChild(b); bar.appendChild(note); form.insertBefore(bar, form.firstChild);
+  });
+})();
+</script>

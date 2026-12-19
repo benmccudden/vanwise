@@ -1477,6 +1477,9 @@ body.login input, body.login select, body.login textarea { font-size: 16px; }
 .tl-head::before { content: ""; position: absolute; left: 22px; top: 7px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; background: var(--accent); border: 3px solid #fff; box-shadow: 0 0 0 2px var(--accent); }
 .tl-day { position: relative; display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 12px; }
 .tl-tile { display: flex; flex-direction: column; align-items: center; padding: 8px 0; box-sizing: border-box; background: #fff; border: 1px solid var(--line); border-radius: 11px; color: var(--accent); line-height: 1.15; }
+/* Testing only: the Auto fill button (_autofill.html). */
+.autofill { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; font-size: 15px; }
+.autofill button { font: inherit; font-weight: 650; padding: 8px 14px; min-height: 40px; border: 1.5px dashed var(--brand-teal); border-radius: 999px; background: var(--accent-soft); color: var(--accent); cursor: pointer; }
 .booking-row { display: flex; gap: 14px; align-items: flex-start; }
 .booking-row > .tl-tile { flex: 0 0 56px; }
 .booking-main { flex: 1; min-width: 0; }

@@ -912,6 +912,39 @@
   writeTaps();
   wordNeed();
   show(start, false);
+
+  {% if account_switch %}
+  // Testing only, see _autofill.html: made-up answers, then straight to the last page.
+  form.autoFill = function () {
+    var A = window.AUTOFILL, p = A.person(), v = A.pick(A.vans), where = A.pick(A.places);
+    if (!where) return "Add a repairer first. The form only takes vans a repairer covers.";
+    var put = function (id, x) { document.getElementById(id).value = x; };
+    var tick = function (name, x) { form.querySelectorAll('input[name="' + name + '"]').forEach(function (r) { r.checked = r.value === x; }); };
+    var values = function (name) { return Array.prototype.map.call(form.querySelectorAll('input[name="' + name + '"]'), function (r) { return r.value; }); };
+    if (!checked("need")) tick("need", "fix");
+    setSafety("No"); taps = {};
+    if (need() === "service") {
+      tick("service", A.pick(values("service")));
+      ["last_serviced", "wheels"].forEach(function (id) { var s = document.getElementById(id); s.selectedIndex = A.rnd(0, s.options.length - 1); });
+      put("service_notes", "One of the wheels squeaks a little at low speed.");
+    } else {
+      var c = A.pick(values("category"));
+      tick("category", c); wordDevice();
+      put("story", A.stories[c] || A.stories["Something else"]);
+      put("device", (DEVICE[c] || [])[1] || "");
+      for (var q; (q = shownQuestions().filter(function (x) { return !taps[tapName(tapSet(), x)]; })[0]);) {
+        var safe = q.options.filter(function (o) { return !o.flag; });
+        taps[tapName(tapSet(), q)] = safe.length ? A.pick(safe).id : "unsure";
+      }
+    }
+    put("van_make", v[0]); put("van_model", v[1]); put("van_year", A.rnd(2008, 2024));
+    put("suburb", where[0]); put("postcode", where[1]); clearArea();
+    put("name", p.name); put("phone", p.phone); put("email", p.email);
+    if (canStack) { photos = [A.photo(v[0] + " " + v[1])]; putPhotos(); }
+    document.getElementById("agree").checked = true;
+    writeTaps(); wordNeed(); keep(); show(steps.length - 1);
+  };
+  {% endif %}
 })();
 </script>
 {% endblock %}

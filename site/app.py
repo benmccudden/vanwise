@@ -368,6 +368,13 @@ def _local_account():
     return None
 
 
+def _autofill_places():
+    """Testing only: places a repairer covers, for the Auto fill button."""
+    return [p for p in (("Buderim", "4556"), ("Caloundra", "4551"), ("Noosaville", "4566"), ("Redcliffe", "4020"),
+                        ("Chermside", "4032"), ("Robina", "4226"), ("Southport", "4215"), ("Ipswich", "4305"),
+                        ("Cleveland", "4163"), ("Bundaberg", "4670")) if _repairers_near(*p)]
+
+
 @app.context_processor
 def site_identity():
     return {
@@ -381,6 +388,7 @@ def site_identity():
         "local_account": _local_account(),
         "switch_accounts": _switch_accounts() if ACCOUNT_SWITCH else None,
         "account_switch": ACCOUNT_SWITCH,
+        "autofill_places": _autofill_places,
         "messages_unread": _unread_total(),
         "needs_you": _needs_you_count(),
         "csrf": csrf_token(),
@@ -4670,6 +4678,8 @@ ABN_WEIGHTS = (10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19)
 
 def _clean_abn(value):
     """The 11 digits of a real ABN, or "" when its built-in checksum is wrong."""
+    if ACCOUNT_SWITCH:  # testing: any number will do
+        return re.sub(r"\D", "", value or "")[:11]
     digits = re.sub(r"[\s.-]", "", value or "")
     if not re.fullmatch(r"[1-9][0-9]{10}", digits):
         return ""
@@ -4678,7 +4688,7 @@ def _clean_abn(value):
 
 
 def _format_abn(abn):
-    return " ".join((abn[:2], abn[2:5], abn[5:8], abn[8:])) if abn else ""
+    return " ".join((abn[:2], abn[2:5], abn[5:8], abn[8:])).strip() if abn else ""
 
 
 def _abn_change(typed, current):
