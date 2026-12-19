@@ -43,7 +43,8 @@ The test keys (`pk_test_`) show "Development mode" and are limited. For launch:
 
 1. Create the production instance of the VanPulse app in Clerk and add the DNS
    records it gives you to the domain.
-2. Copy the same settings across: email and password only, email code at sign-up,
+2. Copy the same settings across: email and password only, email code at sign-up
+   ("Verify at sign-up" must be on),
    8 character minimum, and the session claims above.
 3. Set the `pk_live_` key, `ADMIN_EMAIL` and `PUBLIC_BASE` on the server.
 4. Accounts made on the test keys don't carry over. If the database does, clear
@@ -54,5 +55,8 @@ The test keys (`pk_test_`) show "Development mode" and are limited. For launch:
     python tools/test-clerk.py
 
 It signs made-up tokens with a throwaway key, so it needs no Clerk account.
-`ACCOUNT_SWITCH=1` adds Switch Account (Testing) with no passwords.
+`ACCOUNT_SWITCH=1` adds Switch Account (Testing) with no passwords, and accepts
+emails nobody has confirmed, so made-up owners can sign up. For that, "Verify at
+sign-up" is off in Clerk's test setup. **Turn it back on before launch**, or
+every real sign-up stops at "We couldn't finish logging you in".
 **Never turn it on in production.**

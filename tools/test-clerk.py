@@ -117,6 +117,17 @@ try:
     r = c3.get("/concierge")
     check("clerk admin bridge opens dashboard",
           r.status_code == 200 and b"Dashboard" in r.data)
+
+    def go_on():
+        c = site_app.app.test_client()
+        c.set_cookie("__session", token("newowner@example.com", verified=False))
+        return c.get("/account/continue").headers["Location"]
+    was = site_app.ACCOUNT_SWITCH
+    site_app.ACCOUNT_SWITCH = False
+    check("unconfirmed email is refused on the real site", go_on().endswith("/login?stuck=1"))
+    site_app.ACCOUNT_SWITCH = True
+    check("unconfirmed email can log in while testing", go_on().endswith("/owner"))
+    site_app.ACCOUNT_SWITCH = was
 finally:
     con2.execute("DELETE FROM repairers WHERE id = ?", (rid,))
     con2.execute("DELETE FROM referrals WHERE repairer_id = ?", (rid,))

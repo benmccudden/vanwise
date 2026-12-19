@@ -758,7 +758,8 @@ def _repairer_approved(row):
 def _clerk_account(claims):
     user = _clerk_user(claims.get("sub", "")) or {}
     # Only an address they've proved is theirs decides which account they get.
-    verified = claims.get("email_verified") in (True, "true")
+    # While testing, made-up addresses can't get a code, so they count too.
+    verified = ACCOUNT_SWITCH or claims.get("email_verified") in (True, "true")
     email = (user.get("email") or (claims.get("email") if verified else "") or "").strip().lower()
     sub, name = claims.get("sub", ""), user.get("name") or claims.get("name") or ""
     atype, repairer, applied = "Owner", None, ""
@@ -989,6 +990,7 @@ def account_continue():
     """Where Clerk sends people after signing up or logging in."""
     acct = _clerk_account_from_request()
     if not acct or not acct["email"]:
+        print("Log in stopped: " + ("Clerk sent no confirmed email" if acct else "no valid Clerk token"), flush=True)
         return redirect(url_for("account_login", stuck=1))
     _forget_login()
     session.permanent = True
