@@ -1093,26 +1093,7 @@ details.opt-note[open] > summary:not(.rep-edit-btn)::after { transform: rotate(1
 .home-steps b { display: block; font-size: 1.05em; margin-top: 6px; }
 .home-steps p { margin: 2px 0 0; color: var(--ink-soft); font-size: .95em; }
 
-.home-gets { list-style: none; padding: 0; margin: 0; display: grid; gap: 18px 20px; }
-.home-gets li { display: grid; grid-template-columns: 40px 1fr; gap: 0 12px; align-items: start; }
-.home-gets svg { grid-row: span 2; width: 40px; height: 40px; padding: 9px;
-                 border-radius: 50%; background: var(--accent-soft); color: var(--brand-teal); }
-.home-gets b { color: var(--accent); padding-top: 1px; }
-.home-gets span { color: var(--ink-soft); font-size: .95em; }
-
-.home-safety { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 26px; }
-.home-safety svg { flex: 0 0 24px; width: 24px; height: 24px; color: var(--warn); margin-top: 1px; }
-.home-safety b { color: var(--warn); }
-.home-safety p { margin: 2px 0 0; font-size: .95em; color: var(--ink-soft); }
-
-.home-price-card {
-  background: var(--accent); color: #fff; border-radius: 18px; padding: 20px;
-  margin-bottom: 22px;
-}
-.home-price-row { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; font-size: .95em; }
-.home-amount { font-size: 2.6em; font-weight: 700; line-height: 1; color: var(--brand-blue); }
-.home-price-card .btn { background: var(--brand-blue); color: var(--accent); }
-.home-price-card .btn:hover { background: #33daee; color: var(--accent); }
+.home-section .faq { border-top: 0; margin-top: -18px; }
 
 .home-sticky {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
@@ -1153,20 +1134,8 @@ body.home main { padding-bottom: 84px; }
   .home-section + .home-section .wrap { padding-top: 48px; }
   .home-section .wrap, body.home .site-foot .wrap { max-width: var(--page-w); }
   .home-h2 { font-size: 1.7em; margin-bottom: 24px; }
-  .home-gets { grid-template-columns: 1fr 1fr; }
   .home-sticky { display: none; }
   body.home main { padding-bottom: 0; }
-
-  /* Bottom block: price card left, safety + questions right. */
-  .home-bottom {
-    display: grid; grid-template-columns: minmax(240px, 380px) 1fr; gap: 0 clamp(24px, 4vw, 48px); align-items: start;
-    grid-template-areas: "price safety" "price faq";
-  }
-  .home-price-card { grid-area: price; margin: 0; padding: 28px; }
-  .home-price-row { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 22px; }
-  .home-amount { font-size: 3.4em; }
-  .home-safety { grid-area: safety; }
-  .home-faq { grid-area: faq; }
 }
 
 @media (min-width: 1000px) {
@@ -1176,10 +1145,10 @@ body.home main { padding-bottom: 84px; }
   .home-hero h1 { font-size: 3.2em; }
   .home-lede { font-size: 1.15em; max-width: 30em; }
 
-  /* How it works: four steps across, joined by one line. */
-  .home-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; position: relative; }
+  /* How it works: three steps across, joined by one line. */
+  .home-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; position: relative; }
   .home-steps::before {
-    content: ""; position: absolute; left: 18px; right: 18px; top: 17px;
+    content: ""; position: absolute; left: 18px; right: calc((100% - 56px) / 3 - 18px); top: 17px;
     height: 2px; background: var(--line);
   }
   .home-steps li { flex-direction: column; gap: 12px; padding: 0; }
@@ -1187,10 +1156,6 @@ body.home main { padding-bottom: 84px; }
   .step-n { position: relative; z-index: 1; flex: none; width: 36px; align-self: flex-start;
            box-shadow: 0 0 0 6px var(--paper); }
   .home-steps b { margin-top: 0; }
-
-  .home-gets { grid-template-columns: repeat(4, 1fr); gap: 28px; }
-  .home-gets li { grid-template-columns: 1fr; gap: 10px; }
-  .home-gets svg { grid-row: auto; width: 46px; height: 46px; padding: 11px; }
 }
 
 /* ------------------------------------------------------------------- wizard */
