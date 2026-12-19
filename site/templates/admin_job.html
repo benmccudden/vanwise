@@ -260,7 +260,7 @@
   function show() {
     var boxes = [].slice.call(form.querySelectorAll("input[name=repairer_id]"));
     var n = boxes.filter(function (b) { return b.checked; }).length;
-    boxes.forEach(function (b) { b.disabled = !b.checked && n >= max; });
+    boxes.forEach(function (b) { b.disabled = b.hasAttribute("data-locked") || (!b.checked && n >= max); });
     btn.disabled = !n;
     btn.textContent = n > 1 ? "Send brief to " + n + " repairers" : n ? "Send brief to 1 repairer" : "Pick a repairer";
   }

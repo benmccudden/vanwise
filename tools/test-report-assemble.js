@@ -533,6 +533,14 @@ const roofOut = R.assemble(Object.assign({ branch: "leaks", diy: "licensed" }, r
 const pageOf = (who) => JSON.stringify(roofOut.pages.filter((p) => p.audience === who));
 want(/for labour and materials/.test(pageOf("owner")) && !/[Bb]utyl/.test(pageOf("owner")), "owners see materials, not a shopping list");
 want(/Consumables allowed for: Butyl tape and workshop sundries/.test(pageOf("repairer")), "repairers see the list");
+// Licensed work: every gas, 240V or refrigerant fault names the licence it needs.
+R.BRANCHES.forEach((b) => R.CAUSE_OPTIONS[b.id].forEach((c) => {
+  const got = R.licencesFor(b.id, c.id, null, false);
+  want(got.length === (R.causeFlag(b.id, c.id, "T") ? 1 : 0), b.id + " " + c.id + ": licence " + got);
+}));
+[["gas", "leak", "Gas"], ["240v", "rcd", "Electrical"], ["fridge", "regas", "Refrigeration"], ["fridge", "igniter", "Gas"],
+ ["hotwater", "element", "Electrical"], ["aircon", "gas-leak", "Refrigeration"], ["aircon", "capacitor", "Electrical"], ["12v", "ac-charger", "Electrical"]]
+  .forEach((x) => want(R.licencesFor(x[0], x[1], null, false)[0] === x[2], x.join(" ") + ": wrong licence"));
 draftFails.slice(0, 20).forEach((f) => console.log("DRAFT FAIL " + f));
 if (draftFails.length) process.exit(1);
 

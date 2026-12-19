@@ -3,6 +3,7 @@
 {% block bodyclass %}login{% endblock %}
 
 {% block content %}
+{% from "_repairer_fields.html" import where_fields, category_fields, where_rows with context %}
 <section class="section">
   <div class="wrap form-wrap">
     <div class="card">
@@ -16,7 +17,7 @@
         {% endfor %}
       {% endwith %}
 
-      <form method="post">
+      <form method="post" enctype="multipart/form-data">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <div class="field" style="display:none" aria-hidden="true">
           <label for="su-website">Website</label>
@@ -44,22 +45,8 @@
           <input id="su-email" type="email" name="email" value="{{ form.email or '' }}" autocomplete="email" required{% if login %} readonly{% endif %}>
           {% if login %}<p class="help">This is the email you log in with.</p>{% endif %}
         </div>
-        <div class="field">
-          <label for="su-area">Area you cover</label>
-          <input id="su-area" type="text" name="area" value="{{ form.area or '' }}" placeholder="e.g. Sunshine Coast, mobile" autocomplete="off" required>
-        </div>
-        <div class="field">
-          <span class="label">Work categories</span>
-          {% for c in signup_categories %}
-          <label class="pay-check"><input type="checkbox" name="categories" value="{{ c }}"{% if form.categories and c in form.categories %} checked{% endif %}> {{ c }}</label>
-          {% endfor %}
-        </div>
-        <div class="field">
-          <span class="label">How do you work?</span>
-          {% for s in service_types %}
-          <label class="pay-check"><input type="radio" name="service_type" value="{{ s }}" required{% if form.service_type == s %} checked{% endif %}> {{ s }}</label>
-          {% endfor %}
-        </div>
+        {{ where_fields('su', form, service_types, radius_options, address_search_on()) }}
+        {{ category_fields('su', (form.categories or '').split(', '), [], signup_categories) }}
         <div class="field" data-need-one>
           <span class="label">Payments accepted (tick at least one)</span>
           {% for m in payment_methods %}
@@ -109,4 +96,5 @@
 </section>
 {% include "_need_one.html" %}
 {% include "_abn_js.html" %}
+{% include "_repairer_fields_js.html" %}
 {% endblock %}

@@ -166,7 +166,11 @@
       {{ actions_html }}
     </section>
     {% else %}
-    <section class="card repairer-actions-wrap" aria-label="Quote and messages" style="order:{{ 1 if not ref or ref.status == 'sent' else 20 }}">
+    <section class="card repairer-actions-wrap{% if licence_missing %} needs-licence{% endif %}" aria-label="Quote and messages" style="order:{{ 1 if not ref or ref.status == 'sent' else 20 }}">
+      {% if licence_missing %}<div class="lic-need" style="margin:0 0 16px">
+        <p><b>This job needs {{ licence_words(licence_missing, 'and') }}.</b> Upload a current one and you can send your quote.</p>
+        <a class="btn" href="{{ url_for('repairer_licences') }}" style="margin-top:8px">Upload licence</a>
+      </div>{% endif %}
       {{ actions_html }}
     </section>
     {% endif %}

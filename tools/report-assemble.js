@@ -1463,6 +1463,21 @@
     return ((CAUSE_FLAGS[branch] || {})[causeId] || "").indexOf(flag) >= 0;
   }
 
+  // The licence a repair needs, from its likely cause, then its part. Only a
+  // repairer with a current one on file can be sent the brief.
+  var BRANCH_LICENCE = { gas: "Gas", fridge: "Gas", hotwater: "Gas" };
+  var CAUSE_LICENCE = {
+    fridge: { "240": "Electrical", regas: "Refrigeration" },
+    hotwater: { element: "Electrical", thermostat: "Electrical" },
+    aircon: { "gas-leak": "Refrigeration", compressor: "Refrigeration", reverse: "Refrigeration" }
+  };
+  function licencesFor(branch, causeId, part, tradeOnly) {
+    var usual = BRANCH_LICENCE[branch] || "Electrical";
+    if (causeFlag(branch, causeId, "T")) return [(CAUSE_LICENCE[branch] || {})[causeId] || usual];
+    if (part && part.hazard) return [part.hazard === "gas" ? "Gas" : "Electrical"];
+    return tradeOnly ? [usual] : [];
+  }
+
   // ---------------------------------------------------------------- the draft
   // Works out a first answer from the owner's tap answers and their story. No
   // photos, no outside service: only the points in tools/triage-questions.json.
@@ -2210,6 +2225,7 @@
     asked: asked,
     draft: draft,
     causeFlag: causeFlag,
+    licencesFor: licencesFor,
     LEVELS: LEVELS,
     levelIndex: levelIndex,
     levelLabel: levelLabel,

@@ -61,9 +61,9 @@
     var shop = !/mobile/i.test(z[1]), address = rnd(2, 90) + " " + pick(STREETS) + ", " + place[0] + " " + place[1];
     var biz = !!form.querySelector('[name="business"]');
     return {
-      name: p.name, phone: p.phone, abn: abn(), business: z[0], area: z[1], categories: some(["Fridge", "12V", "240V", "Water pumps", "Hot water", "Brakes", "General repairs"], 3).join(", "),
+      name: p.name, phone: p.phone, abn: abn(), business: z[0], categories: some(["Fridge", "12V", "240V", "Water pumps", "Hot water", "Brakes", "General repairs"], 3).join(", "),
       email: biz ? slug(p.first) + "@" + slug(z[0]) + ".example" : p.email,
-      hourly_rate: String(rnd(22, 32) * 5), workshop_address: address, service_type: shop ? "Workshop" : "Mobile",
+      hourly_rate: String(rnd(22, 32) * 5), workshop_address: address, service_address: address, service_type: shop ? "Workshop" : "Mobile",
       suburb: place[0], postcode: place[1], park: "Palm Grove Holiday Park", site: String(rnd(1, 80)), address: address,
       note: "Van is down the left side of the house.", move_note: "Something has come up that day.",
       notes: "Over ten years working on caravans. (Test details)",
@@ -83,7 +83,8 @@
   function fill(form) {
     if (form.autoFill) return form.autoFill();
     var d = details(form), groups = {}, said = "";
-    Array.prototype.forEach.call(form.elements, function (el) {
+    ["licexp_0", "licexp_1", "licexp_2"].forEach(function (n) { d[n] = d.expires_at; });
+    function boxes() { Array.prototype.forEach.call(form.elements, function (el) {
       var t = el.type, n = el.name;
       if (!n || t === "hidden" || t === "submit" || t === "password" || n === "website") return;
       if (t === "radio" || t === "checkbox") {
@@ -92,7 +93,8 @@
         if (el.files.length || (!el.required && n !== "proof")) return;
         try { var dt = new DataTransfer(); dt.items.add(photo("Test file")); el.files = dt.files; el.dispatchEvent(new Event("change", { bubbles: true })); } catch (e) { said = "Pick the file yourself, this browser won't let me."; }
       } else if (el.tagName !== "SELECT" && d[n] && open(el) && el.getClientRects().length) set(el, d[n]);
-    });
+    }); }
+    boxes();
     Object.keys(groups).forEach(function (n) {
       var all = groups[n], on = all.filter(function (x) { return x.checked; });
       if (on.length && !on[0].dataset.auto) return;
@@ -101,6 +103,7 @@
       if (!want.length) want = some(all, all[0].type === "radio" || all.length === 1 ? 1 : n === "categories" ? 5 : 2);
       want.forEach(function (x) { x.checked = true; x.dataset.auto = "1"; x.dispatchEvent(new Event("change", { bubbles: true })); });
     });
+    boxes();  /* again, for what the ticks opened up */
     var price = form.querySelector("#brief-quote-amount");  /* a service has no estimate to start from */
     if (price && open(price)) set(price, rnd(50, 110) * 5);
     var day = form.querySelector('[name="quote_date"]'), time = form.querySelector('[name="quote_time"]');

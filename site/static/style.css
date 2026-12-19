@@ -1837,3 +1837,19 @@ a.owner-job-row { display: block; color: inherit; }
 .service-covers li { margin: 4px 0; }
 .service-more { margin-top: 14px; }
 .service-more summary { cursor: pointer; padding: 8px 0; font-weight: 700; color: var(--accent); }
+
+/* Repairer forms: where they work from, and licences for licensed work. */
+.cat-checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.addr-box { position: relative; }
+.addr-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 6px; list-style: none;
+  background: #fff; border: 1.5px solid #c9d4df; border-radius: 12px; box-shadow: 0 10px 24px rgba(18, 48, 71, .16); }
+.addr-list li { padding: 11px 12px; border-radius: 8px; cursor: pointer; line-height: 1.35; }
+.addr-list li:hover, .addr-list li[aria-selected="true"] { background: var(--accent-soft); }
+.addr-note { font-weight: 600; }
+.addr-note:empty { display: none; }
+.addr-by { margin: 4px 0 0; font-size: .82em; color: var(--muted); }
+.lic-need { margin-top: 12px; padding: 14px 16px; background: var(--accent-soft); border: 1px solid #bdeef5; border-radius: 12px; }
+.lic-need p { margin: 0 0 4px; }
+.lic-need label { display: block; margin: 10px 0 4px; font-weight: 600; }
+.lic-line { margin: 0 0 12px; }
+.needs-licence #brief-quote-form { display: none; }

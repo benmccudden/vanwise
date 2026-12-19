@@ -372,7 +372,8 @@ def _autofill_places():
     """Testing only: places a repairer covers, for the Auto fill button."""
     return [p for p in (("Buderim", "4556"), ("Caloundra", "4551"), ("Noosaville", "4566"), ("Redcliffe", "4020"),
                         ("Chermside", "4032"), ("Robina", "4226"), ("Southport", "4215"), ("Ipswich", "4305"),
-                        ("Cleveland", "4163"), ("Bundaberg", "4670")) if _repairers_near(*p)]
+                        ("Cleveland", "4163"), ("Bundaberg", "4670"))
+            if _repairers_near(*p)]
 
 
 @app.context_processor
@@ -1671,15 +1672,21 @@ def _repairer_tasks():
         out.append(_task(4, "Add your hourly rate", "Your quotes are worked out from it.", url_for("repairer_profile") + "#p-hourly", "Add"))
     if d.get("service_type") not in SERVICE_TYPES:
         out.append(_task(4, "Choose mobile or workshop", "So owners know where the repair happens.", url_for("repairer_profile") + "#p-service", "Choose"))
+    elif not d.get("workshop_address" if d["service_type"] == "Workshop" else "service_address"):
+        out.append(_task(4, f"Add your {d['service_type'].lower() if d['service_type'] == 'Workshop' else 'service'} address", "So you're matched with jobs near you.", url_for("repairer_profile") + "#p-service", "Add"))
     if not d.get("payments"):
         out.append(_task(4, "Add how you take payment", "Tick at least one type, so owners know how to pay you.", url_for("repairer_profile") + "#p-payments", "Add"))
     docs = _license_docs(rid)
+    gone = {x["license_type"] for x in docs if x["status"] == "expired"}
+    for cat in _categories_unlicensed((d.get("categories") or "").split(", "), _current_licenses(docs)):
+        if not gone & set(CATEGORY_LICENCES[cat]):
+            out.append(_task(4, f"Upload {_licence_words(CATEGORY_LICENCES[cat])}",
+                             f"You can't be sent {cat if cat[0].isdigit() else cat.lower()} jobs until it's on file.",
+                             url_for("repairer_licences"), "Upload"))
     if any(x["status"] == "expired" for x in docs):
         out.append(_task(4, "Replace an expired licence", "Upload a current copy so you keep getting briefs.", url_for("repairer_licences"), "Upload"))
     if any(x["status"] == "expiring" for x in docs):
         out.append(_task(7, "Renew a licence soon", "One expires within 30 days.", url_for("repairer_licences"), "Check", False))
-    if not docs:
-        out.append(_task(8, "Upload your licences", "So Concierge can see you are licensed for the work.", url_for("repairer_licences"), "Upload", False))
     return out
 
 
@@ -2905,7 +2912,9 @@ def repairer_job(token):
         mine = dict(mine)
         mine["status"] = "cancelled"
     return render_template(
-        "repairer_job.html", job=job, service=_service_view(job), ref=mine, token=token, appt=appt,
+        "repairer_job.html",
+        licence_missing=(_licences_missing(job, mine["repairer_id"])
+                         if mine and mine["status"] in ("sent", "quoted") else []), job=job, service=_service_view(job), ref=mine, token=token, appt=appt,
         owner_first=_first_name(job["name"] or ""),
         prog=job_progress(job, refs, "repairer", prog_ref) if mine else None,
         where=_where_view(job, prog_ref, "repairer") if mine else None,
@@ -3106,6 +3115,10 @@ def brief_respond(token):
     if action == "decline":
         status, label, outcome = "declined", "declined the brief", ref["outcome"] if ref else ""
     elif action == "quote":
+        missing = _licences_missing(job, ref["repairer_id"]) if ref else []
+        if missing:
+            flash(f"This job needs {_licence_words(missing, 'and')}. Upload a current one, then send your quote.", "error")
+            return redirect(url_for("repairer_licences") if session.get("repairer_id") else url_for("repairer_job", token=token))
         price = clean(request.form.get("quote_price"), 40) or "?"
         note = clean(request.form.get("quote_note"), 300)
         price_num = int(re.sub(r"\D", "", price) or 0)
@@ -3904,6 +3917,7 @@ def admin_job(job_id):
         _words, _cat_label = SERVICES[job["category"]][1], "Does this servicing"
     _fx = state0.get("fixerType") or state0.get("rateType") or ""
     _fee_overdue = _fee_overdue_ids()
+    _job_needs = _job_licences(job)
     for d in repairer_rows:
         score = 0
         reasons = []
@@ -3913,14 +3927,15 @@ def admin_job(job_id):
         if cat_match:
             score += 40
             reasons.append(_cat_label)
-        covered = bool(areas.covers(d["area"] or "", *_job_place(job)))
+        covered = bool(_covers(d, *_job_place(job)))
+        d["needs_licence"] = [k for k in _job_needs if k not in d["license_list"]]
         if covered:
             score += 30
             reasons.append("Covers " + _with_state(job["suburb"]))
-        if _fx == "mobile" and "mobile" in (area + " " + cats):
+        if _fx == "mobile" and (d["service_type"] == "Mobile" or "mobile" in (area + " " + cats)):
             score += 10
             reasons.append("Mobile service")
-        elif _fx == "workshop" and "workshop" in (area + " " + cats):
+        elif _fx == "workshop" and (d["service_type"] == "Workshop" or "workshop" in (area + " " + cats)):
             score += 10
             reasons.append("Workshop service")
         if not d["phone"]:
@@ -3932,9 +3947,13 @@ def admin_job(job_id):
         if d["passed"]:
             score -= 500
             reasons.insert(0, "Passed on this job")
+        if d["needs_licence"]:
+            score -= 2000
+            reasons.insert(0, "No current " + " or ".join(k.lower() for k in d["needs_licence"]) + " licence")
         d["score"] = score
         d["reason"] = " · ".join(reasons[:3])
-        d["recommended"] = bool(cat_match and covered and not d["fee_overdue"] and not d["passed"])
+        d["recommended"] = bool(cat_match and covered and not d["fee_overdue"] and not d["passed"]
+                                and not d["needs_licence"])
     repairer_rows.sort(key=lambda d: (-d["score"], d["business"] or d["name"]))
     referral_rows = []
     _due = {t["contact"]["audience"]: t["contact"] for t in _texts_due(job_id) if t["kind"] == "brief"}
@@ -3961,7 +3980,7 @@ def admin_job(job_id):
                            service=_service_view(job), can_brief=_can_brief(job), stage=_job_stage(job, db.referrals(con, job["id"])),
                            counts=db.counts(con),
                            pretty=pretty, money=money,
-                           repairers=repairer_rows, brief_max=BRIEF_MAX, email_on=_smtp_configured(),
+                           repairers=repairer_rows, needs_licences=_job_needs, brief_max=BRIEF_MAX, email_on=_smtp_configured(),
                            referrals=referral_rows,
                            prog=job_progress(job, db.referrals(con, job["id"]), "admin"),
                            where=_where_view(job, next((r for r in db.referrals(con, job["id"])
@@ -4056,6 +4075,10 @@ def admin_job_post(job_id):
             flash("This job already has a repairer.", "error")
         elif not picked:
             flash("Pick a repairer first.", "error")
+        elif any(_licences_missing(job, rep["id"]) for rep in picked):
+            rep = next(rep for rep in picked if _licences_missing(job, rep["id"]))
+            flash(f"This job needs {_licence_words(_job_licences(job), 'and')}, and {rep['business'] or rep['name']} "
+                  "has no current one on file. Nothing was sent.", "error")
         elif len(picked) > BRIEF_MAX:
             flash(f"Pick up to {BRIEF_MAX} repairers at a time.", "error")
         else:
@@ -4671,6 +4694,204 @@ SIGNUP_CATEGORIES = ["Fridge", "Water pumps and plumbing", "Hot water", "Gas",
 LICENSE_TYPES = ["Electrical", "Gas", "Refrigeration", "Plumbing"]
 SERVICE_TYPES = ["Mobile", "Workshop"]
 LICENSE_DIR = os.path.join(DATA_DIR, "licenses")
+# Work a repairer can only offer with a current licence on file: any one of these.
+CATEGORY_LICENCES = {"Gas": ["Gas"], "240V power": ["Electrical"], "Air-conditioning": ["Refrigeration", "Electrical"]}
+LICENCE_WORDS = {"Electrical": "an electrical licence", "Gas": "a gas licence",
+                 "Refrigeration": "a refrigeration licence", "Plumbing": "a plumbing licence"}
+RADIUS_KM = (10, 25, 50, 75, 100, 150, 200, 300)
+WORKSHOP_KM = 50  # how far an owner is asked to tow to a workshop
+
+
+def _licence_words(kinds, joiner="or"):
+    """"a gas licence", "a refrigeration or electrical licence"."""
+    words = [LICENCE_WORDS[k] for k in kinds]
+    if len(words) < 2:
+        return "".join(words)
+    return words[0].replace(" licence", "") + f" {joiner} " + words[1].split(" ", 1)[1]
+
+
+def _categories_unlicensed(categories, held):
+    """The ticked categories that need a licence they don't have."""
+    return [c for c in CATEGORY_LICENCES if c in categories and not set(CATEGORY_LICENCES[c]) & set(held)]
+
+
+def _job_licences(job):
+    """The licences this repair needs. The builder works them out from the likely
+    cause; Pulse Checks from before it did go by the part of the van."""
+    if _is_service(job):
+        return []
+    state = db.report_state(job)
+    if isinstance(state.get("licences"), list):
+        return [k for k in LICENSE_TYPES if k in state["licences"]]
+    branch = state.get("branch") or BRANCH.get((job["category"] or "").lower(), "other")
+    if state.get("diy") == "trade" or branch in ("gas", "240v"):
+        return {"gas": ["Gas"], "fridge": ["Gas"], "hotwater": ["Gas"], "aircon": ["Electrical"]}.get(branch, ["Electrical"])
+    return []
+
+
+def _licences_missing(job, repairer_id):
+    held = _current_licenses(_license_docs(repairer_id))
+    return [k for k in _job_licences(job) if k not in held]
+
+
+app.jinja_env.globals.update(radius_options=RADIUS_KM, address_search_on=lambda: bool(GEO_KEY),
+                             category_licences=CATEGORY_LICENCES, licence_words=_licence_words)
+
+
+# ---------------------------------------------------------------- addresses
+# Geoapify finds addresses as they're typed and gives their map point, which is
+# what a mobile repairer's distance is measured from. Its results may be kept.
+# Without GEOAPIFY_KEY, addresses are typed in full and matched by region.
+GEO_KEY = os.environ.get("GEOAPIFY_KEY", "").strip()
+_geo_rest = {"until": 0.0}
+_geo_seen = {}
+
+
+def _geo_get(path, **params):
+    """Results from Geoapify, or None when it can't be reached."""
+    if not GEO_KEY or time.time() < _geo_rest["until"]:
+        return None
+    q = urllib.parse.urlencode(dict(params, filter="countrycode:au", lang="en", format="json", apiKey=GEO_KEY))
+    try:
+        with urllib.request.urlopen("https://api.geoapify.com/v1/geocode/" + path + "?" + q, timeout=4) as resp:
+            return json.loads(resp.read(400_000)).get("results") or []
+    except (OSError, ValueError) as e:
+        _geo_rest["until"] = time.time() + 60  # don't hold pages up while it's down
+        app.logger.warning("address search failed: %s", type(e).__name__)
+        return None
+
+
+def _address_signer():
+    from itsdangerous import URLSafeSerializer
+    return URLSafeSerializer(app.secret_key, salt="address")
+
+
+def _address_option(x, typed):
+    """One search result as a line to pick, or None when it isn't a street address."""
+    street, code = x.get("street") or "", x.get("postcode") or ""
+    if not street or not code or x.get("lat") is None:
+        return None
+    number = x.get("housenumber") or ""
+    at = typed.lower().find(street.split()[0].lower())
+    lead = typed[:at].strip(" ,") if at > 0 else ""
+    sure = bool(number)
+    # Keep "Unit 3/12" as typed, and a number the map doesn't have yet.
+    if lead and re.search(r"\d", lead) and (not number or re.search(r"(?<!\d)" + re.escape(number) + "$", lead, re.I)):
+        number = lead
+    if not number:
+        return None
+    place = " ".join(p for p in (x.get("suburb") or x.get("city") or x.get("town") or x.get("village") or x.get("county") or "",
+                                 x.get("state_code") or x.get("state") or "", code) if p)
+    label = f"{number} {street}, {place}"
+    return {"label": label, "pick": _address_signer().dumps(
+        {"t": label, "p": place, "y": round(x["lat"], 5), "x": round(x["lon"], 5), "ok": "yes" if sure else "street"})}
+
+
+@app.post("/address/search")
+def address_search():
+    """Addresses matching what's been typed so far."""
+    if not check_csrf():
+        abort(400)
+    now, who = time.time(), request.remote_addr or ""
+    recent = [t for t in _geo_seen.get(who, []) if now - t < 60]
+    if len(_geo_seen) > 500:
+        _geo_seen.clear()
+    typed = clean(request.form.get("q"), 160)
+    if len(typed) < 5 or len(recent) >= 60:
+        return {"ok": True, "items": []}
+    _geo_seen[who] = recent + [now]
+    found = _geo_get("autocomplete", text=typed, limit=8, bias="proximity:153.0,-27.0")
+    items = []
+    for x in found or []:
+        o = _address_option(x, typed)
+        if o and o["label"] not in [i["label"] for i in items]:
+            items.append(o)
+    return {"ok": found is not None, "items": items[:5]}
+
+
+def _place_point(suburb, postcode=""):
+    """(lat, lng) of a suburb, looked up once and kept. None when unknown."""
+    code = areas.postcode_of(postcode, suburb)
+    name = re.sub(r"\s*\b\d{4}\b", "", areas.plain(suburb)).strip()
+    if not code and not areas.locate(suburb):
+        return None  # could be anywhere in the country
+    key = " ".join(x for x in (name, code) if x)
+    if not key:
+        return None
+    row = con.execute("SELECT * FROM places WHERE place = ?", (key,)).fetchone()
+    if row and (row["lat"] is not None or row["at"] > db._days_ago(7)):
+        return (row["lat"], row["lng"]) if row["lat"] is not None else None
+    found = _geo_get("search", text=key + ("" if code else " QLD"), limit=1)
+    if found is None:
+        return None
+    x = found[0] if found else {}
+    con.execute("INSERT OR REPLACE INTO places (place, lat, lng, at) VALUES (?, ?, ?, ?)",
+                (key, x.get("lat"), x.get("lon"), db.now()))
+    con.commit()
+    return (x["lat"], x["lon"]) if x.get("lat") is not None else None
+
+
+def _km(a, b):
+    """Straight-line distance between two (lat, lng) points."""
+    la, lb = math.radians(a[0]), math.radians(b[0])
+    h = (math.sin((lb - la) / 2) ** 2
+         + math.cos(la) * math.cos(lb) * math.sin(math.radians(b[1] - a[1]) / 2) ** 2)
+    return 12742 * math.asin(math.sqrt(h))
+
+
+def _covers(rep, suburb, postcode=""):
+    """Whether this repairer takes jobs at this place. None: can't tell."""
+    if rep["lat"] is not None and rep["service_type"]:
+        point = _place_point(suburb, postcode)
+        if point:
+            km = _km((rep["lat"], rep["lng"]), point)
+            if rep["service_type"] == "Mobile":
+                return km <= (rep["radius_km"] or 0)
+            if km <= WORKSHOP_KM:
+                return True
+    return areas.covers(rep["area"] or "", suburb, postcode)
+
+
+def _address_fields(service_type, was=None):
+    """(what to save, error) from the service type part of a repairer form."""
+    was = dict(was) if was else {}
+    shop = service_type == "Workshop"
+    col = "workshop_address" if shop else "service_address"
+    text = clean(request.form.get(col), 200)
+    radius = int(clean(request.form.get("radius_km"), 5)) if (request.form.get("radius_km") or "").isdigit() else 0
+    out = {col: text}
+    if not shop:
+        out["radius_km"] = radius if radius in RADIUS_KM else 0
+    if not text:
+        return out, f"Please add {'the workshop' if shop else 'the service'} address."
+    try:
+        pick = _address_signer().loads(request.form.get(col + "_pick") or "")
+    except Exception:  # noqa: BLE001 - none picked, or not one of ours
+        pick = None
+    if pick and pick.get("t") == text:
+        place = pick["p"]
+        out.update(lat=pick["y"], lng=pick["x"], address_ok=pick["ok"])
+    elif (was.get("area") and text == was.get(col) and was.get("service_type") == service_type
+          and (was.get("lat") is not None or not GEO_KEY)):
+        place = re.sub(r"^Within \d+ km of ", "", was["area"])
+    else:
+        tail = text.split(",")[-1].strip() if "," in text else ""
+        code = areas.postcode_of(tail, text[-12:])
+        if not code:
+            return out, "Please pick the address from the list, or include its suburb and postcode."
+        place = tail if re.search(r"[A-Za-z]", tail) else " ".join(text.split(",")[-2:]).strip()
+        if re.match(r"\d", place) and re.search(r"[A-Za-z]", place):  # typed with no commas: leave the street out
+            place = code
+        hit = (_geo_get("search", text=text, limit=1) or [{}])[0]
+        if hit.get("postcode") == code and hit.get("street") and hit.get("lat") is not None:
+            point, ok = (hit["lat"], hit["lon"]), "yes" if hit.get("housenumber") else "street"
+        else:
+            point, ok = _place_point(place, code), ""
+        out.update(lat=point[0] if point else None, lng=point[1] if point else None, address_ok=ok)
+    if not shop and not out["radius_km"]:
+        return out, "Please choose how far you travel."
+    out["area"] = place if shop else f"Within {out['radius_km']} km of {place}"
+    return out, ""
 
 
 ABN_WEIGHTS = (10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19)
@@ -4824,7 +5045,7 @@ def repairer_admin():
                            fees_mode=_fees_mode(), waiting=_waiting_places(),
                            payment_methods=PAYMENT_METHODS,
                            license_types=LICENSE_TYPES,
-                           service_types=SERVICE_TYPES,
+                           service_types=SERVICE_TYPES, signup_categories=SIGNUP_CATEGORIES,
                            counts=db.counts(con), csrf=csrf_token())
 
 
@@ -4840,8 +5061,6 @@ def repairer_admin_post():
         "business": clean(request.form.get("business"), 120),
         "phone": clean(request.form.get("phone"), 40),
         "email": clean(request.form.get("email"), 120),
-        "area": clean(request.form.get("area"), 160),
-        "categories": clean(request.form.get("categories"), 300),
         "payments": ", ".join(m for m in PAYMENT_METHODS
                               if m in request.form.getlist("payments")),
         "hourly_rate": _clean_rate(request.form.get("hourly_rate")),
@@ -4850,9 +5069,16 @@ def repairer_admin_post():
                               if m in request.form.getlist("licenses")),
         "notes": clean(request.form.get("notes"), 500),
     }
-    abn_error = ""
+    abn_error = where_error = licence_error = ""
+    licences = []
     if action in ("add", "edit"):
         was = db.get_repairer(con, clean(request.form.get("repairer_id"), 40)) if action == "edit" else None
+        ticked = _ticked_categories(was)
+        fields["categories"] = ", ".join(ticked)
+        if fields["service_type"]:
+            where, where_error = _address_fields(fields["service_type"], was)
+            fields.update(where)
+        licences, licence_error = _category_licences(ticked, _current_licenses(_license_docs(was["id"])) if was else [])
         fields["abn"], abn_error = _abn_change(request.form.get("abn"), (was["abn"] if was else "") or "")
     new_pw = request.form.get("password") or ""
     if new_pw.strip():
@@ -4866,6 +5092,8 @@ def repairer_admin_post():
         flash("Taken off the waiting list.", "ok")
     elif action in ("add", "edit") and not fields["service_type"]:
         flash("Please pick how the repairer works: mobile or workshop.", "error")
+    elif where_error or licence_error:
+        flash(where_error or licence_error, "error")
     elif action in ("add", "edit") and not fields["payments"]:
         flash("Please tick at least one payment type the repairer accepts.", "error")
     elif abn_error:
@@ -4875,6 +5103,8 @@ def repairer_admin_post():
             flash("A repairer needs a name.", "error")
         else:
             rid = db.add_repairer(con, **fields)
+            for licence in licences:
+                _save_licence(rid, licence)
             _save_repairer_logo(rid, request.files.get("logo"))
             flash("Repairer added.", "ok")
     elif action == "edit":
@@ -4883,6 +5113,8 @@ def repairer_admin_post():
             if not fields["name"]:
                 fields["name"] = db.get_repairer(con, rid)["name"]
             db.update_repairer(con, rid, **fields)
+            for licence in licences:
+                _save_licence(rid, licence)
             _save_repairer_logo(rid, request.files.get("logo"))
             flash("Repairer saved.", "ok")
     elif action == "delete":
@@ -4995,7 +5227,6 @@ def repairer_signup():
             "name": clean(request.form.get("name"), 120),
             "phone": clean(request.form.get("phone"), 40),
             "email": login["email"] if login else clean(request.form.get("email"), 120).lower(),
-            "area": clean(request.form.get("area"), 160),
             "categories": ", ".join(categories),
             "payments": ", ".join(payments),
             "hourly_rate": rate,
@@ -5005,6 +5236,11 @@ def repairer_signup():
             "abn_typed": clean(request.form.get("abn"), 20),
             "agree": bool(request.form.get("agree")),
         }
+        where, where_error = _address_fields(form["service_type"]) if form["service_type"] else ({}, "")
+        form.update(where)
+        for k in ("workshop_address_pick", "service_address_pick"):
+            form[k] = clean(request.form.get(k), 600)
+        licences, licence_error = _category_licences(categories, [])
         error = ""
         if not form["business"] or not form["name"]:
             error = "Please add your business name and your name."
@@ -5016,12 +5252,14 @@ def repairer_signup():
             error = "Please add a valid mobile number."
         elif not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", form["email"]):
             error = "Please add a valid email address."
-        elif not form["area"]:
-            error = "Please add the area you cover."
-        elif not categories:
-            error = "Please tick at least one work category."
         elif not form["service_type"]:
             error = "Please pick how you work: mobile or workshop."
+        elif where_error:
+            error = where_error
+        elif not categories:
+            error = "Please tick at least one work category."
+        elif licence_error:
+            error = licence_error
         elif not payments:
             error = "Please tick at least one payment method you accept."
         elif not rate:
@@ -5047,21 +5285,24 @@ def repairer_signup():
                 return redirect(url_for("repairer_signup"))
             db.update_repairer(
                 con, existing["id"], business=form["business"], name=form["name"],
-                phone=form["phone"], email=form["email"], area=form["area"],
+                phone=form["phone"], email=form["email"], **where,
                 categories=form["categories"], payments=form["payments"],
                 hourly_rate=form["hourly_rate"], service_type=form["service_type"],
                 notes=form["notes"], password_hash="", active=0,
                 abn=form["abn"], abn_checked_at="",
                 agreed_at=db.now(), approval_status="pending")
+            rid = existing["id"]
         else:
-            db.add_repairer(
+            rid = db.add_repairer(
                 con, business=form["business"], name=form["name"],
-                phone=form["phone"], email=form["email"], area=form["area"],
+                phone=form["phone"], email=form["email"], **where,
                 categories=form["categories"], payments=form["payments"],
                 hourly_rate=form["hourly_rate"], service_type=form["service_type"],
                 notes=form["notes"], licenses="", approval_status="pending",
                 abn=form["abn"],
                 agreed_at=db.now(), active=0, clerk_id=login["userId"] if login else "")
+        for licence in licences:
+            _save_licence(rid, licence)
         _alert_signup(form)
         return redirect(url_for("repairer_signup_thanks"))
     return render_template("repairer_signup.html", form=form,
@@ -6178,12 +6419,13 @@ def _job_place(job):
     return job["suburb"] or "", code
 
 
-def _repairers_near(suburb, postcode=""):
-    """Whether any repairer who can take briefs covers this place: True, False,
-    or None when we can't tell where it is."""
+def _repairers_near(suburb, postcode="", licences=()):
+    """Whether any repairer who can take briefs covers this place, with the
+    licences a job needs: True, False, or None when we can't tell where it is."""
     overdue = _fee_overdue_ids()
-    found = [areas.covers(r["area"] or "", suburb, postcode)
-             for r in db.repairers(con, active_only=True) if r["id"] not in overdue]
+    found = [_covers(r, suburb, postcode)
+             for r in db.repairers(con, active_only=True) if r["id"] not in overdue
+             and not set(licences) - set(_current_licenses(_license_docs(r["id"])) if licences else ())]
     if True in found:
         return True
     return None if areas.locate(suburb, postcode) is None else False
@@ -6192,7 +6434,7 @@ def _repairers_near(suburb, postcode=""):
 def _brief_promise(job):
     """What happens next, in Ben's words.
     Only promises quotes when there's a repairer near the van."""
-    if _repairers_near(*_job_place(job)) is False:
+    if _repairers_near(*_job_place(job), licences=_job_licences(job)) is False:
         return ("There are no VanPulse repairers near you yet, so I've made a repair brief you can "
                 "give to any repairer.")
     return ("Next, I'll send it to recommended repairers in your area so they can quote. You don't have "
@@ -6719,36 +6961,75 @@ def repairer_profile():
                            csrf=csrf_token())
 
 
+def _read_licence(file_field, kind, expiry_field):
+    """((type, contents, extension, file name, expiry), error) from a form."""
+    upload = request.files.get(file_field)
+    ext = os.path.splitext(upload.filename)[1].lower() if upload and upload.filename else ""
+    if ext not in (".pdf", ".png", ".jpg", ".jpeg", ".webp"):
+        return None, "Please choose a PDF or photo of the licence (max 5 MB)."
+    blob = upload.read(5_000_001)
+    if not blob or len(blob) > 5_000_000:
+        return None, "That file is too large (max 5 MB)."
+    expires_at = clean(request.form.get(expiry_field), 12)
+    try:
+        datetime.date.fromisoformat(expires_at)
+    except ValueError:
+        return None, "Please add the licence's expiry date."
+    return (kind if kind in LICENSE_TYPES else "", blob, ext, upload.filename, expires_at), ""
+
+
+def _save_licence(rid, licence):
+    kind, blob, ext, name, expires_at = licence
+    os.makedirs(LICENSE_DIR, exist_ok=True)
+    stored = rid + "_" + secrets.token_hex(6) + ext
+    with open(os.path.join(LICENSE_DIR, stored), "wb") as f:
+        f.write(blob)
+    db.add_repairer_license(con, rid, kind, stored, name, expires_at)
+
+
+def _ticked_categories(was=None):
+    """The work ticked on a form, with any older wording they already had."""
+    mine = (was["categories"] or "").split(", ") if was else []
+    ticked = request.form.getlist("categories")
+    return [c for c in SIGNUP_CATEGORIES + [m for m in mine if m and m not in SIGNUP_CATEGORIES] if c in ticked]
+
+
+def _category_licences(categories, held):
+    """(licences uploaded beside the work categories, error). Every ticked
+    category that needs a licence must have a current one."""
+    held, got = list(held), []
+    for i, (cat, kinds) in enumerate(CATEGORY_LICENCES.items()):
+        upload = request.files.get(f"licfile_{i}")
+        if cat not in categories or not (upload and upload.filename):
+            continue
+        kind = kinds[0] if len(kinds) == 1 else clean(request.form.get(f"lictype_{i}"), 40)
+        if kind not in kinds:
+            return [], f"Please pick which licence you have for {cat.lower()}."
+        licence, error = _read_licence(f"licfile_{i}", kind, f"licexp_{i}")
+        if error:
+            return [], error
+        if _license_status(licence[4]) == "expired":
+            return [], f"That {kind.lower()} licence has expired. Please upload a current one."
+        got.append(licence)
+        held.append(kind)
+    missing = _categories_unlicensed(categories, held)
+    if missing:
+        return [], (f"{missing[0]} work needs {_licence_words(CATEGORY_LICENCES[missing[0]])}. "
+                    "Please upload a current one, or untick it.")
+    return got, ""
+
+
 @app.post("/repairer/licences")
 @repairer_required
 def repairer_license_upload():
     if not check_csrf():
         abort(400)
     rid = session["repairer_id"]
-    upload = request.files.get("license_file")
-    ext = os.path.splitext(upload.filename)[1].lower() if upload and upload.filename else ""
-    if ext not in (".pdf", ".png", ".jpg", ".jpeg", ".webp"):
-        flash("Please choose a PDF or photo of the licence (max 5 MB).", "error")
+    licence, error = _read_licence("license_file", clean(request.form.get("license_type"), 40), "expires_at")
+    if error:
+        flash(error, "error")
         return redirect(url_for("repairer_licences"))
-    blob = upload.read(5_000_001)
-    if not blob or len(blob) > 5_000_000:
-        flash("That file is too large (max 5 MB).", "error")
-        return redirect(url_for("repairer_licences"))
-    license_type = clean(request.form.get("license_type"), 40)
-    if license_type not in LICENSE_TYPES:
-        license_type = ""
-    expires_at = clean(request.form.get("expires_at"), 12)
-    try:
-        datetime.date.fromisoformat(expires_at)
-    except ValueError:
-        flash("Please add the licence's expiry date.", "error")
-        return redirect(url_for("repairer_licences"))
-    os.makedirs(LICENSE_DIR, exist_ok=True)
-    stored = rid + "_" + secrets.token_hex(6) + ext
-    with open(os.path.join(LICENSE_DIR, stored), "wb") as f:
-        f.write(blob)
-    db.add_repairer_license(con, rid, license_type, stored,
-                            upload.filename, expires_at)
+    _save_licence(rid, licence)
     flash("Licence uploaded. Thanks!", "ok")
     return redirect(url_for("repairer_licences"))
 
@@ -6786,13 +7067,11 @@ def repairer_profile_update():
         "business": clean(request.form.get("business"), 120),
         "phone": clean(request.form.get("phone"), 40),
         "email": clean(request.form.get("email"), 120),
-        "area": clean(request.form.get("area"), 160),
-        "categories": ", ".join(c for c in SIGNUP_CATEGORIES if c in request.form.getlist("categories")),
+        "categories": ", ".join(_ticked_categories(r)),
         "payments": ", ".join(m for m in PAYMENT_METHODS
                               if m in request.form.getlist("payments")),
         "hourly_rate": _clean_rate(request.form.get("hourly_rate")),
         "service_type": service_type if service_type in SERVICE_TYPES else "",
-        "workshop_address": clean(request.form.get("workshop_address"), 200),
         "timezone": next((t[0] for t in TIMEZONES if t[0] == request.form.get("timezone")), ""),
     }
     hours = {}
@@ -6816,10 +7095,21 @@ def repairer_profile_update():
     if not fields["service_type"]:
         flash("Please pick how you work: mobile or workshop.", "error")
         return redirect(url_for("repairer_profile") + "#p-service")
+    where, error = _address_fields(fields["service_type"], r)
+    if error:
+        flash(error, "error")
+        return redirect(url_for("repairer_profile") + "#p-service")
+    fields.update(where)
+    licences, error = _category_licences(_ticked_categories(r), _current_licenses(_license_docs(rid)))
+    if error:
+        flash(error, "error")
+        return redirect(url_for("repairer_profile") + "#p-categories")
     if not fields["payments"]:
         flash("Please tick at least one payment type you accept.", "error")
         return redirect(url_for("repairer_profile") + "#p-payments")
     db.update_repairer(con, rid, **fields)
+    for licence in licences:
+        _save_licence(rid, licence)
     _save_repairer_logo(rid, request.files.get("logo"))
     flash("Profile saved.", "ok")
     return redirect(url_for("repairer_profile"))

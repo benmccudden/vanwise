@@ -2218,6 +2218,8 @@ __ASSEMBLE__
       consumablesManual: usedTouched,
       labour: $("f-labour").value,
       fixerType: $("f-fixer").value,
+      licences: R.licencesFor(branch(), causeIdFor(primaryCauseLabel()) || "", findPart(primaryPartId()),
+        $("f-fixer").value === "licensed" || $("f-diy").value === "trade"),
       rateType: $("f-fixer").value,
       rateLow: "",
       rateHigh: "",

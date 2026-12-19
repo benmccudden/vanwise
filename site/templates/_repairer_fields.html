@@ -1,0 +1,70 @@
+{# Fields shared by the repairer sign-up, profile and Concierge forms.
+   Include _repairer_fields_js.html once on any page that uses them. #}
+{% macro where_fields(id, v, service_types, radius_options, search_on, mine=true) %}
+{% set st = v.service_type or '' %}
+<div class="where-fields" data-where>
+  <div class="field" id="{{ id }}-service">
+    <span class="label">Service type</span>
+    <div class="pay-checks">
+      {% for s in service_types %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}" required{% if st == s %} checked{% endif %}>{{ s }}</label>{% endfor %}
+    </div>
+  </div>
+  {% for s, name, label, help in [
+    ('Workshop', 'workshop_address', 'Workshop address', 'Owners see this once they book, with directions.'),
+    ('Mobile', 'service_address', 'Service address', ('Where you set out from. ' if mine else 'Where they set out from. ') ~ 'Owners never see it.')] %}
+  <div class="field addr" data-for="{{ s }}" data-addr{% if st != s %} hidden{% endif %}>
+    <label for="{{ id }}-{{ name }}">{{ label }}</label>
+    <div class="addr-box">
+      <input id="{{ id }}-{{ name }}" type="text" name="{{ name }}" value="{{ v[name] or '' }}" maxlength="200" required{% if st != s %} disabled{% endif %}
+             placeholder="{{ 'Start typing the address' if search_on else 'e.g. 12 Smith St, Ipswich QLD 4305' }}" autocomplete="{{ 'off' if search_on else 'street-address' }}"
+             {% if search_on %}role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="{{ id }}-{{ name }}-list" {% endif %}aria-describedby="{{ id }}-{{ name }}-help">
+      {% if search_on %}<ul class="addr-list" id="{{ id }}-{{ name }}-list" role="listbox" aria-label="Matching addresses" hidden></ul>{% endif %}
+    </div>
+    <input type="hidden" name="{{ name }}_pick" value="{{ v[name ~ '_pick'] or '' }}"{% if st != s %} disabled{% endif %}>
+    <p class="help" id="{{ id }}-{{ name }}-help">{{ help }}</p>
+    {% if search_on %}<p class="help addr-note" role="status">{% if v[name] and v.address_ok == 'yes' %}&#10003; Address found{% endif %}</p>
+    <p class="addr-by">Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> &middot; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a></p>{% endif %}
+  </div>
+  {% endfor %}
+  <div class="field" data-for="Mobile"{% if st != 'Mobile' %} hidden{% endif %}>
+    <label for="{{ id }}-radius">Preferred radius</label>
+    <select id="{{ id }}-radius" name="radius_km" required{% if st != 'Mobile' %} disabled{% endif %}>
+      {% for km in radius_options %}<option value="{{ km }}"{% if km == (v.radius_km or 50)|int %} selected{% endif %}>{{ km }} km</option>{% endfor %}
+    </select>
+    <p class="help">How far {{ 'you' if mine else 'they' }}&rsquo;ll travel for a job.</p>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro category_fields(id, ticked, held, all, label='Work categories') %}
+<div class="field" id="{{ id }}-categories" data-cats>
+  <span class="label">{{ label }}</span>
+  <div class="cat-checks">
+    {% for c in all + (ticked|reject('in', all)|reject('equalto', '')|list) %}
+    <label class="pay-check"><input type="checkbox" name="categories" value="{{ c }}"{% if c in ticked %} checked{% endif %}> {{ c }}</label>
+    {% endfor %}
+  </div>
+  {% for c, kinds in category_licences.items() %}
+  {% if not kinds|select('in', held)|list %}
+  {% set off = c not in ticked %}
+  {% set n = loop.index0 %}
+  <div class="lic-need" data-lic="{{ c }}" data-kinds="{{ kinds|join(',') }}"{% if off %} hidden{% endif %}>
+    <p><b>{{ c }} work needs {{ licence_words(kinds) }}.</b></p>
+    {% if kinds|length > 1 %}
+    <label for="{{ id }}-lictype-{{ n }}">Licence type</label>
+    <select id="{{ id }}-lictype-{{ n }}" name="lictype_{{ n }}"{% if off %} disabled{% endif %}>{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select>
+    {% endif %}
+    <label for="{{ id }}-licfile-{{ n }}">Photo or PDF (max 5 MB)</label>
+    <input id="{{ id }}-licfile-{{ n }}" type="file" name="licfile_{{ n }}" accept=".pdf,.png,.jpg,.jpeg,.webp" required{% if off %} disabled{% endif %}>
+    <label for="{{ id }}-licexp-{{ n }}">Expiry date</label>
+    <input id="{{ id }}-licexp-{{ n }}" type="date" name="licexp_{{ n }}" required{% if off %} disabled{% endif %}>
+  </div>
+  {% endif %}
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro where_rows(r) %}
+{% set addr = r.workshop_address if r.service_type == 'Workshop' else r.service_address if r.service_type == 'Mobile' else '' %}
+{% if addr %}<div class="job-rowline"><dt>{{ 'Workshop' if r.service_type == 'Workshop' else 'Service' }} address</dt><dd>{{ addr }}{% if not r.address_ok %} <span class="muted">(typed in, not checked)</span>{% elif r.address_ok == 'street' %} <span class="muted">(street found, number not on the map)</span>{% endif %}</dd></div>{% endif %}
+{% endmacro %}

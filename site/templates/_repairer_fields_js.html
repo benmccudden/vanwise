@@ -1,0 +1,91 @@
+<script>
+(function () {
+  function on(box, yes) {
+    box.hidden = !yes;
+    box.querySelectorAll("input, select").forEach(function (el) { el.disabled = !yes; });
+  }
+  /* The address and radius only show once a service type is picked. */
+  document.querySelectorAll("[data-where]").forEach(function (w) {
+    function show() {
+      var r = w.querySelector('[name="service_type"]:checked');
+      w.querySelectorAll("[data-for]").forEach(function (b) { on(b, !!r && b.getAttribute("data-for") === r.value); });
+    }
+    w.addEventListener("change", function (e) { if (e.target.name === "service_type") show(); });
+    window.addEventListener("pageshow", show);
+    show();
+  });
+  /* Ticking licensed work asks for the licence. */
+  document.querySelectorAll("[data-cats]").forEach(function (f) {
+    function show() {
+      var ticked = [].filter.call(f.querySelectorAll('[name="categories"]'), function (c) { return c.checked; })
+        .map(function (c) { return c.value; });
+      var asked = [];  /* one licence can cover two kinds of work: only ask once */
+      f.querySelectorAll("[data-lic]").forEach(function (b) {
+        var kinds = b.getAttribute("data-kinds").split(",");
+        var need = ticked.indexOf(b.getAttribute("data-lic")) >= 0 && !kinds.some(function (k) { return asked.indexOf(k) >= 0; });
+        if (need && kinds.length === 1) asked.push(kinds[0]);
+        on(b, need);
+      });
+    }
+    f.addEventListener("change", function (e) { if (e.target.name === "categories") show(); });
+    window.addEventListener("pageshow", show);
+    show();
+  });
+  /* Addresses to pick from as they type. */
+  document.querySelectorAll("[data-addr]").forEach(function (box) {
+    var list = box.querySelector(".addr-list");
+    if (!list) return;
+    var input = box.querySelector('input[type="text"]'), pick = box.querySelector('input[type="hidden"]');
+    var note = box.querySelector(".addr-note"), timer, asked = 0, at = -1, items = [];
+    function close() {
+      list.hidden = true; at = -1;
+      input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant");
+    }
+    function choose(i) {
+      input.value = items[i].label; pick.value = items[i].pick;
+      note.textContent = "\u2713 Address found"; close();
+    }
+    function mark(i) {
+      at = i;
+      [].forEach.call(list.children, function (li, n) { li.setAttribute("aria-selected", n === i ? "true" : "false"); });
+      input.setAttribute("aria-activedescendant", list.children[i].id);
+    }
+    function draw(d) {
+      items = d.items || []; list.textContent = ""; at = -1;
+      items.forEach(function (x, i) {
+        var li = document.createElement("li");
+        li.id = list.id + "-" + i; li.setAttribute("role", "option"); li.setAttribute("aria-selected", "false");
+        li.textContent = x.label;
+        li.addEventListener("mousedown", function (e) { e.preventDefault(); });
+        li.addEventListener("click", function () { choose(i); });
+        list.appendChild(li);
+      });
+      list.hidden = !items.length;
+      input.setAttribute("aria-expanded", items.length ? "true" : "false");
+      note.textContent = !d.ok ? "Address search isn't working right now. Type the full address with its postcode."
+        : !items.length ? "Not found yet. Keep typing, or enter the full address with its postcode." : "";
+    }
+    input.addEventListener("input", function (e) {
+      var n = ++asked, q = input.value.trim();
+      pick.value = ""; note.textContent = ""; clearTimeout(timer);
+      if (!e.isTrusted || q.length < 5) { close(); return; }
+      timer = setTimeout(function () {
+        var f = new FormData();
+        f.append("csrf", input.form.elements.csrf.value); f.append("q", q);
+        fetch("{{ url_for('address_search') }}", { method: "POST", body: f, credentials: "same-origin" })
+          .then(function (r) { return r.ok ? r.json() : { ok: false }; })
+          .catch(function () { return { ok: false }; })
+          .then(function (d) { if (n === asked) draw(d); });
+      }, 300);
+    });
+    input.addEventListener("keydown", function (e) {
+      if (list.hidden) return;
+      if (e.key === "ArrowDown") { e.preventDefault(); mark((at + 1) % items.length); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); mark((at + items.length - (at < 0 ? 0 : 1)) % items.length); }
+      else if (e.key === "Enter" && at >= 0) { e.preventDefault(); choose(at); }
+      else if (e.key === "Escape") close();
+    });
+    input.addEventListener("blur", function () { asked++; clearTimeout(timer); setTimeout(close, 150); });
+  });
+})();
+</script>

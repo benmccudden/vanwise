@@ -227,6 +227,13 @@ def init(path):
         con.execute("ALTER TABLE repairers ADD COLUMN hours TEXT DEFAULT ''")
     if rcols and "workshop_address" not in rcols:
         con.execute("ALTER TABLE repairers ADD COLUMN workshop_address TEXT DEFAULT ''")
+    # Where they work from. Only a workshop's address is ever shown to owners.
+    for col, kind in (("service_address", "TEXT DEFAULT ''"), ("address_ok", "TEXT DEFAULT ''"),
+                      ("radius_km", "INTEGER DEFAULT 0"), ("lat", "REAL"), ("lng", "REAL")):
+        if rcols and col not in rcols:
+            con.execute(f"ALTER TABLE repairers ADD COLUMN {col} {kind}")
+    # Map points for suburbs, so each is only looked up once.
+    con.execute("CREATE TABLE IF NOT EXISTS places (place TEXT PRIMARY KEY, lat REAL, lng REAL, at TEXT NOT NULL)")
     fcols = [r[1] for r in con.execute("PRAGMA table_info(referrals)")]
     if fcols and "quote_amount_cents" not in fcols:
         con.execute("ALTER TABLE referrals ADD COLUMN quote_amount_cents INTEGER")
@@ -449,7 +456,8 @@ def add_repairer(con, **fields):
     rid = "R" + secrets.token_hex(4).upper()
     allowed = {"name", "business", "phone", "email", "area", "categories",
                "payments", "hourly_rate", "service_type", "licenses",
-               "password_hash", "notes", "approval_status", "active", "agreed_at", "abn", "clerk_id"}
+               "password_hash", "notes", "approval_status", "active", "agreed_at", "abn", "clerk_id",
+               "workshop_address", "service_address", "radius_km", "lat", "lng", "address_ok"}
     cols = {"id": rid, "name": fields.get("name", ""), "created_at": now(),
             "approval_status": fields.get("approval_status") or "approved"}
     for k in allowed:
@@ -478,7 +486,7 @@ def update_repairer(con, rid, **fields):
     allowed = {"name", "business", "phone", "email", "area", "categories",
                "payments", "hourly_rate", "service_type", "licenses",
                "password_hash", "notes", "active", "logo_path", "approval_status",
-               "agreed_at", "hours", "workshop_address", "timezone", "abn", "abn_checked_at", "welcome_due", "clerk_id"}
+               "agreed_at", "hours", "workshop_address", "service_address", "radius_km", "lat", "lng", "address_ok", "timezone", "abn", "abn_checked_at", "welcome_due", "clerk_id"}
     fields = {k: v for k, v in fields.items() if k in allowed}
     if "abn" in fields and "abn_checked_at" not in fields:
         was = get_repairer(con, rid)

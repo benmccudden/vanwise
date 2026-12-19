@@ -15,6 +15,7 @@
 {% endmacro %}
 
 {% block content %}
+{% from "_repairer_fields.html" import where_fields, category_fields, where_rows with context %}
 <section class="section-tight">
   <div class="wrap-wide job-page-wrap">
 
@@ -65,6 +66,8 @@
           <div class="job-rowline"><dt>Contact</dt><dd>{{ r.name }}{% if r.phone %} &middot; {{ r.phone }}{% endif %}{% if r.email %} &middot; <a href="mailto:{{ r.email }}">{{ r.email }}</a>{% endif %}</dd></div>
           {{ abn_row(r) }}
           {% if r.area %}<div class="job-rowline"><dt>Area</dt><dd>{{ r.area|with_state }}</dd></div>{% endif %}
+          {{ where_rows(r) }}
+          {% if r.license_docs %}<div class="job-rowline"><dt>Licences</dt><dd>{% for doc in r.license_docs %}<a class="lic-doc" href="{{ url_for('admin_license_file', repairer_id=r.id, license_id=doc.id) }}">{{ doc.license_type or 'Licence' }} (exp {{ doc.expires_at|nice_date }})</a>{% if not loop.last %} &middot; {% endif %}{% endfor %}</dd></div>{% endif %}
           {% if r.categories %}<div class="job-rowline"><dt>Categories</dt><dd>{{ r.categories }}</dd></div>{% endif %}
           {% if r.service_type %}<div class="job-rowline"><dt>Service type</dt><dd>{{ r.service_type }}</dd></div>{% endif %}
           {% if r.payments %}<div class="job-rowline"><dt>Payments</dt><dd>{{ r.payments }}</dd></div>{% endif %}
@@ -99,7 +102,7 @@
         <h2 class="icon-h" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 20c1.2-3.6 3.6-5.4 6.5-5.4 1.2 0 2.3.3 3.3.9"/><path d="M19 8v6M16 11h6"/></svg>Add a repairer</h2>
         <button type="button" class="btn quiet small" aria-label="Close add repairer form" onclick="document.getElementById('add-repairer-card').hidden=true;document.getElementById('add-repairer-btn').hidden=false;">&#10007; Close</button>
       </div>
-      <form method="post">
+      <form method="post" enctype="multipart/form-data">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="action" value="add">
         <div class="field">
@@ -123,14 +126,8 @@
           <label for="r-email">Email</label>
           <input id="r-email" type="email" name="email" autocomplete="off">
         </div>
-        <div class="field">
-          <label for="r-area">Area</label>
-          <input id="r-area" type="text" name="area" placeholder="e.g. Sunshine Coast, mobile" autocomplete="off">
-        </div>
-        <div class="field">
-          <label for="r-categories">Categories</label>
-          <input id="r-categories" type="text" name="categories" placeholder="e.g. Fridge, 12V, 240V" autocomplete="off">
-        </div>
+        {{ where_fields('r', {}, service_types, radius_options, address_search_on(), false) }}
+        {{ category_fields('r', [], [], signup_categories, 'Categories') }}
         <div class="field">
           <label class="label">Payments accepted</label>
           <div class="pay-checks" data-need-one>
@@ -142,12 +139,6 @@
           <label for="r-hourly">Hourly rate ($/hr)</label>
           <input id="r-hourly" type="number" name="hourly_rate" min="1" max="999" step="1" inputmode="numeric" placeholder="e.g. 120" required>
           <p class="help">Their exact hourly rate, used instead of a price band when quoting.</p>
-        </div>
-        <div class="field">
-          <label class="label">Service type</label>
-          <div class="pay-checks">
-            {% for s in service_types %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}" required>{{ s }}</label>{% endfor %}
-          </div>
         </div>
         {% if not clerk_publishable_key %}
         <div class="field">
@@ -199,6 +190,7 @@
           {% if r.email %}
           <div class="job-rowline"><dt>Email</dt><dd><a href="mailto:{{ r.email }}">{{ r.email }}</a></dd></div>
           {% endif %}
+          {{ where_rows(r) }}
           {% if r.area %}
           <div class="job-rowline"><dt>Area</dt><dd>{{ r.area|with_state }}</dd></div>
           <div class="job-rowline"><dt>Matched to</dt><dd>{% if r.covers %}{{ r.covers|join(', ') }}{% else %}<span class="area-miss">Nowhere we know. Add a region or town to their area, or owners won&rsquo;t be matched.</span>{% endif %}</dd></div>
@@ -242,7 +234,7 @@
         {% endif %}
         <details class="opt-note rep-edit">
           <summary class="rep-edit-btn" aria-label="Edit {{ r.business or r.name }}" title="Edit repairer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></summary>
-          <form method="post" style="margin-top:12px">
+          <form method="post" enctype="multipart/form-data" style="margin-top:12px">
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <input type="hidden" name="action" value="edit">
             <input type="hidden" name="repairer_id" value="{{ r.id }}">
@@ -267,14 +259,8 @@
               <label for="e-email-{{ r.id }}">Email</label>
               <input id="e-email-{{ r.id }}" type="email" name="email" value="{{ r.email or '' }}" autocomplete="off">
             </div>
-            <div class="field">
-              <label for="e-area-{{ r.id }}">Area</label>
-              <input id="e-area-{{ r.id }}" type="text" name="area" value="{{ r.area or '' }}" autocomplete="off">
-            </div>
-            <div class="field">
-              <label for="e-categories-{{ r.id }}">Categories</label>
-              <input id="e-categories-{{ r.id }}" type="text" name="categories" value="{{ r.categories or '' }}" autocomplete="off">
-            </div>
+            {{ where_fields('e-' ~ r.id, r, service_types, radius_options, address_search_on(), false) }}
+            {{ category_fields('e-' ~ r.id, (r.categories or '').split(', '), r.license_list, signup_categories, 'Categories') }}
             <div class="field">
               <label class="label">Payments accepted</label>
               <div class="pay-checks" data-need-one>
@@ -286,12 +272,6 @@
               <label for="e-hourly-{{ r.id }}">Hourly rate ($/hr)</label>
               <input id="e-hourly-{{ r.id }}" type="number" name="hourly_rate" min="1" max="999" step="1" inputmode="numeric" value="{{ r.hourly_rate or '' }}" placeholder="e.g. 120" required>
               <p class="help">Their exact hourly rate, used instead of a price band when quoting.</p>
-            </div>
-            <div class="field">
-              <label class="label">Service type</label>
-              <div class="pay-checks">
-                {% for s in service_types %}<label class="pay-check"><input type="radio" name="service_type" value="{{ s }}" required{% if r.service_type == s %} checked{% endif %}>{{ s }}</label>{% endfor %}
-              </div>
             </div>
             {% if not clerk_publishable_key %}
             <div class="field">
@@ -340,4 +320,5 @@
 </section>
 {% include "_need_one.html" %}
 {% include "_abn_js.html" %}
+{% include "_repairer_fields_js.html" %}
 {% endblock %}

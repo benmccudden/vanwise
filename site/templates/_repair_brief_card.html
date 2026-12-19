@@ -9,6 +9,7 @@
           {% if not booked_ref and can_brief %}
           {% if quoted_refs %}<details class="opt-note brief-more"><summary>Send the brief to another repairer</summary>{% endif %}
           <p class="muted brief-intro">Pick up to {{ brief_max }}. Each gets the brief in their inbox{{ " and by email" if email_on }}, with their own link to quote from.</p>
+          {% if needs_licences %}<p class="lic-line"><b>Licensed work:</b> only repairers with {{ licence_words(needs_licences, 'and') }} on file can get this brief.</p>{% endif %}
           <form method="post" class="brief-steps" id="brief-form">
                 <input type="hidden" name="csrf" value="{{ csrf }}">
                 <input type="hidden" name="action" value="referral-send">
@@ -21,7 +22,7 @@
                   {% for r in candidates %}
                   {% if loop.index0 == recs|length and show_others %}<p class="rec-others-title{% if loop.index > 4 %} rec-extra" hidden{% else %}">Others</p>{% endif %}{% endif %}
                   <label class="rec-row{% if loop.index > 4 %} rec-extra{% endif %}"{% if loop.index > 4 %} hidden{% endif %}>
-                    <input type="checkbox" name="repairer_id" value="{{ r.id }}"{% if loop.first and r.recommended %} checked{% endif %}>
+                    <input type="checkbox" name="repairer_id" value="{{ r.id }}"{% if loop.first and r.recommended %} checked{% endif %}{% if r.needs_licence %} disabled data-locked{% endif %}>
                     <span class="rec-main">
                       {% if r.service_type %}<span class="rep-service-line">{% if r.service_type == 'Workshop' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="1.5"/><path d="M9.5 20v-4.5h5V20"/><path d="M8.5 8h2M13.5 8h2M8.5 11.5h2M13.5 11.5h2"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5h11v9h-11z"/><path d="M13.5 10h3.6l3 3v2.5h-6.6"/><circle cx="6.8" cy="17.8" r="1.7"/><circle cx="16.8" cy="17.8" r="1.7"/></svg>{% endif %}{{ r.service_type }}</span>{% endif %}
                       <span class="rec-head">{% if r.logo_path %}<img class="rep-logo" src="{{ url_for('static', filename='img/repairer-logos/' ~ r.logo_path) }}" alt="">{% else %}<span class="rep-logo-fallback" style="background:{{ r.logo_color }}" aria-hidden="true">{{ r.initials }}</span>{% endif %}<span class="rec-name"><b>{{ r.business or r.name }}</b></span></span>
