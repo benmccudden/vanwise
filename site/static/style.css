@@ -85,7 +85,8 @@ html { scroll-padding-top: 88px; }
   display: flex; align-items: center; gap: 10px;
   text-decoration: none; color: var(--ink); margin-right: auto;
 }
-.brand-mark { height: 42px; width: auto; flex: 0 0 auto; display: block; }
+.brand { --mark-h: 42px; }
+.brand-mark { height: var(--mark-h); width: auto; flex: 0 0 auto; display: block; }
 .nav-user {
   display: inline-flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; flex: 0 0 auto;
@@ -177,6 +178,11 @@ img.acct-avatar[hidden], .acct-avatar[hidden] { display: none; }
 }
 .site-foot .brand-mark { height: 29px; }
 .brand .name { font-family: var(--brand-font); font-weight: 700; font-size: 1.3em; letter-spacing: -.01em; }
+/* The name's capitals are 75% of the logo's height (a capital is .71 of its font size). */
+.site-head .brand .name { font-size: calc(var(--mark-h) * .75 / .71); line-height: 1; white-space: nowrap; }
+@media (max-width: 620px) { .site-head .brand { --mark-h: 30px; } }
+@media (max-width: 374px) { .site-head .brand { --mark-h: 25px; } }
+@media (max-width: 345px) { .site-head .brand { --mark-h: 20px; } }
 .name-van { color: var(--accent); }
 .name-pulse { color: var(--brand-blue); }
 .brand .sub { display: block; font-size: .7em; color: var(--muted); font-weight: 400;
@@ -1019,7 +1025,7 @@ details.opt-note[open] > summary:not(.rep-edit-btn)::after { transform: rotate(1
 @media (max-width: 620px) {
   .wrap, .wrap-wide { padding: 0 16px; }
   .site-head .bar { padding: 10px 16px; flex-wrap: nowrap; gap: 10px; }
-  .brand-mark { height: 32px; }
+  .brand { --mark-h: 32px; }
   .brand { gap: 8px; min-width: 0; margin-right: auto; }
   .brand .sub { display: none; }
   .brand .name { font-size: .98em; white-space: nowrap; }
