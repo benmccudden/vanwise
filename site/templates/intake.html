@@ -251,14 +251,13 @@
         </p>
       </div>
     </form>
-    <p class="wiz-call">Stuck, or rather talk it through? <a href="tel:{{ phone_link }}">Call Ben on {{ phone }}</a></p>
 
     <!-- Safety pop-up: shown the moment a danger answer is picked. The full
          stop page still exists for the no-JavaScript path. -->
     <div class="modal-backdrop" id="safety-modal" hidden>
       <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="safety-modal-title">
         <div class="modal-icon" aria-hidden="true">&#9888;</div>
-        <p class="eyebrow" style="color:var(--warn)">Safety warning &middot; no charge</p>
+        <p class="eyebrow" style="color:var(--warn)">Safety warning</p>
         <h2 id="safety-modal-title" tabindex="-1"></h2>
         <p>
           You told me: <strong id="safety-modal-what"></strong>. That is not something to
@@ -284,7 +283,6 @@
           unsure about any step, leave it alone.
         </p>
         <div class="modal-actions">
-          <a class="btn call-pill" href="tel:{{ phone_link }}">&#9742; Call Ben</a>
           <button class="btn ghost" id="safety-modal-close" type="button">Back to the form</button>
         </div>
       </div>

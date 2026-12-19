@@ -33,7 +33,6 @@ for local testing only. Set a real password before anything is public.
 | `PUBLIC_BASE` | In production | Public origin used in links sent to customers, e.g. `https://example.com.au`. Also switches session cookies to Secure. |
 | `DATA_DIR` | No | Where the database and uploads live. Default `./data` in the repo root. Backup this directory. |
 | `BRAND_NAME` | No | Business name shown on the site. Default `VanPulse`. |
-| `PHONE` | No | Phone number shown everywhere. Default `0490 828 476`. |
 | `EMAIL` | No | Shown in the footer/contact lines when set. |
 | `ABN` | No | Shown in the footer when set. |
 | `PORT` | No | Local dev server port. Default `8099`. |

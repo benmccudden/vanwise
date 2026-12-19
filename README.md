@@ -130,8 +130,8 @@ sales → change the offer framing.
       Australia support; R-12-3000RS AU output specs confirmed from the AU
       listing (LED detail still from the RS manual).
 - [ ] **Brand name and phone number.** The site takes them from env vars
-      (`BRAND_NAME`, default "VanPulse"; `PHONE`, default
-      0490 828 476). Set the real ones for production, along with `ABN`
+      (`BRAND_NAME`, default "VanPulse"; no phone number: owners only get Ben's
+      once he contacts them). Set the real ones for production, along with `ABN`
       and `EMAIL`.
 
 ---

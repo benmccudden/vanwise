@@ -73,6 +73,9 @@ for p in ("/terms", "/privacy"):
     check(p + " has no price, payment or video", "$" not in re.sub(r"<(script|style).*?</\1>", "", t, flags=re.S)
           and "payment provider" not in t and "video" not in t.lower())
 
+for p in ("/", "/start", "/terms", "/privacy", "/login", "/repairer/signup"):
+    check(p + " has no phone number", not re.search(r"0490|tel:(?!000)", owner.get(p).text))
+
 # ---- no repairer near them
 near = lambda s, p="": owner.post("/start/area", data={"csrf": "t", "suburb": s, "postcode": p}).get_json()["near"]
 check("area answers", (near("Buderim"), near("Bundaberg"), near("Nowhereville")) == (True, False, None))
@@ -97,6 +100,8 @@ check("owner's page has no payment", "ayment" not in t and "Ben to call you" in 
 t = send(agree="").text
 check("still asks them to agree", "a tick to say you agree" in t)
 stop = job_of(send(safety=site.DANGER[0]))
+check("no number on the stop, thanks or job pages", not any(re.search(r"0490|tel:(?!000)", owner.get(u).text) for u in (
+    "/stop/" + stop["token"], "/thanks/" + job["token"], "/owner/jobs/" + job["token"])))
 check("safety stop is still a stop", stop["stopped"] == 1 and stop["status"] == "closed")
 
 admin = client()

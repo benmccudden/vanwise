@@ -212,7 +212,6 @@ con = _RequestConnection()
 # ---------------------------------------------------------------- site identity
 
 BRAND = os.environ.get("BRAND_NAME", "VanPulse").strip()
-PHONE = os.environ.get("PHONE", "0490 828 476").strip()
 EMAIL = os.environ.get("EMAIL", "").strip()
 ABN = os.environ.get("ABN", "").strip()
 ADMIN_NAME = os.environ.get("ADMIN_NAME", "Ben").strip() or "Ben"
@@ -294,11 +293,8 @@ def _local_account():
 
 @app.context_processor
 def site_identity():
-    digits = re.sub(r"[^0-9+]", "", PHONE)
     return {
         "brand": BRAND,
-        "phone": PHONE,
-        "phone_link": digits,
         "email": EMAIL,
         "abn": ABN,
         "year": datetime.datetime.now().year,
