@@ -4340,15 +4340,15 @@ def _fee_steps(n):
     return {"steps": steps, "more": nxt["from"] - n if nxt else 0, "next": nxt}
 
 
-def _fee_deal():
-    """The fee in plain words, from the numbers above."""
-    (a, r1, m1), (b, r2, m2), (_, r3, m3) = FEE_TIERS
-    return (f"{r1}% of the quote, at least {_money_cents(m1)}. If you had {a + 1} to {b} bookings last month"
-            f" it's {r2}%, at least {_money_cents(m2)}. If you had more than {b} it's {r3}%,"
-            f" at least {_money_cents(m3)}. You never pay more than {_money_cents(FEE_MAX_CENTS)} a booking")
+def _fee_table(quote_cents=50000):
+    """The fee rates for the sign-up form, with what each costs on a typical quote."""
+    return {"quote": quote_cents, "max": FEE_MAX_CENTS,
+            "tiers": [dict(st, example=_fee_for(quote_cents, st["rate"]),
+                           width=round(100 * st["rate"] / FEE_TIERS[0][1]))
+                      for st in _fee_steps(0)["steps"]]}
 
 
-app.jinja_env.globals["fee_deal"] = _fee_deal
+app.jinja_env.globals["fee_table"] = _fee_table
 app.jinja_env.globals["money"] = lambda cents: _money_cents(cents)
 
 

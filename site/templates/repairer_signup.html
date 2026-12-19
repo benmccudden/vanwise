@@ -74,10 +74,31 @@
           <label for="su-notes">Anything else we should know (optional)</label>
           <textarea id="su-notes" name="notes" rows="3">{{ form.notes or '' }}</textarea>
         </div>
-        <label class="pay-check" style="display:block;margin:14px 0">
-          <input type="checkbox" name="agree"{% if form.agree %} checked{% endif %}>
-          I understand VanPulse charges a fee when an owner confirms a booking: {{ fee_deal() }}. It's invoiced monthly and due within 7 days. If the owner cancels before the visit, the fee is credited. If I cancel, it still applies. Unpaid fees pause new briefs.
-        </label>
+        {% set fees = fee_table() %}
+        <section class="fee-card" aria-labelledby="fee-card-title">
+          <h3 id="fee-card-title">What VanPulse costs</h3>
+          <p class="fee-card-lead">Joining and quoting are free. You pay a fee only when an owner confirms a booking. The more bookings you get, the lower your fee.</p>
+          <ol class="fee-bars">
+            {% for f in fees.tiers %}
+            <li>
+              <span class="fee-bar-who">{{ f.words }} bookings <em>last month</em></span>
+              <span class="fee-bar" aria-hidden="true"><i style="width:{{ f.width }}%"></i></span>
+              <b>{{ f.rate }}%</b>
+              <span class="fee-bar-eg">{{ money(f.example) }} on a {{ money(fees.quote) }} quote <em>({{ money(f.min) }} minimum)</em></span>
+            </li>
+            {% endfor %}
+          </ol>
+          <p class="fee-card-cap">You never pay more than <b>{{ money(fees.max) }}</b> a booking.</p>
+          <ul class="fee-rules">
+            <li>Invoiced monthly, due within 7 days. Unpaid fees pause new briefs.</li>
+            <li>If the owner cancels before the visit, the fee is credited.</li>
+            <li>If you cancel, the fee still applies.</li>
+          </ul>
+          <label class="fee-agree">
+            <input type="checkbox" name="agree"{% if form.agree %} checked{% endif %}>
+            <span>I understand and agree to these fees</span>
+          </label>
+        </section>
         <button class="btn wide" type="submit">Send application</button>
       </form>
       <p class="muted" style="text-align:center;font-size:.88em;margin-top:14px">
