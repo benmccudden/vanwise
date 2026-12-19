@@ -1084,19 +1084,9 @@ body.home { --head: 69px; }
 .home-next { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 20px; font-weight: 700; color: var(--accent); text-decoration: none; }
 .home-next svg { width: 20px; height: 20px; }
 
-/* Repairers: the same layout on navy, with an example brief where the photo was. */
-.home-trade { background: var(--accent); justify-content: center; padding: 28px 0; }
-.home-sample { background: var(--paper); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow-lg); }
-.sample-top {
-  display: flex; justify-content: space-between; align-items: center; margin: 0;
-  padding: 12px 20px; background: var(--accent-soft); color: var(--accent);
-}
-.sample-top span { font-size: .85em; padding: 2px 12px; border: 1px solid var(--accent); border-radius: 99px; }
-.home-sample dl { margin: 0; padding: 2px 20px; }
-.home-sample dl > div { padding: 10px 0; border-top: 1px solid var(--line-soft); }
-.home-sample dl > div:first-child { border-top: 0; }
-.home-sample dt { font-size: .88em; font-weight: 700; color: var(--brand-teal); }
-.home-sample dd { margin: 2px 0 0; }
+/* Repairers: the same layout with its own photo, and the panel on the right. */
+.home-trade .home-photo { background-image: url("img/repairer-mobile.webp"); background-position: 60% 30%; }
+.home-trade .wrap { padding-bottom: 24px; }
 
 .home-questions { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 22px; border: 0; border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-lg); }
 .home-questions::backdrop { background: rgba(18, 48, 71, .6); }
@@ -1105,11 +1095,6 @@ body.home { --head: 69px; }
 .hq-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .hq-head h2, .hq-head form { margin: 0; }
 
-@media (max-width: 760px) {
-  /* One screen: the steps already say what's in a brief. */
-  .home-trade .home-sample { display: none; }
-  .home-trade .home-panel { margin: 0; }
-}
 /* Small phones: less photo, so the button still shows without scrolling. */
 @media (max-width: 760px) and (max-height: 700px) {
   .home-photo { flex-basis: 84px; min-height: 84px; }
@@ -1127,9 +1112,14 @@ body.home { --head: 69px; }
   .home-panel { max-width: 500px; margin: 0; padding: 32px 34px 22px; }
   .home-panel h1, .home-panel h2 { font-size: 2.1em; }
   .home-next { position: absolute; right: 28px; bottom: 24px; padding: 10px 20px; border-radius: 99px; background: var(--paper); box-shadow: var(--shadow); }
-  .home-trade { padding: 0; }
-  .home-trade .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); gap: 56px; align-items: center; }
-  .home-trade .home-panel { margin: 0; }
+  .home-trade .home-photo { background-image: url("img/repairer-2400.webp"); background-position: 0 50%; }
+  .home-trade .home-panel { margin-left: auto; }
+}
+/* Tablets held upright: photo above the panel, or it would hide him. */
+@media (min-width: 761px) and (max-width: 1000px) and (orientation: portrait) {
+  .home-trade { justify-content: flex-end; }
+  .home-trade .home-photo { bottom: 40%; background-image: url("img/repairer-mobile.webp"); background-position: 60% 40%; }
+  .home-trade .home-panel { margin: 0 auto; }
 }
 
 /* ------------------------------------------------------------------- wizard */
