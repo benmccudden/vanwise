@@ -504,7 +504,7 @@ Object.keys(R.PART_PRICES).forEach((id) => want(R.PARTS.some((p) => p.id === id)
 const words = (id, device) => R.partPriceWords(R.PARTS.find((p) => p.id === id), { device: device });
 want(words("water-pump", "") === "average $150, usually $119\u2013$199", "no brand gives the average: " + words("water-pump", ""));
 want(words("water-pump", "Shurflo 4009") === "typically $129\u2013$189", "a brand gives its price: " + words("water-pump", "Shurflo 4009"));
-want(words("brake-magnet", "") === "average $30 each, usually $19\u2013$44", "each: " + words("brake-magnet", ""));
+want(words("brake-magnet", "") === "average $60 for both, usually $38\u2013$88", "both wheels: " + words("brake-magnet", ""));
 want(words("jockey", "ALKO 8 inch") === words("jockey", "al-ko"), "AL-KO spelling");
 const pump = { rankedParts: ["water-pump"], labour: "0.5\u20131 hour", rateType: "mobile" };
 want(R.autoBand(pump).partLow === 140 && R.autoBand(Object.assign({ device: "" }, pump)).partLow === 119, "a saved Pulse Check keeps its price");

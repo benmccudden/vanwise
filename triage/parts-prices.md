@@ -113,6 +113,9 @@ public price lists of Award RV, Everything Caravans, Suncoast Caravan Service, C
 Builders and CaravanMods; the rest from retailer listings in search results, so open the
 page before relying on one for a big job.
 
+Brakes and bearings are for both wheels on one axle (Ben, 20 Dec 2026), so their average and
+range are twice the listings beside them.
+
 **Thin evidence, check these first:** the reversing valve price is an estimate with no listing. Compressor
 fridge regas uses Ben's air-conditioner figures. edge moulding, changeover switch, 13-pin plug and
 gas heater parts rest on one or two listings. Air-conditioner fan motors and soft starters
@@ -210,13 +213,13 @@ multiplied out. "Earlier working range" means no listing was found.
 | Find and repair the refrigerant leak, then regas | gas and materials | $45 to $590 | Ben, 20 Dec 2026: leak repair $150 to $600, regas $200 to $600. With 2 to 3 licensed hours that comes to his $350 to $1200 all up |
 | Replace the reversing valve, then regas | valve, gas and materials | $145 to $790 | Estimate, no listing found: the regas above plus $100 to $200 for a valve |
 | Roof air-conditioner (whole unit) | $2155 | $1615 to $2800 | Award RV $1615; Carac $1745; Award RV $1899.95; Award RV $1999; Everything Caravans $2249; Award RV $2299.95; Award RV $2629; BCF $2800 |
-| Brake magnet, 10 inch | $30 | $19 to $44 | Couplemate $18.50; Couplemate $29.50; Award RV $29.95; Supercheap Auto $43.99 |
-| Brake shoes, 10 inch | about $29 | one price | Couplemate $28.95 |
-| Complete brake assembly, 10 inch | $180 | $139 to $225 | Couplemate $139; Caravan RV Camping $225 |
-| Brake drum, 10 inch | $170 | $149 to $193 | Couplemate $149; Couplemate $193 |
+| Brake magnets, both wheels, 10 inch | $60 | $38 to $88 | Couplemate $18.50; Couplemate $29.50; Award RV $29.95; Supercheap Auto $43.99 |
+| Brake shoes, both wheels, 10 inch | about $58 | one price | Couplemate $28.95 |
+| Complete brake assemblies, both wheels, 10 inch | $360 | $278 to $450 | Couplemate $139; Caravan RV Camping $225 |
+| Brake drums, both wheels, 10 inch | $340 | $298 to $386 | Couplemate $149; Couplemate $193 |
 | Brake controller (Redarc Tow-Pro Elite) | $370 | $330 to $415 | AutoPro $329.99; Redarc $415 |
-| Wheel bearing kit, LM or parallel | $43 | $25 to $79 | Award RV $24.95; Couplemate $25; Couplemate $78.50 |
-| Wheel bearing kit, 2 to 3 tonne | $150 | $110 to $185 | Couplemate $110; Couplemate $185 |
+| Wheel bearing kits, both wheels, LM or parallel | $86 | $50 to $158 | Award RV $24.95; Couplemate $25; Couplemate $78.50 |
+| Wheel bearing kits, both wheels, 2 to 3 tonne | $300 | $220 to $370 | Couplemate $110; Couplemate $185 |
 | Handbrake cable or lever | $60 | $34 to $87 | Couplemate $34.30; Couplemate $42.50; Everything Caravans $49; Everything Caravans $54.35; Everything Caravans $79.90; Everything Caravans $85; Everything Caravans $86.50 |
 | Breakaway kit with battery and switch | $105 | $72 to $138 | Vic Offroad $71.96; Couplemate $138.25 |
 | Breakaway switch | about $20 | one price | Couplemate $19.50 |
