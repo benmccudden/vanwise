@@ -539,9 +539,10 @@ want(/Consumables allowed for: Butyl tape and workshop sundries/.test(pageOf("re
     part, rankedParts: [part], labour: R.labourFor(branch, cause, part), device: "", fixerType: "licensed", diy: "trade",
     consumables: R.consumablesFor(branch, cause, part) });
   const leak = job("aircon", "gas-leak", "regas"), out = JSON.stringify(R.assemble(leak));
-  want(R.autoBand(leak).text, "$350\u2013$1200", "refrigerant leak price");
+  want(R.autoBand(leak).text, "$400\u2013$1500", "refrigerant leak price");
   check("the leak fix is named", /What it needs: find and repair the refrigerant leak, then regas\./.test(out) && /Likely fix: Find and repair/.test(out));
-  check("the leftover after labour is never shown as a price", !/\$45\b|\$590/.test(out + R.partPriceWords(R.PARTS.find((p) => p.id === "regas"), { device: "" })));
+  check("the leftover after labour is never shown as a price", !/\$95\b|\$890/.test(out + R.partPriceWords(R.PARTS.find((p) => p.id === "regas"), { device: "" })));
+  want(R.autoBand(job("aircon", "reverse", "reversing-valve")).text, "$500\u2013$1700", "reversing valve price");
   check("a regas is not called a part", !/including the part|Likely parts? required|no new part|supply only/i.test(out));
   const best = (b, c) => Object.keys(R.PART_MATCH[b][c]).filter((k) => R.PART_MATCH[b][c][k] === "highly")[0];
   [["aircon", "gas-leak", "regas"], ["aircon", "reverse", "reversing-valve"], ["fridge", "regas", "regas"],
