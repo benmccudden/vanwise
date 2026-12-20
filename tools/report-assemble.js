@@ -325,6 +325,8 @@
   // is the range for a brand, used when the owner named it (keys are matched as
   // patterns). "say" replaces the average where one number would mislead.
   // Strict JSON, one part a line: site/app.py reads it too. Change the two together.
+  // "work" is a whole job: low and high are only what is left of its price once labour is
+  // taken off, for the sum. Never show them as a price; "say" has the real one.
   // Brakes and bearings are priced for both wheels on one axle: twice the listing price.
   var PART_PRICES = {
     "fuse": {"avg": 12, "low": 5, "high": 20},
@@ -412,8 +414,8 @@
     "aircon-fan": {"avg": 360, "low": 158, "high": 661, "brands": {"dometic": [158, 370], "aircommand": [299, 315], "ibis": [299, 315], "furrion": [661, 661]}},
     "aircon-seal": {"avg": 105, "low": 85, "high": 128, "brands": {"dometic": [85, 85], "truma": [128, 128]}},
     "soft-start": {"avg": 405, "low": 135, "high": 680, "brands": {"dometic": [135, 135], "coleman": [635, 635]}},
-    "regas": {"avg": 320, "low": 45, "high": 590, "say": "gas and materials about $45\u2013$590", "work": true},
-    "reversing-valve": {"avg": 470, "low": 145, "high": 790, "say": "valve, gas and materials about $145\u2013$790", "work": true},
+    "regas": {"avg": 320, "low": 45, "high": 590, "say": "about $350\u2013$1,200 for the whole job, labour included", "work": true},
+    "reversing-valve": {"avg": 470, "low": 145, "high": 790, "say": "about $445\u2013$1,400 for the whole job, labour included", "work": true},
     "aircon-unit": {"avg": 2155, "low": 1615, "high": 2800, "brands": {"dometic": [1999, 2800], "truma": [2249, 2249], "houghton": [1615, 1615], "mycoolman": [1900, 1940]}},
     "brake-magnet": {"avg": 60, "low": 38, "high": 88, "per": "for both"},
     "brake-shoes": {"avg": 58, "low": 58, "high": 58, "per": "for both"},
@@ -1739,7 +1741,7 @@
       if (part.id === "none") {
         return "Likely part: none \u2013 this is a repair job, not a replacement.";
       }
-      if (isWork(part)) return "Likely fix: " + label + " \u00b7 " + partPriceWords(part, state) + ".";
+      if (isWork(part)) return "Likely fix: " + label + ".";
       var out = "Likely part: " + label;
       if (part.oem) out += " \u00b7 " + part.oem;
       var price = partPriceWords(part, state);
@@ -1754,7 +1756,7 @@
     function altPartLine(part, state) {
       var label = part.id === "__custom__"
         ? (text(state.partOther) || part.label) : part.label;
-      if (isWork(part)) return "Also possible: " + label + " \u00b7 " + partPriceWords(part, state) + ".";
+      if (isWork(part)) return "Also possible: " + label + ".";
       var out = "Also check: " + label;
       if (part.oem) out += " \u00b7 " + part.oem;
       var price = partPriceWords(part, state);
