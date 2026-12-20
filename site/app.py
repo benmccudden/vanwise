@@ -4313,7 +4313,9 @@ def admin_job(job_id):
         if cat_match:
             score += 40
             reasons.append(_cat_label)
-        covered = bool(_covers(d, *_job_place(job)))
+        cover = _covers(d, *_job_place(job))
+        covered = bool(cover)
+        d["out_of_area"] = cover is False
         d["needs_licence"] = [k for k in _job_needs if k not in d["license_list"]]
         if covered:
             score += 30
@@ -4336,6 +4338,12 @@ def admin_job(job_id):
         if d["needs_licence"]:
             score -= 2000
             reasons.insert(0, "No current " + " or ".join(k.lower() for k in d["needs_licence"]) + " licence")
+        if d["out_of_area"]:
+            score -= 1500
+            reasons.insert(0, "Doesn't cover " + _with_state(job["suburb"]))
+        elif cover is None:
+            reasons.insert(0, "Check they cover " + (_with_state(job["suburb"]) if job["suburb"] else "this place"))
+        d["locked"] = bool(d["needs_licence"] or d["out_of_area"])
         d["score"] = score
         d["reason"] = " · ".join(reasons[:3])
         d["recommended"] = bool(cat_match and covered and not d["fee_overdue"] and not d["passed"]
@@ -4460,6 +4468,9 @@ def admin_job_post(job_id):
             rep = next(rep for rep in picked if _licences_missing(job, rep["id"]))
             flash(f"This job needs {_licence_words(_job_licences(job), 'and')}, and {rep['business'] or rep['name']} "
                   "has no current one on file. Nothing was sent.", "error")
+        elif any(_covers(rep, *_job_place(job)) is False for rep in picked):
+            rep = next(rep for rep in picked if _covers(rep, *_job_place(job)) is False)
+            flash(f"{rep['business'] or rep['name']} doesn't cover {_with_state(job['suburb'])}. Nothing was sent.", "error")
         elif len(picked) > BRIEF_MAX:
             flash(f"Pick up to {BRIEF_MAX} repairers at a time.", "error")
         else:
@@ -5233,7 +5244,10 @@ def _covers(rep, suburb, postcode=""):
                 return km <= (rep["radius_km"] or 0)
             if km <= WORKSHOP_KM:
                 return True
-    return areas.covers(rep["area"] or "", suburb, postcode)
+    by_name = areas.covers(rep["area"] or "", suburb, postcode)
+    if by_name is False and rep["service_type"] == "Mobile" and rep["radius_km"]:
+        return None  # they go by distance, and we couldn't measure it
+    return by_name
 
 
 def _address_fields(service_type, was=None):

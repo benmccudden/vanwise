@@ -136,6 +136,9 @@ with m.app.app_context():
     want(m._covers(m.db.get_repairer(m.con, mob["id"]), "Southport", "4215") is True, "a bigger radius covers it")
     want(m._covers(shop, "Southport", "4215") is True and m._covers(shop, "Bundaberg", "4670") is False, "workshops take vans near them")
     want(m._covers(down, "Caloundra", "4551") is True, "no map point: goes by region")
+    gone = dict(mob, lat=None, lng=None, area="Within 50 km of Ipswich QLD 4305")
+    want(m._covers(gone, "Chermside", "4032") is None, "a distance that can't be measured isn't a no")
+    want(m._covers(dict(gone, service_type="Workshop", radius_km=0), "Chermside", "4032") is False, "another region is a no")
 
 # A licensed job.
 with m.app.app_context():
@@ -166,6 +169,17 @@ want("data-locked" in row and "No current gas licence" in html, "an unlicensed r
 want("only repairers with a gas licence" in html, "the job says which licence it needs")
 boss.post("/concierge/jobs/JTEST1", data={"csrf": "k", "action": "referral-send", "repairer_id": [rid["mobile"], rid["g2"]]})
 want(not sent(), "nothing goes out when one isn't licensed")
+with m.app.app_context():
+    was = m.db.get_repairer(m.con, rid["g2"])
+    m.db.update_repairer(m.con, rid["g2"], lat=None, lng=None, radius_km=0, area="Bundaberg")
+html = boss.get("/concierge/jobs/JTEST1").get_data(as_text=True)
+row = html[html.index(f'value="{rid["g2"]}"') - 60:][:200]
+want("data-locked" in row and "cover Buderim QLD" in html, "a repairer outside the area can't be ticked")
+want("None of your repairers can take this job" in html and 'id="brief-send"' not in html, "no send button when nobody can take it")
+out = boss.post("/concierge/jobs/JTEST1", data={"csrf": "k", "action": "referral-send", "repairer_id": [rid["g2"]]}, follow_redirects=True).get_data(as_text=True)
+want(not sent() and "cover Buderim QLD. Nothing was sent" in out, "and nothing goes out to one")
+with m.app.app_context():
+    m.db.update_repairer(m.con, rid["g2"], **{k: was[k] for k in ("lat", "lng", "radius_km", "area")})
 boss.post("/concierge/jobs/JTEST1", data={"csrf": "k", "action": "referral-send", "repairer_id": [rid["g2"]]})
 want(sent() == {rid["g2"]}, "the licensed one gets it")
 with m.app.app_context():
