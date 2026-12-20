@@ -29,7 +29,7 @@
   <div class="field" data-for="Mobile"{% if st != 'Mobile' %} hidden{% endif %}>
     <label for="{{ id }}-radius">Preferred radius</label>
     <select id="{{ id }}-radius" name="radius_km" required{% if st != 'Mobile' %} disabled{% endif %}>
-      {% for km in radius_options %}<option value="{{ km }}"{% if km == (v.radius_km or 50)|int %} selected{% endif %}>{{ km }} km</option>{% endfor %}
+      {% for km in radius_options %}<option value="{{ km }}"{% if km == (v.radius_km or 10)|int %} selected{% endif %}>{{ km }} km</option>{% endfor %}
     </select>
     <p class="help">How far {{ 'you' if mine else 'they' }}&rsquo;ll travel for a job.</p>
   </div>

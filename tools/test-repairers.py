@@ -77,6 +77,7 @@ page = client().get("/repairer/signup").get_data(as_text=True)
 at = [page.index(x) for x in ('name="email"', 'name="service_type"', 'name="workshop_address"', 'name="service_address"', 'name="radius_km"', 'name="categories"')]
 want(at == sorted(at), "sign-up field order")
 want(len(re.findall(r'data-for="\w+"[^>]* hidden', page)) == 3, "address and radius start hidden")
+want('<option value="10" selected>10 km' in page, "the radius starts at 10 km")
 want('name="area"' not in page, "no separate area box")
 
 # Addresses.
