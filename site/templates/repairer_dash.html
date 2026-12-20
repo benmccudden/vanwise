@@ -43,7 +43,7 @@
       {% endif %}
 
       <div class="quote-box-figs">
-        <div class="quote-fig"><span>This month's fee</span><b>{{ fee_rate }}%</b><em>of each booked quote, from {{ money(fee_min) }} up to {{ money(fee_max) }}</em></div>
+        <div class="quote-fig"><span>This month's fee</span><b>{{ fee_rate }}%</b><em>of each booked estimate, from {{ money(fee_min) }} up to {{ money(fee_max) }}</em></div>
         <div class="quote-fig"><span>Next bill</span><b>{{ money([fees.unbilled_cents - fees.credit_cents, 0]|max) }}</b><em>{% if fees.unbilled %}for {{ fees.unbilled|length }} booking{{ '' if fees.unbilled|length == 1 else 's' }} so far{% if fees.credits %}, after your {{ money(fees.credit_cents) }} credit{% endif %}{% if fees_mode %}, sent on {{ next_invoice }}{% endif %}{% else %}No bookings to bill yet{% if fees.credits %}. You have a {{ money(fees.credit_cents) }} credit{% endif %}{% endif %}</em></div>
       </div>
 
@@ -58,10 +58,11 @@
 
       <details class="opt-note"><summary>How fees work</summary>
         <ul class="fee-rules">
-          <li>Quoting is free. You only pay when an owner books you.</li>
+          <li>Sending estimates is free. You only pay when an owner books you.</li>
           <li>This month's fee comes from last month's bookings. You had {{ booked_last_month }}.</li>
           <li>Bills go out on the 1st of each month. You have 7 days to pay.</li>
-          <li>If the owner cancels before the visit, you get the fee back as a credit.</li>
+          <li>It's worked out from your estimate, even if the final price is different.</li>
+          <li>If the owner cancels before the visit, or says no to a new price on the day, you get the fee back as a credit.</li>
           <li>If you cancel, the fee still applies.</li>
         </ul>
       </details>

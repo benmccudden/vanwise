@@ -829,7 +829,7 @@
 
   var BANDS = [
     "under $200", "$200\u2013$400", "$400\u2013$700", "$700\u2013$1,000",
-    "$1,000\u2013$1,500", "over $1,500", "quote only"
+    "$1,000\u2013$1,500", "over $1,500", "estimate only"
   ];
 
   // How well each part matches each cause, before Ben adjusts it for the job.
@@ -1772,8 +1772,8 @@
       (text(state.moving) || "stationary") + "."
     );
     if (consumablesWords(state)) lines.push("Consumables to allow for: " + consumablesWords(state) + ".");
-    lines.push(needsPart(state) ? "Please quote supply and fit as one fitted price."
-      : "Repair only, no new part expected. Please quote your labour as one price.");
+    lines.push(needsPart(state) ? "Please price supply and fit as one fitted price."
+      : "Repair only, no new part expected. Please price your labour as one price.");
     return lines;
   }
 
@@ -2016,7 +2016,7 @@
     if (diy && diy.id !== "owner" && !text(state.diyOther)) {
       ownerNext.push({ kind: "p",
         text: "Next, I'll send this to repairers I recommend in your area, and they'll get back to you " +
-              "with a quote. If it doesn't match what you're seeing, message me on your job page." });
+              "with an estimate. If it doesn't match what you're seeing, message me on your job page." });
     }
 
     var repairerBrief = [

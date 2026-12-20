@@ -4,11 +4,11 @@
 <div class="card" id="repairer">
           <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 14.7c2.3.2 4 1.6 4.6 4.3"/></svg>{{ 'Chosen repairer' if booked_ref else ('Chosen repairer' if quoted_refs|length == 1 else 'Chosen repairers') if quoted_refs else 'Pick a repairer' }}</h2>
           {% if quoted_refs and not booked_ref %}
-          <p class="muted brief-intro">{{ 'Quoted' if quoted_refs|length == 1 else 'These repairers quoted' }} for this job. The owner picks who to book.</p>
+          <p class="muted brief-intro">{{ 'Estimate in' if quoted_refs|length == 1 else 'These repairers sent estimates' }} for this job. The owner picks who to book.</p>
           {% endif %}
           {% if not booked_ref and can_brief %}
           {% if quoted_refs %}<details class="opt-note brief-more"><summary>Send the brief to another repairer</summary>{% endif %}
-          <p class="muted brief-intro">Pick up to {{ brief_max }}. Each gets the brief in their inbox{{ " and by email" if email_on }}, with their own link to quote from.</p>
+          <p class="muted brief-intro">Pick up to {{ brief_max }}. Each gets the brief in their inbox{{ " and by email" if email_on }}, with their own link to send an estimate from.</p>
           {% if needs_licences %}<p class="lic-line"><b>Licensed work:</b> only repairers with {{ licence_words(needs_licences, 'and') }} on file can get this brief.</p>{% endif %}
           <form method="post" class="brief-steps" id="brief-form">
                 <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -54,7 +54,7 @@
                 {{ stage_pill(ref_stage(ref, 'admin'), 'admin', stage_label(ref_stage(ref, 'admin'))|svc(job)) }}
               </span>
             </div>
-            <p class="muted ref-meta">Sent {{ pretty(ref.sent_at) }}{% if ref.outcome %} &middot; {{ ref.outcome }}{% endif %}{% if ref.emailed %} &middot; Emailed &#10003;{% endif %}{% if ref.texted %} &middot; Texted &#10003;{% endif %}</p>
+            <p class="muted ref-meta">Sent {{ pretty(ref.sent_at) }}{% if ref.outcome %} &middot; {{ ref.outcome|replace('Quote ', 'Estimate ') }}{% endif %}{% if ref.emailed %} &middot; Emailed &#10003;{% endif %}{% if ref.texted %} &middot; Texted &#10003;{% endif %}</p>
             {% if ref.text_due %}<p class="ref-text">{% if ref.text_due.sms %}<a class="btn small" href="{{ ref.text_due.sms }}" data-text data-job="{{ job.id }}" data-audience="{{ ref.text_due.audience }}" data-notice="{{ ref.text_due.notice }}">Text {{ ref.repairer_business or ref.repairer_name }}</a>{% else %}<span class="muted">No mobile number on file to text.</span>{% endif %}</p>{% endif %}
             {% if ref.status == 'booked' and (ref.repairer_done_at or ref.owner_done_at or ref.review_at) %}
             <p class="muted ref-meta" style="margin-top:8px">

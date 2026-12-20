@@ -65,7 +65,7 @@ def licence(i, expires=soon, kind=None):
 def apply(email, **over):
     d = {"csrf": "k", "business": "Test Vans", "abn": "51 824 753 556", "name": "Sam Tester", "phone": "0491 570 006", "email": email,
          "service_type": "Mobile", "service_address": "12 Wattle Street, Buderim QLD 4556", "radius_km": "50",
-         "categories": ["Fridge"], "payments": ["Cash"], "hourly_rate": "120", "agree": "on"}
+         "categories": ["Fridge"], "payments": ["Cash"], "hourly_rate": "120", "callout_fee": "80", "agree": "on"}
     d.update(over)
     r = client().post("/repairer/signup", data={k: v for k, v in d.items() if v is not None}, content_type="multipart/form-data")
     with m.app.app_context():
@@ -179,7 +179,7 @@ want(r.headers.get("Location", "").endswith("/repairer/licences"), "no quote wit
 # Profile and the Concierge forms ask for the same things.
 for path, c in (("/repairer/profile", gas), ("/concierge/repairers", boss), ("/repairer", gas), ("/repairer/licences", gas)):
     want(c.get(path).status_code == 200, path + " opens")
-base = {"csrf": "k", "name": "Sam", "business": "Vans", "phone": "0491 570 006", "email": "none@example.com", "hourly_rate": "130", "abn": "51 824 753 556",
+base = {"csrf": "k", "name": "Sam", "business": "Vans", "phone": "0491 570 006", "email": "none@example.com", "hourly_rate": "130", "callout_fee": "0", "abn": "51 824 753 556",
         "payments": ["Cash"], "service_type": "Mobile", "service_address": "12 Wattle Street, Buderim QLD 4556", "radius_km": "100"}
 me = client(repairer_id=rid["none"])
 me.post("/repairer/profile", data=dict(base, categories=["Gas"]), content_type="multipart/form-data")

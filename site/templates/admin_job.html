@@ -81,7 +81,7 @@
           <a class="btn quiet" href="{{ url_for('admin_brief', job_id=job.id) }}" target="_blank">Repair brief</a>
           {% endif %}
           {% if owner_sms_href and job.status != 'ready' and not booked_ref %}
-          {% if not owner_texted %}<a class="btn span2{{ ' quiet' if job.status != 'sent' or email_on }}" href="{{ owner_sms_href }}" data-text data-job="{{ job.id }}" data-audience="owner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Text owner</a>
+          {% if not owner_texted %}<a class="btn span2{{ ' quiet' if job.status != 'sent' or email_on }}" href="{{ owner_sms_href }}" data-text data-job="{{ job.id }}" data-audience="owner" data-notice="{{ report_notice }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>Text owner</a>
           {% else %}<form method="post">
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <input type="hidden" name="action" value="texted">
@@ -178,6 +178,7 @@
               </div>
               <p class="muted ref-meta">{{ a.business or 'No repairer yet' }}{% if a.notes %} &middot; {{ a.notes }}{% endif %}</p>
               {% set pf = fitted.get(a.id) %}{% if pf %}<p class="muted ref-meta">{% if pf.part_fitted == 'yes' %}Fitted: {{ pf.part_name }}{% if pf.part_model %}, {{ pf.part_model }}{% endif %}{% else %}Repaired without a new part{% endif %}</p>{% endif %}
+              {% for line in after_job.get(a.id, []) %}<p class="muted ref-meta">{{ line }}</p>{% endfor %}
               {% if move and move.by and a.id == move.appt.id %}<p class="move-note">{{ move.asker }} asked to move it to {{ move.new_label }}. Waiting on {{ move.asked }}.</p>{% endif %}
               <div class="appt-row-actions">
                 {% if a.status != 'cancelled' %}<a class="btn quiet small" href="{{ url_for('appointment_ics', appointment_id=a.id) }}">Add to calendar</a>{% endif %}

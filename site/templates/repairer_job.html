@@ -54,17 +54,64 @@
     </section>
     {% endif %}
 
+    {% if check %}
+    <section class="card" id="price-check" aria-label="Price check" style="order:0">
+      {% if check.waiting %}
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V4h9l8.6 8.6z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>Waiting on your new price</h2>
+      <p style="margin:0 0 12px">You asked for <b>{{ check.waiting.new }}</b>, not {{ check.waiting.old }}. Please don't start until {{ owner_first or 'the owner' }} says yes.</p>
+      <form method="post" action="{{ url_for('repairer_price', token=token) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="btn quiet" type="submit" name="answer" value="same">Do it for {{ check.waiting.old }} instead</button>
+      </form>
+      {% else %}
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V4h9l8.6 8.6z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>Check the price before you start</h2>
+      <p style="margin:0 0 12px">Look the van over first. Is the job what the brief says, for {{ check.old or 'the price you gave' }}?</p>
+      <form method="post" action="{{ url_for('repairer_price', token=token) }}" class="price-answer">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="btn" type="submit" name="answer" value="same">Price is the same</button>
+        <button class="btn quiet" type="button" aria-expanded="false" aria-controls="new-price-form" onclick="var f=document.getElementById('new-price-form');f.hidden=!f.hidden;this.setAttribute('aria-expanded',!f.hidden);if(!f.hidden)document.getElementById('new-price').focus()">The price has changed</button>
+      </form>
+      <form method="post" action="{{ url_for('repairer_price', token=token) }}" id="new-price-form" style="margin-top:16px" hidden>
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="field">
+          <label for="new-price">New price ($)</label>
+          <input id="new-price" type="number" name="new_price" min="1" max="99999" step="1" inputmode="numeric" required>
+        </div>
+        <div class="field">
+          <label for="new-price-why">What's different?</label>
+          <textarea id="new-price-why" name="new_price_why" rows="2" maxlength="300" required placeholder="e.g. The regulator has failed too, so it needs a second part"></textarea>
+        </div>
+        <button class="btn" type="submit" name="answer" value="new">Send new price</button>
+        <p class="muted" style="margin:10px 0 0">A higher price needs {{ owner_first or 'the owner' }}'s yes before you start. If they say no, you can charge {% if check.callout %}your {{ check.callout }} call-out fee and nothing else{% else %}nothing, as you don't have a call-out fee{% endif %}, and your VanPulse fee is credited.</p>
+      </form>
+      {% endif %}
+    </section>
+    {% endif %}
+
     {% if fitted %}
     <section class="card part-fitted" id="part-fitted" aria-label="What you fitted" style="order:{{ 12 if fitted.answer else 2 }}">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>{{ 'What you fitted' if fitted.answer else 'What did you fit?' }}</h2>
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>{{ 'What you found' if fitted.answer else 'What did you find?' }}</h2>
       {% if fitted.answer %}
+      {% if fitted.right %}<p class="part-line">{{ {'yes': 'The brief was right', 'partly': 'The brief was partly right', 'no': 'The brief was wrong'}[fitted.right] }}{% if fitted.right_note %}: {{ fitted.right_note }}{% else %}.{% endif %}</p>{% endif %}
       <p class="part-line">{% if fitted.answer == 'yes' %}<b>{{ fitted.name }}</b>{% if fitted.model %}<br>{{ fitted.model }}{% endif %}{% else %}Repaired without a new part.{% endif %}</p>
       {% else %}
-      <p class="muted" style="margin:0 0 10px">It takes 20 seconds, and helps the next brief name the right part.</p>
+      <p class="muted" style="margin:0 0 10px">It takes 20 seconds, and helps us get the next brief right.</p>
       {% endif %}
       {% if fitted.answer %}<details><summary>Change this</summary>{% endif %}
       <form method="post" action="{{ url_for('repairer_fitted', token=token) }}">
         <input type="hidden" name="csrf" value="{{ csrf }}">
+        <fieldset class="brief-right">
+          <legend>Was the repair brief right?</legend>
+          <div class="choices">
+            {% for k, lab in [('yes', 'Yes'), ('partly', 'Partly'), ('no', 'No')] %}
+            <label><input type="radio" name="brief_right" value="{{ k }}" required{% if fitted.right == k %} checked{% endif %}><span>{{ lab }}</span></label>
+            {% endfor %}
+          </div>
+          <div class="field brief-why">
+            <label for="brief_note">What was different? <small>(optional)</small></label>
+            <input id="brief_note" type="text" name="brief_note" maxlength="300" value="{{ fitted.right_note or '' }}">
+          </div>
+        </fieldset>
         <div class="choices">
           <label><input type="radio" name="part_fitted" value="yes" required {% if fitted.answer == 'yes' %}checked{% endif %}><span>I fitted a part</span></label>
           <label><input type="radio" name="part_fitted" value="no" {% if fitted.answer == 'no' %}checked{% endif %}><span>No new part needed</span></label>
@@ -166,9 +213,9 @@
       {{ actions_html }}
     </section>
     {% else %}
-    <section class="card repairer-actions-wrap{% if licence_missing %} needs-licence{% endif %}" aria-label="Quote and messages" style="order:{{ 1 if not ref or ref.status == 'sent' else 20 }}">
+    <section class="card repairer-actions-wrap{% if licence_missing %} needs-licence{% endif %}" aria-label="Estimate and messages" style="order:{{ 1 if not ref or ref.status == 'sent' else 20 }}">
       {% if licence_missing %}<div class="lic-need" style="margin:0 0 16px">
-        <p><b>This job needs {{ licence_words(licence_missing, 'and') }}.</b> Upload a current one and you can send your quote.</p>
+        <p><b>This job needs {{ licence_words(licence_missing, 'and') }}.</b> Upload a current one and you can send your estimate.</p>
         <a class="btn" href="{{ url_for('repairer_licences') }}" style="margin-top:8px">Upload licence</a>
       </div>{% endif %}
       {{ actions_html }}

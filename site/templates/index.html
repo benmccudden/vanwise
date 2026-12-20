@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ brand }}: {{ '' if price else 'free ' }}caravan Pulse Check and local repair quotes{% endblock %}
-{% block description %}Tell Ben what your caravan is doing. He tells you what's likely wrong, if it's safe and roughly what it will cost, then gets you quotes from recommended repairers in your area. {{ '$' ~ price if price else 'Free' }}, South East Queensland.{% endblock %}
+{% block title %}{{ brand }}: {{ '' if price else 'free ' }}caravan Pulse Check and local repair estimates{% endblock %}
+{% block description %}Tell Ben what your caravan is doing. He tells you what's likely wrong, if it's safe and roughly what it will cost, then gets you estimates from recommended repairers in your area. {{ '$' ~ price if price else 'Free' }}, South East Queensland.{% endblock %}
 {% block head %}<link rel="preload" as="image" href="{{ url_for('static', filename='img/hero-coast-mobile.webp') }}" media="(max-width: 760px)"><link rel="preload" as="image" href="{{ url_for('static', filename='img/hero-coast-2400.webp') }}" media="(min-width: 761px)">{% endblock %}
 {% block bodyclass %}home{% endblock %}
 
@@ -16,7 +16,7 @@
       <ol class="home-steps">
         <li><span class="step-n" aria-hidden="true">1</span><span>Answer a few questions about what it&rsquo;s doing.</span></li>
         <li><span class="step-n" aria-hidden="true">2</span><span>Ben tells you what&rsquo;s likely wrong, if it&rsquo;s safe and roughly what it should cost.</span></li>
-        <li><span class="step-n" aria-hidden="true">3</span><span>He sends it as a repair brief to recommended repairers in your area, so they can quote.</span></li>
+        <li><span class="step-n" aria-hidden="true">3</span><span>He sends it as a repair brief to recommended repairers in your area, so they can send an estimate.</span></li>
       </ol>
       <a class="btn wide home-cta" id="hero-cta" href="{{ url_for('start') }}">{{ 'Get a Pulse Check &middot; $'|safe ~ price if price else 'Get a free Pulse Check' }}</a>
       <ul class="home-assure">
@@ -36,15 +36,15 @@
   <div class="wrap">
     <div class="home-panel">
       <h2>Are you a caravan repairer?</h2>
-      <p class="home-lede">Get local job leads that come with a repair brief, so you know what you&rsquo;re quoting on.</p>
+      <p class="home-lede">Get local job leads that come with a repair brief, so you know what you&rsquo;re pricing.</p>
       <ol class="home-steps">
         <li><span class="step-n" aria-hidden="true">1</span><span>We send you the fault, the likely cause and the parts to bring.</span></li>
-        <li><span class="step-n" aria-hidden="true">2</span><span>You send a quote and a time that suits you.</span></li>
+        <li><span class="step-n" aria-hidden="true">2</span><span>You send an estimate and a time that suits you.</span></li>
         <li><span class="step-n" aria-hidden="true">3</span><span>The owner books you and pays you directly.</span></li>
       </ol>
       <a class="btn wide home-cta" href="{{ url_for('repairer_signup') }}">Join as a repairer</a>
       <ul class="home-assure">
-        <li>Free to join and quote</li>
+        <li>Free to join and send estimates</li>
         <li>Pay a fee only when you&rsquo;re booked</li>
       </ul>
       <p class="home-more"><a href="{{ url_for('account_login') }}">Already joined? Log in</a></p>

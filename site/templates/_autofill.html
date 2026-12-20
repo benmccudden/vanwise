@@ -63,13 +63,15 @@
     return {
       name: p.name, phone: p.phone, abn: abn(), business: z[0], categories: some(["Fridge", "12V", "240V", "Water pumps", "Hot water", "Brakes", "General repairs"], 3).join(", "),
       email: biz ? slug(p.first) + "@" + slug(z[0]) + ".example" : p.email,
-      hourly_rate: String(rnd(22, 32) * 5), workshop_address: address, service_address: address, service_type: shop ? "Workshop" : "Mobile",
+      hourly_rate: String(rnd(22, 32) * 5), callout_fee: String(rnd(6, 12) * 10), final_price: "", receipt_no: "INV-" + rnd(1000, 9999),
+      new_price: String(rnd(40, 90) * 10), new_price_why: "The regulator has failed too, so it needs a second part.", brief_note: "The wiring had gone as well.", rating_note: "Turned up on time and fixed it the same day.",
+      workshop_address: address, service_address: address, service_type: shop ? "Workshop" : "Mobile",
       suburb: place[0], postcode: place[1], park: "Palm Grove Holiday Park", site: String(rnd(1, 80)), address: address,
       note: "Van is down the left side of the house.", move_note: "Something has come up that day.",
       notes: "Over ten years working on caravans. (Test details)",
       message_text: pick(["Hi, just checking how this is going.", "Thanks, that day suits me.", "The van will be unlocked from 8 AM."]),
       review_note: "The repair was finished on the day and everything is working.",
-      quote_note: form.querySelector("#brief-slider-wrap[hidden]") ? "Labour, grease, seals and a full check of the van." : "The job needs a bit more time than the estimate allows for.",
+      quote_note: form.querySelector("#brief-slider-wrap[hidden]") ? "Labour, grease, seals and a full check of the van." : "The job needs a bit more time than the price guide allows for.",
       expires_at: d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2),
       part_name: "Water pump", part_model: "Shurflo 4009"
     };

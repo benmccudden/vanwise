@@ -243,9 +243,9 @@ check(
     !owner.includes("2890170521") && repairer.includes("2890170521"));
   check("owner page carries price and guarantee",
     /\$250\u2013\$450/.test(owner) && /look again for free/.test(owner) && !/refunded/.test(owner));
-  check("owner page promises repairer quote",
+  check("owner page promises a repairer estimate",
     /send this to repairers I recommend in your area/.test(owner) &&
-    /get back to you with a quote/.test(owner));
+    /get back to you with an estimate/.test(owner));
   check("repairer page opens with a handover intro",
     /thanks for picking this up/.test(pages[1].sections[0].blocks[0].text) &&
     pages[1].sections[0].blocks[0].text.includes("repair brief") &&
@@ -363,7 +363,7 @@ check(
     /for labour\. This is a repair/.test(noPart.owner) && !/fitting|including the part|supply only|parts required/i.test(noPart.owner));
   check("repair-only brief asks for labour, not supply and fit",
     / labour only/.test(noPart.repairer) && !/fitted|supply only|part to bring/i.test(noPart.repairer)
-    && /quote your labour/.test(noPart.brief) && !/supply and fit/.test(noPart.brief));
+    && /price your labour/.test(noPart.brief) && !/supply and fit/.test(noPart.brief));
   const onePart = partWords({ part: "plug12" });
   check("job with a part still includes it",
     /including the part and fitting it/.test(onePart.owner) && /supply only/.test(onePart.owner)

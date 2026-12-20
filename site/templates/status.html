@@ -34,6 +34,48 @@
     {% include "_booking_change.html" %}
 
 
+    {% if newprice %}
+    <section class="card" id="price-change" aria-label="New price" style="order:0">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V4h9l8.6 8.6z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>Is this new price OK?</h2>
+      <div class="quote-box-figs" style="margin-top:0">
+        <div class="quote-fig"><span>New price</span><b>{{ newprice.new }}</b></div>
+        <div class="quote-fig"><span>Their estimate</span><b>{{ newprice.old }}</b></div>
+      </div>
+      <p style="margin:12px 0"><b>What's different:</b> {{ newprice.why }}</p>
+      <form method="post" action="{{ url_for('status_new_price', token=job.token) }}" class="price-answer">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="price_seen" value="{{ newprice.cents }}">
+        <button class="btn" type="submit" name="answer" value="yes">Yes, go ahead for {{ newprice.new }}</button>
+        <button class="btn quiet" type="submit" name="answer" value="no" onclick="return confirm('Say no to the new price? The job won\'t go ahead.')">No, don't do the job</button>
+      </form>
+      <p class="muted" style="margin:10px 0 0">If you say no, {% if newprice.callout %}you only pay their {{ newprice.callout }} call-out fee{% else %}you don't pay anything{% endif %}.</p>
+    </section>
+    {% endif %}
+
+    {% if rate %}
+    <section class="card" id="rate" aria-label="Rating" style="order:{{ 12 if rate.stars else 1 }}">
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z"/></svg>{{ 'Your rating' if rate.stars else 'How did ' ~ rate.biz ~ ' go?' }}</h2>
+      {% if rate.stars %}
+      <p class="stars-shown" role="img" aria-label="{{ rate.stars }} out of 5 stars">{% for i in range(5) %}<span{% if i < rate.stars %} class="on"{% endif %}>&#9733;</span>{% endfor %}</p>
+      {% if rate.note %}<p style="margin:6px 0 0">{{ rate.note }}</p>{% endif %}
+      {% else %}
+      <form method="post" action="{{ url_for('status_rate', token=job.token) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <fieldset class="stars">
+          <legend class="sr-only">How many stars out of 5?</legend>
+          {% for n in range(5, 0, -1) %}<input type="radio" id="star-{{ n }}" name="stars" value="{{ n }}" required><label for="star-{{ n }}" title="{{ n }} out of 5"><span class="sr-only">{{ n }} star{{ '' if n == 1 else 's' }}</span><span aria-hidden="true">&#9733;</span></label>{% endfor %}
+        </fieldset>
+        <div class="field">
+          <label for="rating-note">Anything to add? (optional)</label>
+          <textarea id="rating-note" name="rating_note" rows="2" maxlength="500"></textarea>
+        </div>
+        <button class="btn" type="submit">Send rating</button>
+        <p class="muted" style="margin:10px 0 0">Ben and {{ rate.biz }} can see this.</p>
+      </form>
+      {% endif %}
+    </section>
+    {% endif %}
+
     {% if unpaid %}
     <section class="card" id="payment" aria-label="Payment" style="order:1">
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Payment</h2>
@@ -201,19 +243,20 @@
     </div>
     {% elif quotes and not booked_ref and job.status != 'closed' %}
     <div class="card" id="quote" style="order:1">
-      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>{{ 'Quotes received' if quotes|length > 1 else 'Quote received' }}</h2>
+      <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>{{ 'Estimates received' if quotes|length > 1 else 'Estimate received' }}</h2>
       {% for q in quotes %}
       <div class="quote-box" id="quote-{{ q.id }}">
         <div class="quote-box-head">
           <b class="rep-title">{{ rep_logo(q.repairer_id, true) }}{{ q.business }}</b>
-          {{ stage_pill(q.status, 'repairer') }}
+          {{ stage_pill(q.status, 'owner') }}
         </div>
         {% if q.abn_checked %}<div class="rep-chips" style="margin:8px 0 0">{% include "_abn_chip.html" %}</div>{% endif %}
         <div class="quote-box-figs">
-          <div class="quote-fig"><span>Quote</span><b>{{ q.amount_label or 'Ask' }}</b>{% if q.proposed_date and q.duration_label %}<em>About {{ q.duration_label }}</em>{% endif %}</div>
+          <div class="quote-fig"><span>Estimate</span><b>{{ q.amount_label or 'Ask' }}</b>{% if q.proposed_date and q.duration_label %}<em>About {{ q.duration_label }}</em>{% endif %}</div>
           <div class="quote-fig"><span>Booking time</span>{% if q.proposed_date %}<b>{{ q.date_label }}</b><em>{{ q.slot_label }}</em>{% else %}<b>No time yet</b>{% endif %}</div>
         </div>
         {% if q.reason %}<p class="quote-box-note">{{ q.reason }}</p>{% endif %}
+        <p class="quote-box-note">{% if q.callout is not none %}They check the price on the day, before they start. If it changes and you say no, you {% if q.callout %}only pay their {{ money(q.callout) }} call-out fee{% else %}pay nothing{% endif %}.{% endif %}{% if q.answer_by %} Please answer by {{ q.answer_by }}.{% endif %}</p>
         <form method="post" action="{{ url_for('status_confirm_booking', token=job.token) }}" class="confirm-booking-form">
           <input type="hidden" name="csrf" value="{{ csrf }}">
           <input type="hidden" name="referral_id" value="{{ q.id }}">
@@ -236,6 +279,11 @@
               <input type="hidden" name="appt_duration" value="{{ q.proposed_duration_mins }}">
             </div>
           </div>
+        </form>
+        <form method="post" action="{{ url_for('status_decline_estimate', token=job.token) }}" class="estimate-no" onsubmit="return confirm(this.dataset.ask)" data-ask="Say no to {{ q.business }}'s estimate? We'll let them know.">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="referral_id" value="{{ q.id }}">
+          <button type="submit">No thanks to this estimate</button>
         </form>
       </div>
       {% endfor %}
@@ -303,7 +351,7 @@
       <h2 class="icon-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Need something else?</h2>
       <div class="btn-row">
         <a class="btn quiet" href="{{ url_for('start') }}">Get another Pulse Check</a>
-        <a class="btn quiet" href="{{ url_for('start', need='service') }}">Get service quotes</a>
+        <a class="btn quiet" href="{{ url_for('start', need='service') }}">Get service estimates</a>
       </div>
     </section>
     {% endif %}

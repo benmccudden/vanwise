@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Get a Pulse Check &middot; {{ brand }}{% endblock %}
-{% block description %}Tell me what the van is doing. I'll tell you what's likely wrong and get you quotes from local repairers.{% if price %} ${{ price }}, paid at the end.{% else %} Free.{% endif %}{% endblock %}
+{% block description %}Tell me what the van is doing. I'll tell you what's likely wrong and get you estimates from local repairers.{% if price %} ${{ price }}, paid at the end.{% else %} Free.{% endif %}{% endblock %}
 {% block bodyclass %}wizard-bg{% endblock %}
 
 {% block content %}
 <section class="section-tight">
   <div class="wrap">
     {% if session.get('owner') %}<p class="back-line"><a href="{{ url_for('owner_dashboard') }}">&larr; Back to your dashboard</a></p>{% endif %}
-    <p class="eyebrow"><span data-fix>{{ 'Pulse Check &middot; $'|safe ~ price if price else 'Free Pulse Check' }}</span><span data-service hidden>Free service quotes</span></p>
+    <p class="eyebrow"><span data-fix>{{ 'Pulse Check &middot; $'|safe ~ price if price else 'Free Pulse Check' }}</span><span data-service hidden>Free service estimates</span></p>
     <h1>Tell me about the van</h1>
     <p class="lede">One short question at a time. It takes about five minutes, and your answers are kept if you need to stop.</p>
 
@@ -92,11 +92,11 @@
         <div class="choices choices-two">
           <label>
             <input type="radio" name="need" value="fix" {% if form.get('need') == 'fix' %}checked{% endif %}>
-            <span><b>Something's not working</b><small>Get a Pulse Check, then quotes if you want it fixed.</small></span>
+            <span><b>Something's not working</b><small>Get a Pulse Check, then estimates if you want it fixed.</small></span>
           </label>
           <label>
             <input type="radio" name="need" value="service" {% if form.get('need') == 'service' %}checked{% endif %}>
-            <span><b>A service</b><small>Go straight to quotes from repairers near you.</small></span>
+            <span><b>A service</b><small>Go straight to estimates from repairers near you.</small></span>
           </label>
         </div>
         <p class="step-error" role="alert" hidden></p>
@@ -184,7 +184,7 @@
 
       <div class="form-block step" data-step="history" data-for="service">
         <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>A bit more about it</h2>
-        <p class="muted">So repairers can quote. Not sure is fine.</p>
+        <p class="muted">So repairers can send an estimate. Not sure is fine.</p>
         <div class="field">
           <label for="last_serviced">When was it last serviced?</label>
           <select id="last_serviced" name="last_serviced">{% for o in last_serviced %}<option{% if form.get('last_serviced', 'Not sure') == o %} selected{% endif %}>{{ o }}</option>{% endfor %}</select>
@@ -208,7 +208,7 @@
       <!-- Photos, if they have any -->
       <div class="form-block step" data-step="photos">
         <h2 class="icon-h" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Got a photo? It helps</h2>
-        <p class="muted">You don't need one. If you have a photo, it helps repairers quote.</p>
+        <p class="muted">You don't need one. If you have a photo, it helps repairers price the job.</p>
         <div class="field" style="margin-bottom:0">
           <label for="photos">Photos <small>(optional)</small></label>
           <input id="photos" type="file" name="photos" multiple
@@ -269,7 +269,7 @@
           <label for="phone">Mobile</label>
           <input id="phone" type="tel" name="phone" autocomplete="tel"
                  inputmode="tel" value="{{ form.get('phone', '') }}">
-          <p class="help"><span data-fix>I'll text your Pulse Check here.</span><span data-service hidden>I'll text you here when a quote comes in.</span></p>
+          <p class="help"><span data-fix>I'll text your Pulse Check here.</span><span data-service hidden>I'll text you here when an estimate comes in.</span></p>
         </div>
         <div class="field" style="margin-bottom:0">
           <label for="email">Email <small>(optional)</small></label>
@@ -293,16 +293,16 @@
           <span>
             <label for="agree">
               <span data-fix>I understand a Pulse Check is Ben's opinion of the likely cause from what I send, not an
-              inspection or a certificate, and I agree to the</span><span data-service hidden>I want quotes for this service, and I agree to the</span>
+              inspection or a certificate, and I agree to the</span><span data-service hidden>I want estimates for this service, and I agree to the</span>
               <a href="{{ url_for('terms') }}" target="_blank">terms</a>.
             </label>
-            <span class="muted" style="display:block;font-size:.9em;margin-top:4px">Ben sends the details and any photos to repairers near you so they can quote. They don't get your surname, phone number or email.</span>
+            <span class="muted" style="display:block;font-size:.9em;margin-top:4px">Ben sends the details and any photos to repairers near you so they can send an estimate. They don't get your surname, phone number or email.</span>
           </span>
         </div>
         <p class="step-error" role="alert" hidden></p>
         <div class="wiz-nav">
           <button type="button" class="btn quiet wiz-back">Back</button>
-          <button type="submit" class="btn wiz-submit"><span data-fix>{% if price %}Continue to payment: ${{ price }}{% else %}Get my free Pulse Check{% endif %}</span><span data-service hidden>Get my free quotes</span></button>
+          <button type="submit" class="btn wiz-submit"><span data-fix>{% if price %}Continue to payment: ${{ price }}{% else %}Get my free Pulse Check{% endif %}</span><span data-service hidden>Get my free estimates</span></button>
         </div>
         <button class="btn wide wiz-plain-submit" type="submit">
           {% if price %}Continue to payment: ${{ price }}{% else %}Get my free Pulse Check{% endif %}

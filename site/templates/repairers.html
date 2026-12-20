@@ -71,7 +71,7 @@
           {% if r.categories %}<div class="job-rowline"><dt>Categories</dt><dd>{{ r.categories }}</dd></div>{% endif %}
           {% if r.service_type %}<div class="job-rowline"><dt>Service type</dt><dd>{{ r.service_type }}</dd></div>{% endif %}
           {% if r.payments %}<div class="job-rowline"><dt>Payments</dt><dd>{{ r.payments }}</dd></div>{% endif %}
-          {% if r.hourly_rate %}<div class="job-rowline"><dt>Hourly rate</dt><dd>${{ r.hourly_rate }}/hr</dd></div>{% endif %}
+          {% if r.hourly_rate %}<div class="job-rowline"><dt>Hourly rate</dt><dd>${{ r.hourly_rate }}/hr</dd></div>{% if r.callout_fee %}<div class="job-rowline"><dt>Call-out fee</dt><dd>{{ '$' ~ r.callout_fee if r.callout_fee != '0' else 'None' }}</dd></div>{% endif %}{% endif %}
           {% if r.notes %}<div class="job-rowline"><dt>Notes</dt><dd>{{ r.notes }}</dd></div>{% endif %}
           <div class="job-rowline"><dt>Applied</dt><dd>{{ r.created_at[:10] }}</dd></div>
         </dl>
@@ -138,7 +138,12 @@
         <div class="field">
           <label for="r-hourly">Hourly rate ($/hr)</label>
           <input id="r-hourly" type="number" name="hourly_rate" min="1" max="999" step="1" inputmode="numeric" placeholder="e.g. 120" required>
-          <p class="help">Their exact hourly rate, used instead of a price band when quoting.</p>
+          <p class="help">Their exact hourly rate, used instead of a price band when they send an estimate.</p>
+        </div>
+        <div class="field">
+          <label for="r-callout">Call-out fee ($)</label>
+          <input id="r-callout" type="number" name="callout_fee" min="0" max="999" step="1" inputmode="numeric" value="" placeholder="e.g. 80" required>
+          <p class="help">Owners only pay this if the price changes on the day and they say no. Put 0 if they don't charge one.</p>
         </div>
         {% if not clerk_publishable_key %}
         <div class="field">
@@ -202,7 +207,7 @@
           <div class="job-rowline"><dt>Payments</dt><dd>{{ r.payments }}</dd></div>
           {% endif %}
           {% if r.hourly_rate %}
-          <div class="job-rowline"><dt>Hourly rate</dt><dd>${{ r.hourly_rate }}/hr</dd></div>
+          <div class="job-rowline"><dt>Hourly rate</dt><dd>${{ r.hourly_rate }}/hr</dd></div>{% if r.callout_fee %}<div class="job-rowline"><dt>Call-out fee</dt><dd>{{ '$' ~ r.callout_fee if r.callout_fee != '0' else 'None' }}</dd></div>{% endif %}
           {% endif %}
           {% if r.month_summary %}
           <div class="job-rowline"><dt>This month</dt><dd><a href="{{ url_for('admin_repairer_stats', repairer_id=r.id) }}">{{ r.month_summary }}</a></dd></div>
@@ -271,7 +276,12 @@
             <div class="field">
               <label for="e-hourly-{{ r.id }}">Hourly rate ($/hr)</label>
               <input id="e-hourly-{{ r.id }}" type="number" name="hourly_rate" min="1" max="999" step="1" inputmode="numeric" value="{{ r.hourly_rate or '' }}" placeholder="e.g. 120" required>
-              <p class="help">Their exact hourly rate, used instead of a price band when quoting.</p>
+              <p class="help">Their exact hourly rate, used instead of a price band when they send an estimate.</p>
+            </div>
+            <div class="field">
+              <label for="e-callout-{{ r.id }}">Call-out fee ($)</label>
+              <input id="e-callout-{{ r.id }}" type="number" name="callout_fee" min="0" max="999" step="1" inputmode="numeric" value="{{ r.callout_fee or '' }}" placeholder="e.g. 80" required>
+              <p class="help">Owners only pay this if the price changes on the day and they say no. Put 0 if they don't charge one.</p>
             </div>
             {% if not clerk_publishable_key %}
             <div class="field">

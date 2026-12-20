@@ -126,16 +126,16 @@
         <input type="hidden" name="action" value="quote">
         <input type="hidden" name="quote_price" id="brief-quote-price-hidden">
         <div class="brief-amount-row">
-          <label for="brief-quote-amount">Your quote:</label>
+          <label for="brief-quote-amount">Your estimate:</label>
           <span class="brief-amount-input">$<input id="brief-quote-amount" type="number" min="1" step="1" inputmode="numeric" required></span>
         </div>
         <div id="brief-slider-wrap">
-          <input type="range" id="brief-quote-range" min="__QUOTE_RANGE_LOW__" max="__QUOTE_RANGE_HIGH__" step="5" aria-label="Quote amount slider">
+          <input type="range" id="brief-quote-range" min="__QUOTE_RANGE_LOW__" max="__QUOTE_RANGE_HIGH__" step="5" aria-label="Estimate amount slider">
           <div class="brief-ticks" id="brief-ticks" aria-hidden="true"></div>
         </div>
         <p class="brief-fee" id="brief-fee" hidden></p>
         <div id="brief-reason-wrap" hidden>
-          <label for="brief-quote-reason" id="brief-reason-label">Why is it outside the estimated range?</label>
+          <label for="brief-quote-reason" id="brief-reason-label">Why is it outside the price guide?</label>
           <textarea id="brief-quote-reason" name="quote_note" rows="2"></textarea>
         </div>
         __QUOTE_WHERE_HTML__
@@ -161,7 +161,8 @@
           <p class="brief-when-msg" id="brief-when-msg" role="alert" hidden>Pick a day and time you can do the job.</p>
         </div>
         __QUOTE_AREA_TIP__
-        <button type="submit" class="brief-btn primary brief-quote-send" id="brief-quote-send">Accept &amp; send quote</button>
+        __CALLOUT_HTML__
+        <button type="submit" class="brief-btn primary brief-quote-send" id="brief-quote-send">Accept &amp; send estimate</button>
       </form>
       <div class="brief-respond-btns" id="brief-secondary-actions">
         <form method="post" action="/repairer/jobs/__BRIEF_TOKEN__/respond">
@@ -202,14 +203,14 @@
         var quotedNote = document.getElementById("brief-quoted-note");
         if (quotedNote && quotedNote.textContent.trim()) {
           var qh = ba && ba.querySelector("h2");
-          if (qh) qh.textContent = "Your quote";
+          if (qh) qh.textContent = "Your estimate";
           /* The progress card already says what was quoted and when. */
           quotedNote.style.display = "none";
           var passBtn = document.getElementById("brief-pass-btn");
           if (passBtn) {
-            passBtn.textContent = "Withdraw quote";
+            passBtn.textContent = "Withdraw estimate";
             passBtn.form.addEventListener("submit", function (e) {
-              if (!window.confirm("Withdraw your quote? The owner will no longer be able to book you for this job.")) e.preventDefault();
+              if (!window.confirm("Withdraw your estimate? The owner will no longer be able to book you for this job.")) e.preventDefault();
             });
           }
           var qform = document.getElementById("brief-quote-form");
@@ -218,14 +219,14 @@
             var change = document.createElement("button");
             change.type = "button";
             change.className = "brief-btn ghost brief-change-quote";
-            change.textContent = "Change quote";
+            change.textContent = "Change estimate";
             change.addEventListener("click", function () {
               qform.hidden = !qform.hidden;
-              change.textContent = qform.hidden ? "Change quote" : "Keep my quote";
+              change.textContent = qform.hidden ? "Change estimate" : "Keep my estimate";
             });
             qform.parentNode.insertBefore(change, qform);
           }
-          window.VP_QUOTED = "Update quote";
+          window.VP_QUOTED = "Update estimate";
         }
       }
       var rangeEl = document.getElementById("brief-quote-range");
@@ -243,8 +244,8 @@
         if (sendBtn) {
           var v = parseInt(hiddenPrice.value, 10);
           sendBtn.textContent = isNaN(v)
-            ? (window.VP_QUOTED || "Accept & send quote")
-            : (window.VP_QUOTED || "Accept & send quote") + " \u00b7 $" + v.toLocaleString("en-AU");
+            ? (window.VP_QUOTED || "Accept & send estimate")
+            : (window.VP_QUOTED || "Accept & send estimate") + " \u00b7 $" + v.toLocaleString("en-AU");
         }
       }
       if (rangeEl && quoteForm && amountEl) {
@@ -290,7 +291,7 @@
         var existingQuote = parseInt(quoteForm.getAttribute("data-existing-quote"), 10);
         if (!hasRange) {
           rangeWrap.hidden = true;
-          reasonLabel.textContent = "Reason for this quote";
+          reasonLabel.textContent = "Reason for this price";
           if (!isNaN(existingQuote)) amountEl.value = existingQuote;
         } else {
           rangeEl.value = (!isNaN(existingQuote) && existingQuote >= lo && existingQuote <= hi)
@@ -451,13 +452,13 @@
       if (rParam && th) {
         th.hidden = false;
         th.textContent = rParam === "quote-error"
-          ? "Please add a reason why this quote is outside the estimated range."
+          ? "Please add a reason why this is outside the price guide."
           : rParam === "quote-time"
-          ? "Your quote wasn't sent. Please pick a booking day and time inside your working hours."
+          ? "Your estimate wasn't sent. Please pick a booking day and time inside your working hours."
           : rParam === "declined"
             ? "Thanks, we've noted you can't do this one."
             : rParam === "quoted"
-            ? "Thanks, your quote has been sent to Concierge."
+            ? "Thanks, your estimate has been sent to Concierge."
             : rParam === "completed"
               ? "Thanks, we've marked this job as completed."
               : rParam === "booked"

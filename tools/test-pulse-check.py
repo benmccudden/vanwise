@@ -164,10 +164,10 @@ url3 = "/concierge/jobs/" + job3["id"]
 post3 = lambda **d: admin.post(url3, data=dict(csrf="t", **d), follow_redirects=True)
 post3(action="owner-send")
 check("can't send before it's published", site.db.get(CON, job3["id"])["status"] != "sent" and "Send to owner" not in page(url3))
-check("publishing offers Send to owner", "Send to owner" in post3(action="ready").text)
-after = post3(action="owner-send").text
-check("sending marks it sent", site.db.get(CON, job3["id"])["status"] == "sent" and "Sent to owner" in after and "Send to owner" not in after)
+after = post3(action="ready").text
+check("publishing sends it to the owner", site.db.get(CON, job3["id"])["status"] == "sent" and "Sent to owner" in after and "Send to owner" not in after)
 check("text is still offered", 'data-audience="owner"' in after)
+check("the text to the owner needs Concierge", "Pulse Check for" in page("/concierge") and "ready to read" in page("/concierge"))
 check("owner is told in their inbox", any(c["kind"] == "notice" and c["recipient"] == "owner" for c in site.db.comms(CON, job3["id"])))
 
 print()

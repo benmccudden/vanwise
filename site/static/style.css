@@ -1677,13 +1677,13 @@ a.owner-job-row { display: block; color: inherit; }
 .st-jobs .st-bar { padding-left: 14px; padding-right: 14px; }
 .st-bar span { display: block; height: 10px; border-radius: 5px; background: var(--tone); }
 .st-jobs .st-v { width: 4.6em; font-weight: 650; white-space: nowrap; }
-.st-jobs .tone-quoted { --tone: #e0953a; }
+.st-jobs .tone-estimated { --tone: #e0953a; }
 .st-jobs .tone-booked { --tone: #3f7fd0; }
 .st-jobs .tone-completed { --tone: #2f9160; }
 .st-jobs.st-types tbody th { width: 11.5em; padding-right: 10px; }
 .st-jobs.st-types .st-bar { padding-right: 0; }
 .st-jobs .none th, .st-jobs .none td { color: var(--muted); font-weight: 500; }
-.st-kpis { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px; }
+.st-kpis { display: grid; grid-template-columns: repeat(2, auto); justify-content: space-between; gap: 12px; }
 .st-kpis > div { display: flex; flex-direction: column; }
 .st-kpis b { font-size: 1.55em; line-height: 1.15; color: var(--accent); font-variant-numeric: tabular-nums; }
 .st-kpis span { font-size: .84em; color: var(--muted); }
@@ -1854,3 +1854,26 @@ a.owner-job-row { display: block; color: inherit; }
 .lic-need label { display: block; margin: 10px 0 4px; font-weight: 600; }
 .lic-line { margin: 0 0 12px; }
 .needs-licence #brief-quote-form { display: none; }
+
+/* Yes or no on a price: side by side when there's room. */
+.price-answer { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.price-answer .btn { width: 100%; margin: 0; }
+.estimate-no { margin: 10px 0 0; text-align: center; }
+.estimate-no button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; }
+.estimate-no button:hover { color: var(--accent); }
+.brief-right { border: 0; margin: 0 0 18px; padding: 0; }
+.brief-right legend { padding: 0; margin: 0 0 8px; font-weight: 700; }
+.brief-right .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.brief-right .choices label { padding: 12px; gap: 8px; }
+@media (max-width: 420px) { .brief-right .choices label { padding: 12px 8px; gap: 6px; } }
+.brief-right .brief-why { margin-top: 12px; }
+.brief-right:not(:has([value="partly"]:checked, [value="no"]:checked)) .brief-why { display: none; }
+.paid-form .field { margin: 0 0 14px; }
+/* Five stars, drawn last to first so the ones before your pick light up too. */
+.stars { display: inline-flex; flex-direction: row-reverse; border: 0; margin: 0 0 12px; padding: 0; }
+.stars input { position: absolute; opacity: 0; pointer-events: none; }
+.stars label { margin: 0; padding: 0 5px; font-size: 2.4rem; line-height: 1.15; color: #c9d4df; cursor: pointer; }
+.stars input:checked ~ label, .stars label:hover, .stars label:hover ~ label { color: #e0953a; }
+.stars input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.stars-shown { margin: 0; font-size: 1.7rem; line-height: 1.1; color: #c9d4df; }
+.stars-shown .on { color: #e0953a; }

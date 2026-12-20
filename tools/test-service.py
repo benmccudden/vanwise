@@ -89,7 +89,7 @@ told = json.loads(house["intake_json"])
 check("house service has no wheels answer, odd answers dropped", not {"Wheels on each side", "Last serviced"} & set(told))
 text = lambda r: re.sub(r"<(script|style).*?</\1>", "", r.text, flags=re.S).replace("&#39;", "'")
 t = text(owner.get("/thanks/" + job["token"]))
-check("thanks page is about quotes", "when a quote comes in" in t and "Pulse Check is ready" not in t)
+check("thanks page is about estimates", "when an estimate comes in" in t and "Pulse Check is ready" not in t)
 mine = lambda: text(owner.get("/owner/jobs/" + job["token"]))
 main = lambda t: re.sub(r"<[^>]*>", " ", t.split("<main")[1].split("</main")[0])
 check("owner's page", "Ben has your request" in mine() and "Wheel bearings" in mine() and "Pulse Check" not in main(mine()), main(mine())[:900])
@@ -113,7 +113,7 @@ admin.post(url, data={"csrf": "t", "action": "referral-send", "repairer_id": rid
 ref = site.db.referrals(CON, job["id"])[0]
 with site.app.test_request_context():
     t = site._brief_text(job, ref)
-check("text to the repairer", "chassis service for you to quote" in t and "fault" not in t)
+check("text to the repairer", "chassis service for you to price" in t and "fault" not in t)
 
 rep = client()
 with rep.session_transaction() as s:
