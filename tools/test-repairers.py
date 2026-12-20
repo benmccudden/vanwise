@@ -77,7 +77,7 @@ page = client().get("/repairer/signup").get_data(as_text=True)
 at = [page.index(x) for x in ('name="email"', 'name="service_type"', 'name="workshop_address"', 'name="service_address"', 'name="radius_km"', 'name="categories"')]
 want(at == sorted(at), "sign-up field order")
 want(len(re.findall(r'data-for="\w+"[^>]* hidden', page)) == 3, "address and radius start hidden")
-want('<option value="10" selected>10 km' in page, "the radius starts at 10 km")
+want('<option value="">Choose a distance' in page and not re.search(r'selected>\d+ km', page), "the radius starts empty")
 want('name="area"' not in page, "no separate area box")
 
 # Addresses.
@@ -90,6 +90,7 @@ for email, over, words in [
         ("b@example.com", {"service_address": "12 Wattle Street"}, "suburb and postcode"),
         ("c@example.com", {"radius_km": "7"}, "how far you travel"),
         ("c@example.com", {"radius_km": "150"}, "how far you travel"),
+        ("c@example.com", {"radius_km": ""}, "how far you travel"),
         ("d@example.com", {"service_type": "Workshop"}, "workshop address"),
         ("e@example.com", {"service_type": None}, "how you work")]:
     r, rep = apply(email, **over)

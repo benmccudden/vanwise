@@ -106,6 +106,8 @@
       want.forEach(function (x) { x.checked = true; x.dataset.auto = "1"; x.dispatchEvent(new Event("change", { bubbles: true })); });
     });
     boxes();  /* again, for what the ticks opened up */
+    var far = form.querySelector('[name="radius_km"]');
+    if (far && open(far)) set(far, String(pick([25, 30, 40, 50])));
     var price = form.querySelector("#brief-quote-amount");  /* a service has no estimate to start from */
     if (price && open(price)) set(price, rnd(50, 110) * 5);
     var day = form.querySelector('[name="quote_date"]'), time = form.querySelector('[name="quote_time"]');
