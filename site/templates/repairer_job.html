@@ -82,7 +82,7 @@
           <textarea id="new-price-why" name="new_price_why" rows="2" maxlength="300" required placeholder="e.g. The regulator has failed too, so it needs a second part"></textarea>
         </div>
         <button class="btn" type="submit" name="answer" value="new">Send new price</button>
-        <p class="muted" style="margin:10px 0 0">A higher price needs {{ owner_first or 'the owner' }}'s yes before you start. If they say no, you can charge {% if check.callout %}your {{ check.callout }} call-out fee and nothing else{% else %}nothing, as you don't have a call-out fee{% endif %}, and your VanPulse fee is credited.</p>
+        <p class="muted" style="margin:10px 0 0">A higher price needs {{ owner_first or 'the owner' }}'s yes before you start. If they say no, the job doesn't go ahead. They pay you nothing, and your VanPulse fee is credited.</p>
       </form>
       {% endif %}
     </section>

@@ -1450,16 +1450,13 @@ def _sync_notices(job_id):
                          owner_url + "#quote-" + r["id"])
         elif st == "booked" and _booking_cancelled(r):
             refused = r["cancelled_by"] == "price"
-            callout = _money_cents(r["callout_cents"]) if r["callout_cents"] else ""
             _post_notice(job_id, rkey, f"cancelled:{r['appointment_id']}",
-                         (f"{owner} said no to the new price for the {van}, so the job won't go ahead. "
-                          + (f"You can charge your {callout} call-out fee. " if callout else "There's nothing to charge them. ")
+                         (f"{owner} said no to the new price for the {van}, so the job won't go ahead. There's nothing to charge them. "
                           if refused else f"The booking for {owner}'s {van} was cancelled. ") + _cancel_fee_note(r), rep_url)
             if refused:
                 _post_notice(job_id, "owner", f"noprice:{r['appointment_id']}",
-                             f"You said no to {biz}'s new price, so the job won't go ahead. "
-                             + (f"Please pay them their {callout} call-out fee." if callout else "You owe them nothing.")
-                             + " Message Ben if you need help.", owner_url)
+                             f"You said no to {biz}'s new price, so the job won't go ahead. You owe them nothing."
+                             " Message Ben if you need help.", owner_url)
             else:
                 _post_notice(job_id, "owner", f"cancelled:{r['appointment_id']}",
                              f"Your booking with {biz} was cancelled. Message Ben if you need help.", owner_url)
@@ -1813,9 +1810,6 @@ def _repairer_tasks():
                    _task(5, "Pay your VanPulse fees", f"{amount} is due by {by}.", home, "Pay", False))
     if not d.get("hourly_rate"):
         out.append(_task(4, "Add your hourly rate", "Your estimates are worked out from it.", url_for("repairer_profile") + "#p-hourly", "Add"))
-    if not d.get("callout_fee"):
-        out.append(_task(4, "Add your call-out fee", "It shows on your estimates. Put 0 if you don't charge one.",
-                         url_for("repairer_profile") + "#p-callout", "Add"))
     if d.get("service_type") not in SERVICE_TYPES:
         out.append(_task(4, "Choose mobile or workshop", "So owners know where the repair happens.", url_for("repairer_profile") + "#p-service", "Choose"))
     elif not d.get("workshop_address" if d["service_type"] == "Workshop" else "service_address"):
@@ -2511,13 +2505,10 @@ def _job_progress(job, refs, audience, ref=None):
         title = "Your booking was cancelled" if audience != "admin" else "This booking was cancelled"
         text = f"The booking with {other} was cancelled, so there's nothing more to do."
         if focus0.get("cancelled_by") == "price":
-            fee = _money_cents(focus0["callout_cents"]) if focus0["callout_cents"] else ""
             title = "The job isn't going ahead"
-            text = {"owner": f"You said no to {other}'s new price. " + (f"Please pay their {fee} call-out fee." if fee else "You owe them nothing."),
-                    "repairer": f"{other[:1].upper() + other[1:]} said no to the new price. "
-                    + (f"You can charge your {fee} call-out fee." if fee else "There's nothing to charge them.")}.get(
-                        audience, "The owner said no to the new price on the day."
-                        + (f" {other} can charge their {fee} call-out fee." if fee else ""))
+            text = {"owner": f"You said no to {other}'s new price. You owe them nothing.",
+                    "repairer": f"{other[:1].upper() + other[1:]} said no to the new price. There's nothing to charge them."}.get(
+                        audience, "The owner said no to the new price on the day.")
     focus = ref if (audience == "repairer" and ref is not None) else booked
     return {"stages": stages, "title": title, "text": text,
             "facts": _progress_facts(job, refs, audience, focus, biz)}
@@ -2853,8 +2844,8 @@ def status_decline_estimate(token):
 # ---------------------------------------------------------------- the price on the day
 # Before starting, the repairer says the price is the same or asks for a new one.
 # A higher price needs the owner's yes. If they say no the job doesn't go ahead:
-# the repairer can charge only the call-out fee on their estimate, and VanPulse
-# credits its own fee. The VanPulse fee always stays on the original estimate.
+# the owner pays nothing (nobody charges a call-out fee here) and VanPulse credits
+# its own fee. The VanPulse fee always stays on the original estimate.
 
 def _check_due(ref):
     """A booking whose price hasn't been checked, from the booked day on."""
@@ -2868,7 +2859,6 @@ def _new_price_view(ref):
         return None
     return {"old": _money_cents(_quote_amount(ref)) or "the estimate", "new": _money_cents(ref["new_price_cents"]),
             "cents": ref["new_price_cents"], "why": ref["new_price_why"],
-            "callout": _money_cents(ref["callout_cents"]) if ref["callout_cents"] else "",
             "biz": ref["repairer_business"] or ref["repairer_name"]}
 
 
@@ -2936,8 +2926,7 @@ def status_new_price(token):
         _run_fees()
         db.log_comm(con, job["id"], "appointment",
                     f"Booking cancelled: the owner said no to the new price of {view['new']}. {_fee_word(True)}", channel="owner page")
-        flash("Thanks. The job won't go ahead." + (f" Please pay {view['biz']} their {view['callout']} call-out fee."
-                                                    if view["callout"] else ""), "ok")
+        flash(f"Thanks. The job won't go ahead, and you owe {view['biz']} nothing.", "ok")
     return back
 
 
@@ -3225,8 +3214,7 @@ def _check_view(ref):
     waiting = _new_price_view(ref)
     if not waiting and not _check_due(ref):
         return None
-    return {"old": _money_cents(_quote_amount(ref)), "waiting": waiting,
-            "callout": _money_cents(ref["callout_cents"]) if ref["callout_cents"] else ""}
+    return {"old": _money_cents(_quote_amount(ref)), "waiting": waiting}
 
 
 @app.get("/repairer/jobs/<token>")
@@ -3508,7 +3496,6 @@ def brief_respond(token):
         quote_extra = {"quote_where": q_where if q_where in ("van", "workshop") else "",
                        "quote_amount_cents": price_num * 100,
                        "quoted_at": db.now(), "nudged_at": "",
-                       "callout_cents": int(rep_["callout_fee"]) * 100 if rep_ and rep_["callout_fee"] else None,
                        "quote_date": quote_date, "quote_slot": quote_slot,
                        "quote_time": q_start, "quote_end_time": q_end,
                        "quote_duration_mins": q_dur}
@@ -5329,12 +5316,6 @@ def _clean_rate(value):
     return str(n) if 0 < n <= 999 else ""
 
 
-def _clean_callout(value):
-    """A call-out fee in whole dollars. "0" means they don't charge one, "" means not answered."""
-    digits = re.sub(r"\D", "", value or "")
-    return str(int(digits)) if digits and int(digits) <= 999 else ""
-
-
 def _license_status(expires_at):
     exp = (expires_at or "").strip()
     if not exp:
@@ -5467,7 +5448,6 @@ def repairer_admin_post():
         "payments": ", ".join(m for m in PAYMENT_METHODS
                               if m in request.form.getlist("payments")),
         "hourly_rate": _clean_rate(request.form.get("hourly_rate")),
-        "callout_fee": _clean_callout(request.form.get("callout_fee")),
         "service_type": service_type if service_type in SERVICE_TYPES else "",
         "licenses": ", ".join(m for m in LICENSE_TYPES
                               if m in request.form.getlist("licenses")),
@@ -5487,9 +5467,7 @@ def repairer_admin_post():
     new_pw = request.form.get("password") or ""
     if new_pw.strip():
         fields["password_hash"] = generate_password_hash(new_pw[:200])
-    if action in ("add", "edit") and not fields["callout_fee"]:
-        flash("Please add the repairer's call-out fee, or 0 if they don't charge one.", "error")
-    elif action in ("add", "edit") and not fields["hourly_rate"]:
+    if action in ("add", "edit") and not fields["hourly_rate"]:
         flash("Please add the repairer's hourly rate. Estimates are worked out from it.", "error")
     elif action == "waiting-done":
         ids = [int(x) for x in (request.form.get("ids") or "").split(",") if x.isdigit()][:500]
@@ -5636,7 +5614,6 @@ def repairer_signup():
             "categories": ", ".join(categories),
             "payments": ", ".join(payments),
             "hourly_rate": rate,
-            "callout_fee": _clean_callout(request.form.get("callout_fee")),
             "service_type": service_type if service_type in SERVICE_TYPES else "",
             "notes": clean(request.form.get("notes"), 500),
             "abn": _clean_abn(request.form.get("abn")),
@@ -5671,8 +5648,6 @@ def repairer_signup():
             error = "Please tick at least one payment method you accept."
         elif not rate:
             error = "Please add your hourly rate."
-        elif not form["callout_fee"]:
-            error = "Please add your call-out fee, or 0 if you don't charge one."
         elif not form["agree"]:
             error = "Please tick the booking fee agreement."
         if error:
@@ -5696,7 +5671,7 @@ def repairer_signup():
                 con, existing["id"], business=form["business"], name=form["name"],
                 phone=form["phone"], email=form["email"], **where,
                 categories=form["categories"], payments=form["payments"],
-                hourly_rate=form["hourly_rate"], callout_fee=form["callout_fee"], service_type=form["service_type"],
+                hourly_rate=form["hourly_rate"], service_type=form["service_type"],
                 notes=form["notes"], password_hash="", active=0,
                 abn=form["abn"], abn_checked_at="",
                 agreed_at=db.now(), approval_status="pending")
@@ -5706,7 +5681,7 @@ def repairer_signup():
                 con, business=form["business"], name=form["name"],
                 phone=form["phone"], email=form["email"], **where,
                 categories=form["categories"], payments=form["payments"],
-                hourly_rate=form["hourly_rate"], callout_fee=form["callout_fee"], service_type=form["service_type"],
+                hourly_rate=form["hourly_rate"], service_type=form["service_type"],
                 notes=form["notes"], licenses="", approval_status="pending",
                 abn=form["abn"],
                 agreed_at=db.now(), active=0, clerk_id=login["userId"] if login else "")
@@ -6140,7 +6115,6 @@ def _quote_view(ref):
             "review_note": ref.get("review_note") or "",
             "payments": _payments_phrase(ref["repairer_id"]),
             "paid_at": ref.get("paid_at") or "", "receipt_no": ref.get("receipt_no") or "",
-            "callout": ref.get("callout_cents"),
             "answer_by": _short_day(_answer_by(ref).astimezone(_tz(DEFAULT_TZ)).date().isoformat())
             if ref["status"] == "quoted" and _answer_by(ref) else ""}
 
@@ -7505,7 +7479,6 @@ def repairer_profile_update():
         "payments": ", ".join(m for m in PAYMENT_METHODS
                               if m in request.form.getlist("payments")),
         "hourly_rate": _clean_rate(request.form.get("hourly_rate")),
-        "callout_fee": _clean_callout(request.form.get("callout_fee")),
         "service_type": service_type if service_type in SERVICE_TYPES else "",
         "timezone": next((t[0] for t in TIMEZONES if t[0] == request.form.get("timezone")), ""),
     }
@@ -7527,9 +7500,6 @@ def repairer_profile_update():
     if not fields["hourly_rate"]:
         flash("Please add your hourly rate. Your price range is worked out from it.", "error")
         return redirect(url_for("repairer_profile") + "#p-hourly")
-    if not fields["callout_fee"]:
-        flash("Please add your call-out fee, or 0 if you don't charge one.", "error")
-        return redirect(url_for("repairer_profile") + "#p-callout")
     if not fields["service_type"]:
         flash("Please pick how you work: mobile or workshop.", "error")
         return redirect(url_for("repairer_profile") + "#p-service")
@@ -7868,14 +7838,6 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
         if stype in ("mobile", "workshop"):
             where_html = (f'<input type="hidden" name="quote_where" value="{"van" if stype == "mobile" else "workshop"}">')
     page = page.replace("__QUOTE_WHERE_HTML__", where_html)
-    callout_html = ""
-    if only == "repairer" and brief_token and rid and rep_w:
-        fee_w = rep_w["callout_fee"]
-        callout_html = ('<p class="brief-fee">' + (
-            f"Your ${fee_w} call-out fee shows on your estimate too. The owner only pays it if they say no to a new price on the day."
-            if fee_w and fee_w != "0" else "You don't charge a call-out fee." if fee_w
-            else f'<a href="{escape(url_for("repairer_profile"))}#p-callout">Add your call-out fee</a>, so it shows on your estimate.') + "</p>")
-    page = page.replace("__CALLOUT_HTML__", callout_html)
     page = page.replace("__BUSY_JSON__", json.dumps(busy))
     area_tip_html = ""
     if only == "repairer" and brief_token:

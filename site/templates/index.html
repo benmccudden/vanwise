@@ -22,6 +22,7 @@
       <ul class="home-assure">
         <li>Takes 5 minutes</li>
         <li>Answer within 24&nbsp;hours</li>
+        <li>No call-out fees</li>
         {% if price %}<li>Not clear? Money back</li>{% endif %}
       </ul>
       <p class="home-more"><a href="{{ url_for('start', need='service') }}">Just need a service?</a><a href="#questions" id="open-questions">{{ 'Common questions' if price else 'Why is it free?' }}</a></p>

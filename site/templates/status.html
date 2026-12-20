@@ -48,7 +48,7 @@
         <button class="btn" type="submit" name="answer" value="yes">Yes, go ahead for {{ newprice.new }}</button>
         <button class="btn quiet" type="submit" name="answer" value="no" onclick="return confirm('Say no to the new price? The job won\'t go ahead.')">No, don't do the job</button>
       </form>
-      <p class="muted" style="margin:10px 0 0">If you say no, {% if newprice.callout %}you only pay their {{ newprice.callout }} call-out fee{% else %}you don't pay anything{% endif %}.</p>
+      <p class="muted" style="margin:10px 0 0">If you say no, you don't pay anything.</p>
     </section>
     {% endif %}
 
@@ -256,7 +256,7 @@
           <div class="quote-fig"><span>Booking time</span>{% if q.proposed_date %}<b>{{ q.date_label }}</b><em>{{ q.slot_label }}</em>{% else %}<b>No time yet</b>{% endif %}</div>
         </div>
         {% if q.reason %}<p class="quote-box-note">{{ q.reason }}</p>{% endif %}
-        <p class="quote-box-note">{% if q.callout is not none %}They check the price on the day, before they start. If it changes and you say no, you {% if q.callout %}only pay their {{ money(q.callout) }} call-out fee{% else %}pay nothing{% endif %}.{% endif %}{% if q.answer_by %} Please answer by {{ q.answer_by }}.{% endif %}</p>
+        <p class="quote-box-note"><b>No call-out fee.</b> They check the price on the day, before they start. If it changes and you say no, you pay nothing.{% if q.answer_by %} Please answer by {{ q.answer_by }}.{% endif %}</p>
         <form method="post" action="{{ url_for('status_confirm_booking', token=job.token) }}" class="confirm-booking-form">
           <input type="hidden" name="csrf" value="{{ csrf }}">
           <input type="hidden" name="referral_id" value="{{ q.id }}">

@@ -6,6 +6,7 @@ the day, receipts and ratings. Runs on a throwaway database.
 """
 
 import datetime
+import html
 import os
 import re
 import sys
@@ -37,9 +38,9 @@ def client(**s):
 
 admin, owner = client(admin=True), client(owner=True, owner_email="pat@example.com")
 reps = {}
-for biz, callout in (("Coast Vans", "80"), ("Range Repairs", "0")):
+for biz in ("Coast Vans", "Range Repairs"):
     reps[biz] = m.db.add_repairer(CON, name="Sam", business=biz, phone="0400111222", area="Sunshine Coast", hourly_rate="120",
-                                  categories="Power and battery", service_type="Mobile", service_address="1 Test St", payments="Cash", callout_fee=callout)
+                                  categories="Power and battery", service_type="Mobile", service_address="1 Test St", payments="Cash")
 rep = {b: client(repairer_id=r) for b, r in reps.items()}
 NOW = datetime.datetime.now(datetime.timezone.utc)
 
@@ -126,9 +127,9 @@ brief(job, "Coast Vans", "Range Repairs")
 estimate(job)
 estimate(job, "Range Repairs", "390")
 r = ref(job)
-check("estimate keeps the call-out fee", (r["status"], r["callout_cents"], ref(job, "Range Repairs")["callout_cents"]) == ("quoted", 8000, 0), r)
+check("estimate sent", r["status"] == "quoted", r)
 page = owner.get("/owner/jobs/" + job["token"]).text
-check("owner sees the call-out fee and can say no", "$80 call-out fee" in page and "No thanks to this estimate" in page and "pay nothing" in page)
+check("owner sees there is no call-out fee and can say no", "No call-out fee." in page and "No thanks to this estimate" in page and "pay nothing" in page)
 out = own(job, "decline-estimate", referral_id=r["id"])
 check("saying no closes only that one", ref(job)["status"] == "declined" and ref(job, "Range Repairs")["status"] == "quoted" and "let Coast Vans know" in out)
 check("that repairer is told", "said no to your estimate" in said(job, RID) and "lost" in texts(job))
@@ -244,11 +245,11 @@ check("yes sets the new price", r["check_state"] == "ok" and m._job_price(r) == 
 job = booked_job()
 mine(job, "price", answer="new", new_price="900", new_price_why="Rewire")
 page = owner.get("/owner/jobs/" + job["token"]).text
-check("they see what no costs them", "$80 call-out fee" in page and "Yes, go ahead for $900" in page)
+check("they see what no costs them", "you don't pay anything" in page and "Yes, go ahead for $900" in page)
 out = own(job, "new-price", answer="no", price_seen="90000")
 r = ref(job)
 check("no cancels the booking and credits the fee", ctx(m._booking_cancelled, r) and r["cancelled_by"] == "price" and r["fee_waived_at"] and not r["fee_billed_at"], r)
-check("both know about the call-out fee", "$80 call-out fee" in out and "charge your $80 call-out fee" in said(job, RID))
+check("both know nothing is owed", "you owe Coast Vans nothing" in html.unescape(out) and "nothing to charge them" in said(job, RID))
 check("repairer's page says so", "said no to the new price" in rep["Coast Vans"].get("/repairer/jobs/" + r["brief_token"]).text)
 
 # ---- going back to the estimate, and a lower price

@@ -214,7 +214,7 @@ def init(path):
     if rcols and "payments" not in rcols:
         con.execute("ALTER TABLE repairers ADD COLUMN payments TEXT DEFAULT ''")
     for col in ("service_type", "licenses", "password_hash", "hourly_rate", "abn", "abn_checked_at", "welcome_due", "clerk_id",
-                "calendar_feed_token_hash", "calendar_last_sync_at", "timezone", "callout_fee"):
+                "calendar_feed_token_hash", "calendar_last_sync_at", "timezone"):
         if rcols and col not in rcols:
             con.execute(f"ALTER TABLE repairers ADD COLUMN {col} TEXT DEFAULT ''")
     if rcols:  # "Both" is no longer offered: those repairers choose again
@@ -266,7 +266,7 @@ def init(path):
     # when the fee was a flat $30.
     for col in ("fee_cents INTEGER", "fee_rate INTEGER",
                 "fee_off_cents INTEGER DEFAULT 0", "fee_credit_used INTEGER DEFAULT 0",
-                "callout_cents INTEGER", "new_price_cents INTEGER", "final_cents INTEGER", "rating INTEGER"):
+                "new_price_cents INTEGER", "final_cents INTEGER", "rating INTEGER"):
         if fcols and col.split()[0] not in fcols:
             con.execute("ALTER TABLE referrals ADD COLUMN " + col)
     for col in ("quote_duration_mins",):
@@ -463,7 +463,7 @@ def _days_ago(days):
 def add_repairer(con, **fields):
     rid = "R" + secrets.token_hex(4).upper()
     allowed = {"name", "business", "phone", "email", "area", "categories",
-               "payments", "hourly_rate", "callout_fee", "service_type", "licenses",
+               "payments", "hourly_rate", "service_type", "licenses",
                "password_hash", "notes", "approval_status", "active", "agreed_at", "abn", "clerk_id",
                "workshop_address", "service_address", "radius_km", "lat", "lng", "address_ok"}
     cols = {"id": rid, "name": fields.get("name", ""), "created_at": now(),
@@ -492,7 +492,7 @@ def get_repairer(con, rid):
 
 def update_repairer(con, rid, **fields):
     allowed = {"name", "business", "phone", "email", "area", "categories",
-               "payments", "hourly_rate", "callout_fee", "service_type", "licenses",
+               "payments", "hourly_rate", "service_type", "licenses",
                "password_hash", "notes", "active", "logo_path", "approval_status",
                "agreed_at", "hours", "workshop_address", "service_address", "radius_km", "lat", "lng", "address_ok", "timezone", "abn", "abn_checked_at", "welcome_due", "clerk_id"}
     fields = {k: v for k, v in fields.items() if k in allowed}
@@ -678,7 +678,7 @@ def send_referral(con, job_id, repairer_id, permission):
         " quote_amount_cents = NULL, quote_date = '', quote_slot = '',"
         " quote_time = '', quote_end_time = '', quote_duration_mins = 120,"
         " booked_at = '', booked_by = '', appointment_id = '',"
-        " quoted_at = '', nudged_at = '', callout_cents = NULL,"
+        " quoted_at = '', nudged_at = '',"
         " check_state = '', check_at = '', new_price_cents = NULL, new_price_why = ''",
         (rid, job_id, repairer_id, now(), 1 if permission else 0, secrets.token_hex(18)),
     )
@@ -712,7 +712,7 @@ def update_referral(con, referral_id, status, outcome, **extra):
                "move_date", "move_time", "move_by", "move_at", "move_note",
                "cancelled_by", "cancelled_at", "fee_on_cancel", "fee_credit", "fee_covered_by",
                "part_fitted", "part_name", "part_model", "part_at",
-               "quoted_at", "nudged_at", "callout_cents", "check_state", "check_at", "new_price_cents",
+               "quoted_at", "nudged_at", "check_state", "check_at", "new_price_cents",
                "new_price_why", "final_cents", "brief_right", "brief_note", "receipt_no",
                "rating", "rating_note", "rated_at"}
     sets = ["status = ?", "outcome = ?"]

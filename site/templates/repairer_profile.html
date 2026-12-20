@@ -59,12 +59,7 @@
         <div class="field">
           <label for="p-hourly">Hourly rate ($/hr)</label>
           <input id="p-hourly" type="number" name="hourly_rate" min="1" max="999" step="1" inputmode="numeric" value="{{ repairer.hourly_rate or '' }}" placeholder="e.g. 120" required>
-          <p class="help">Required. Your price range is worked out from it: labour hours × your rate + parts.</p>
-        </div>
-        <div class="field">
-          <label for="p-callout">Call-out fee ($)</label>
-          <input id="p-callout" type="number" name="callout_fee" min="0" max="999" step="1" inputmode="numeric" value="{{ repairer.callout_fee or '' }}" placeholder="e.g. 80" required>
-          <p class="help">Owners only pay this if the price changes on the day and they say no. Put 0 if you don't charge one.</p>
+          <p class="help">Required. Your price range is worked out from it: labour hours × your rate + parts. There are no call-out fees on VanPulse, so allow for travel in your estimate.</p>
         </div>
         <fieldset class="field hours-field">
           <legend>Days and hours available</legend>
