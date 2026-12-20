@@ -533,6 +533,17 @@ const roofOut = R.assemble(Object.assign({ branch: "leaks", diy: "licensed" }, r
 const pageOf = (who) => JSON.stringify(roofOut.pages.filter((p) => p.audience === who));
 want(/for labour and materials/.test(pageOf("owner")) && !/[Bb]utyl/.test(pageOf("owner")), "owners see materials, not a shopping list");
 want(/Consumables allowed for: Butyl tape and workshop sundries/.test(pageOf("repairer")), "repairers see the list");
+// "Could go higher if" is drafted for every fault that has a price.
+{
+  const causes = R.BRANCHES.flatMap((b) => R.CAUSE_OPTIONS[b.id].map((c) => [b.id, c.id]));
+  const line = (b, c) => (R.HIGHER_IF[b] || {})[c] || "";
+  const gaps = causes.filter(([b, c]) => !line(b, c) && R.labourFor(b, c, Object.keys(R.PART_MATCH[b][c] || {}).find((k) => R.PART_MATCH[b][c][k] === "highly")) !== "not applicable");
+  const stray = Object.keys(R.HIGHER_IF).flatMap((b) => Object.keys(R.HIGHER_IF[b]).filter((c) => !causes.some((x) => x[0] === b && x[1] === c)).map((c) => b + "/" + c));
+  if (gaps.length || stray.length) console.log("  missing", gaps.join(" "), "stray", stray.join(" "));
+  check("every priced fault says what could cost more", !gaps.length && !stray.length);
+  check("those lines finish the sentence", Object.values(R.HIGHER_IF).every((m) => Object.values(m).every((t) => /^[a-z]/.test(t) && !/[.\u2014]$|\u2014/.test(t))));
+}
+
 // Suggested fixes: a job like a regas is named and priced, and never called a part.
 {
   const job = (branch, cause, part) => ({ branch, cause: R.CAUSE_OPTIONS[branch].find((c) => c.id === cause).label,

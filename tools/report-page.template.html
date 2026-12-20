@@ -1178,6 +1178,7 @@ __ASSEMBLE__
   var bandManual = false, lastAutoBand = "";
   var labourTouched = false, diyTouched = false, safetyTouched = false;
   var fixerTouched = false;
+  var higherTouched = false;
   var usedTouched = false, usedPicked = [], usedAll = false;
   var legacyLabourNote = "", legacyMoving = "";
 
@@ -1265,13 +1266,14 @@ __ASSEMBLE__
     box.hidden = false;
   }
 
-  // Labour and consumables follow the fault and the part until they're changed by hand.
+  // Labour, consumables and what could cost more follow the fault and the part until they're changed by hand.
   function suggestJob() {
     if (READONLY) return;
     var p0 = rankedState.part[0] || "", cid = causeIdFor(primaryCauseLabel()) || "";
     var pid = p0 === CUSTOM_KEY ? "" : p0, any = p0 || primaryCauseLabel();
     if (!labourTouched) $("f-labour").value = any ? R.labourFor(branch(), cid, pid || "other-part") : "";
     if (!usedTouched) usedPicked = any ? R.consumablesFor(branch(), cid, pid || "other-part") : [];
+    if (!higherTouched) $("f-higher").value = (R.HIGHER_IF[branch()] || {})[cid] || "";
     renderUsed();
   }
 
@@ -2071,6 +2073,7 @@ __ASSEMBLE__
       suggestFixer();
       render();
     });
+    $("f-higher").addEventListener("input", function () { higherTouched = true; });
     $("f-fixer").addEventListener("change", function () {
       fixerTouched = true;
       render();
@@ -2239,6 +2242,7 @@ __ASSEMBLE__
       bandExact: $("f-band-exact").value,
       bandManual: bandManual,
       higherIf: $("f-higher").value,
+      higherManual: higherTouched,
       diy: $("f-diy").value,
       diyOther: $("f-diy-other").value,
       diyWhy: $("f-diy-why").value,
@@ -2273,6 +2277,7 @@ __ASSEMBLE__
     var out = !!DATA.meta.published;
     labourTouched = out || (s.labourManual !== undefined ? !!s.labourManual : !!s.labour);
     usedTouched = out || !!s.consumablesManual;
+    higherTouched = out || (s.higherManual !== undefined ? !!s.higherManual : !!s.higherIf);
     usedPicked = (s.consumables || []).filter(function (id) { return R.CONSUMABLES[id]; });
     $("f-used-other").value = s.consumablesOther || "";
     $("f-used-cost").value = s.consumablesOtherCost || "";
