@@ -88,6 +88,7 @@ for email, over, words in [
         ("a@example.com", {"service_address": ""}, "service address"),
         ("b@example.com", {"service_address": "12 Wattle Street"}, "suburb and postcode"),
         ("c@example.com", {"radius_km": "7"}, "how far you travel"),
+        ("c@example.com", {"radius_km": "150"}, "how far you travel"),
         ("d@example.com", {"service_type": "Workshop"}, "workshop address"),
         ("e@example.com", {"service_type": None}, "how you work")]:
     r, rep = apply(email, **over)

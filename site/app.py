@@ -5093,7 +5093,7 @@ LICENSE_DIR = os.path.join(DATA_DIR, "licenses")
 CATEGORY_LICENCES = {"Gas": ["Gas"], "240V power": ["Electrical"], "Air-conditioning": ["Refrigeration", "Electrical"]}
 LICENCE_WORDS = {"Electrical": "an electrical licence", "Gas": "a gas licence",
                  "Refrigeration": "a refrigeration licence", "Plumbing": "a plumbing licence"}
-RADIUS_KM = (10, 25, 50, 75, 100, 150, 200, 300)
+RADIUS_KM = (5, 10, 15, 20, 25, 30, 40, 50, 75, 100)
 WORKSHOP_KM = 50  # how far an owner is asked to tow to a workshop
 
 
