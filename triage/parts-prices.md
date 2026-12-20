@@ -210,8 +210,8 @@ multiplied out. "Earlier working range" means no listing was found.
 | Air-conditioner fan motor | $360 | $158 to $661 | The Caravan Shop $158; Everything Caravans $298.95; Caravans Plus $315; Caravans Plus $347.35; Caravans Plus $370; Furrion $661 |
 | Air-conditioner roof seal | $105 | $85 to $128 | Everything Caravans $84.50; Everything Caravans $128 |
 | Air-conditioner soft starter | $405 | $135 to $680 | Caravan RV Camping $135; eBay $299; eBay $328.57; eBay $350; Everything Caravans $635; Air Repairs $680 |
-| Find and repair the refrigerant leak, then regas | whole job | $400 to $1500 with labour | Ben, 20 Dec 2026: $400 to $1500 all up, from a web search summary. 2 to 3 licensed hours come out of that, and each repairer's own labour goes back in |
-| Replace the reversing valve, then regas | whole job | $500 to $1700 with labour | Estimate, no listing found: the regas above plus $100 to $200 for a valve |
+| Find and repair the refrigerant leak, then regas | $400 | $200 to $600, plus labour | Ben, 20 Dec 2026: regas $200 to $600. Each repairer adds their own labour for finding and fixing the leak |
+| Replace the reversing valve, then regas | $550 | $300 to $800, plus labour | Estimate, no listing found: the regas above plus $100 to $200 for a valve |
 | Roof air-conditioner (whole unit) | $2155 | $1615 to $2800 | Award RV $1615; Carac $1745; Award RV $1899.95; Award RV $1999; Everything Caravans $2249; Award RV $2299.95; Award RV $2629; BCF $2800 |
 | Brake magnets, both wheels, 10 inch | $60 | $38 to $88 | Couplemate $18.50; Couplemate $29.50; Award RV $29.95; Supercheap Auto $43.99 |
 | Brake shoes, both wheels, 10 inch | about $58 | one price | Couplemate $28.95 |
