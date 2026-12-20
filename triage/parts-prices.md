@@ -255,6 +255,13 @@ multiplied out. "Earlier working range" means no listing was found.
 | Awning slider catch (Dometic 8300 to 9000) | about $45 | one price | Everything Caravans $44.95 |
 | Awning top bracket (Dometic 8300 to 8700) | about $90 | one price | Everything Caravans $89.90 |
 | Electric awning motor or switch | $255 | $90 to $419 | Everything Caravans $89.85; Jayco $217.82; Jayco $289; Everything Caravans $419 |
+| Awning winding handle or gearbox | $165 | $125 to $209 | Caravan RV Camping (Fiamma handle) $125; eBay (Fiamma F45 winch) $208.90 |
+| Awning roller tube | $1,045 | $739 to $1,210 | Dyers Online (US, tube only) $739; Off Grid Touring (Carefree, listed as fitted) $1,180; $1,210. Rough: no Australian supply-only price found |
+| Awning rafter or anti-flap kit | $150 | $55 to $275 | My Generator (rafter) $55; $80; Bunnings (kit) $198.95; My Generator (kit) $275 |
+| Annex or awning pole | $28 | $18 to $35 | Bunnings $18.04; Jayco $28.24; CaravanMods $29.95; Freddy's $34.90 |
+| Canvas repair or new zip, sewn by a canvas shop | $165 | $120 to $220 | What people on forums paid: $120; $150; $220. Rough |
+| Annex wall kit | $1,635 a set | $1,570 to $1,729 | Caravan RV Camping $1,570; $1,600; $1,729; My Generator $1,640 |
+| Draught skirt | $220 | $124 to $329 | eBay $123.88; My Generator $200; Jayco $329 |
 | Entry step | $270 | $76 to $480 | Suncoast Caravan Service $76; CaravanMods $77.86; Suncoast Caravan Service $87; Campervan Builders $190; Everything Caravans $319.95; Bunnings $365; My Generator $371; Campervan Builders $450; Outback $479.99 |
 | Gas strut or lifter | $44 | $27 to $80 | Award RV $26.95; Award RV $29.95; Suncoast Caravan Service $36; Everything Caravans $41.50; Suncoast Caravan Service $45; Everything Caravans $49.90; Everything Caravans $79.90 |
 | Screws, brackets and fixings | $21 | $7 to $49 | Everything Caravans $6.50; Award RV $9.95; Everything Caravans $17.73; Everything Caravans $48.95 |
@@ -419,7 +426,7 @@ shelf prices below. Checked 19 Dec 2026, from retailers' listings.
 **No shelf price found, so these are estimates:** sealant remover, backing rod, screws and
 rivets, spare fuses, crimp terminals and heat shrink, cable and conduit, battery terminal
 protector, thread tape, hose clamps, short hose, O-rings, copper olives, foil tape, thermal
-paste, seal adhesive, toilet seal lubricant, smoke alarm battery, waste disposal, workshop
+paste, seal adhesive, canvas cleaner and waterproofer, toilet seal lubricant, smoke alarm battery, waste disposal, workshop
 sundries. Replace them with what you and your repairers actually pay.
 
 ---

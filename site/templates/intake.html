@@ -523,7 +523,8 @@
     "Air-conditioning": ["Air-conditioner brand and model", "Truma Aventa Comfort", "It's on the inside panel or the remote."],
     "240V power": ["Brand and model of what trips or stops", "", "If the whole van is out, leave this blank."],
     "Brakes, wheels and towing": ["Brake controller, axle or hitch brand", "Redarc Tow-Pro, AL-KO 10 inch", "Only if you can see it from outside. Please don't get under the van."],
-    "Awning, doors and windows": ["Brand and model of the awning, door or window", "Dometic 8700", "Look for a sticker on the awning arm, or a name on the glass."],
+    "Awning and annex": ["Awning or annex brand and model", "Dometic 8700", "Look for a sticker on the awning arm, or a label sewn into the annex."],
+    "Doors, windows and fittings": ["Brand and model of the door, window or hatch", "Camec", "Look for a name on the glass, the lock or the hatch."],
     "Toilet": ["Toilet brand and model", "Thetford C250", "It's inside the cassette door, outside the van."]
   };
   function wordDevice() {
@@ -935,7 +936,8 @@
       put("device", (DEVICE[c] || [])[1] || "");
       for (var q; (q = shownQuestions().filter(function (x) { return !taps[tapName(tapSet(), x)]; })[0]);) {
         var safe = q.options.filter(function (o) { return !o.flag; });
-        taps[tapName(tapSet(), q)] = safe.length ? A.pick(safe).id : "unsure";
+        var fits = (A.taps[c] || {})[q.id];  /* so the answers match the story */
+        taps[tapName(tapSet(), q)] = safe.some(function (o) { return o.id === fits; }) ? fits : "unsure";
       }
     }
     put("van_make", v[0]); put("van_model", v[1]); put("van_year", A.rnd(2008, 2024));

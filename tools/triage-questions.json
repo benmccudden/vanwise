@@ -372,9 +372,42 @@
       "no|None of these||hail:-4 impact:-4 dust:-5"
     ], "where:ceiling,hatch,corner,door,boot,unsure"]
   ],
+  "awning": [
+    ["what", "What needs fixing?", [
+      "awning|The awning|it's the awning|annex-wall:-12 annex-zip:-12 annex-fit:-12 skirt:-12 pole:-3",
+      "annex|The annex|it's the annex|annex-wall:3 annex-zip:2 annex-fit:2 skirt:2 pole:2 *:-12"
+    ]],
+    ["problem", "What's wrong with the awning?", [
+      "torn|The fabric is torn|the fabric is torn|fabric:9",
+      "slipped|The fabric has come out of its track|the fabric has come out of its track|track:9",
+      "leaks|Water comes through, or it's mouldy|water comes through or it's mouldy|worn:10",
+      "bent|An arm is bent or sagging|an arm is bent or sagging|arm:8 bracket:1",
+      "middle|It flaps or sags in the middle|it flaps or sags in the middle|rafter:9",
+      "crooked|It rolls in crooked, or not all the way|it rolls in crooked, or not all the way|align:9 arm:2 spring:2 roller:3",
+      "stuck|It won't roll in or out at all|it won't roll in or out|spring:3 winder:3 motor:3 roller:2",
+      "lock|It won't stay locked for driving|it won't stay locked for driving|lock:9",
+      "pulled|It's coming away from the wall|it's coming away from the wall|bracket:10"
+    ], "what:awning"],
+    ["how", "How do you roll it in and out?", [
+      "hand|By hand, with a strap or rod|it rolls in and out by hand|spring:6 winder:-9 motor:-9",
+      "handle|With a winding handle|it has a winding handle|winder:8 spring:-9 motor:-9",
+      "button|With a button or remote|it's electric|motor:9 winder:-9 spring:-5"
+    ], "what:awning problem:stuck"],
+    ["annex", "What's wrong with the annex?", [
+      "wall|A wall or window is torn|a wall or window is torn|annex-wall:9",
+      "zip|A zip is broken|a zip is broken|annex-zip:10",
+      "fit|It won't slide on|it won't slide on|annex-fit:10",
+      "pole|A pole is bent or broken|a pole is bent or broken|pole:10",
+      "gap|Wind or water gets in underneath|wind or water gets in underneath|skirt:10"
+    ], "what:annex"],
+    ["secure", "Can you roll it in and secure it for driving?", [
+      "yes|Yes||",
+      "no|No|it can't be secured for driving||stop;Please don't drive with it until it's secured.",
+      "na|Doesn't apply||"
+    ], "what:awning"]
+  ],
   "fittings": [
     ["what", "What is it?", [
-      "awning|The awning|it's the awning|awning-fabric:2 awning-arm:2 awning-spring:2 awning-lock:2 awning-motor:1 awning-bracket:1 *:-12",
       "door|The entry door|it's the entry door|door-lock:3 hinge:3 *:-12",
       "screen|The screen door|it's the screen door|screen-door:10 *:-12",
       "window|A window|it's a window|window-stay:3 window-glass:2 *:-12",
@@ -385,12 +418,12 @@
       "bed|A bed lift or slide-out|it's a bed lift or slide-out|bed:10 *:-12"
     ]],
     ["problem", "What's wrong with it?", [
-      "torn|Torn, cracked or broken|it's torn, cracked or broken|awning-fabric:6 window-glass:6 hatch:5",
-      "bent|Bent or sagging|it's bent or sagging|awning-arm:7 hinge:6 awning-bracket:1",
-      "stuck|Won't open, close or roll up|it won't open, close or roll up|awning-spring:6 window-stay:5 door-lock:3 hatch:3 awning-motor:1",
-      "shut|Won't lock or stay shut|it won't lock or stay shut|awning-lock:7 door-lock:6 window-stay:5 hatch:4",
-      "pulled|Coming away from the wall|it's coming away from the wall|awning-bracket:8 hinge:5 window-glass:2",
-      "power|The motor or fan doesn't run|the motor or fan doesn't run|awning-motor:9 hatch-fan:9"
+      "torn|Torn, cracked or broken|it's torn, cracked or broken|window-glass:6 hatch:5",
+      "bent|Bent or sagging|it's bent or sagging|hinge:6",
+      "stuck|Won't open or close|it won't open or close|window-stay:5 door-lock:3 hatch:3",
+      "shut|Won't lock or stay shut|it won't lock or stay shut|door-lock:6 window-stay:5 hatch:4",
+      "pulled|Coming away from the wall|it's coming away from the wall|hinge:5 window-glass:2",
+      "power|The fan or motor doesn't run|the fan or motor doesn't run|hatch-fan:9"
     ]],
     ["secure", "Can you close and secure it for driving?", [
       "yes|Yes||",

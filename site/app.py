@@ -78,7 +78,8 @@ CATEGORIES = [
     "240V power",
     "Brakes, wheels and towing",
     "Leaks, roof and body",
-    "Awning, doors and windows",
+    "Awning and annex",
+    "Doors, windows and fittings",
     "Toilet",
     "Something else",
 ]
@@ -203,7 +204,8 @@ BRANCH = {"power and battery": "12v", "12v / battery": "12v",
           "hot water": "hotwater", "gas, cooking and heating": "gas", "gas": "gas",
           "air-conditioning": "aircon", "240v power": "240v",
           "brakes, wheels and towing": "brakes", "brakes / running gear": "brakes",
-          "leaks, roof and body": "leaks", "awning, doors and windows": "fittings",
+          "leaks, roof and body": "leaks", "awning and annex": "awning",
+          "doors, windows and fittings": "fittings", "awning, doors and windows": "fittings",
           "toilet": "toilet"}
 
 # What suits each branch in a repairer's work categories, for "best match".
@@ -2256,6 +2258,22 @@ with open(os.path.join(TOOLS, "triage-questions.json"), encoding="utf-8") as _f:
     TRIAGE = {k: v for k, v in json.load(_f).items() if k != "_"}
 
 
+def _fault(job):
+    """The job's Pulse Check branch, and the owner's tap answers for it."""
+    cat = (job["category"] or "").lower()
+    try:
+        taps = json.loads(job["intake_json"] or "{}").get("triage") or {}
+    except ValueError:
+        taps = {}
+    # Awnings used to share a category with doors and windows.
+    if cat == "awning, doors and windows" and (
+            taps.get("what") == "awning" or re.search(r"\bawning|\bannex", job["story"] or "", re.I)):
+        if taps.get("what") != "awning":
+            return "awning", {}
+        return "awning", {k: ("lock" if v == "shut" else v) for k, v in taps.items() if v not in ("power", "na")}
+    return BRANCH.get(cat, "other"), taps
+
+
 def _asked(question, answers):
     """Whether a tap question is asked, given the answers so far. The same rule
     as asked() in report-assemble.js and the owner's form."""
@@ -2306,9 +2324,10 @@ def _triage_danger(category, taps):
 def _told(job):
     """What the owner told us, with their tap answers as plain questions and answers."""
     intake = json.loads(job["intake_json"] or "{}")
-    taps = intake.pop("triage", None) or {}
+    intake.pop("triage", None)
+    branch, taps = _fault(job)
     intake.pop("share_photos", None)
-    for q in TRIAGE.get(BRANCH.get((job["category"] or "").lower(), "other"), []):
+    for q in TRIAGE.get(branch, []):
         for o in q[2]:
             if taps.get(q[0]) == o.split("|")[0]:
                 intake[q[1]] = o.split("|")[1]
@@ -4297,7 +4316,7 @@ def admin_job(job_id):
         repairer_rows.append(d)
     state0 = db.report_state(job)
     # The branch Ben settled on wins over what the owner picked.
-    _branch = state0.get("branch") or BRANCH.get((job["category"] or "").lower(), "other")
+    _branch = state0.get("branch") or _fault(job)[0]
     _words, _cat_label = BRANCH_WORK.get(_branch, (["general"], "General repairs"))
     if _is_service(job):
         _words, _cat_label = SERVICES[job["category"]][1], "Does this servicing"
@@ -5118,7 +5137,7 @@ def _job_licences(job):
     state = db.report_state(job)
     if isinstance(state.get("licences"), list):
         return [k for k in LICENSE_TYPES if k in state["licences"]]
-    branch = state.get("branch") or BRANCH.get((job["category"] or "").lower(), "other")
+    branch = state.get("branch") or _fault(job)[0]
     if state.get("diy") == "trade" or branch in ("gas", "240v"):
         return {"gas": ["Gas"], "fridge": ["Gas"], "hotwater": ["Gas"], "aircon": ["Electrical"]}.get(branch, ["Electrical"])
     return []
@@ -6651,7 +6670,8 @@ def _fmt_span(mins):
 
 # Short names for the stats, so a fault counts once whether the job has its old or new name.
 TYPE_NAMES = {"12v": "12V / battery", "fridge": "Fridge", "water": "Water", "hotwater": "Hot water", "gas": "Gas",
-              "brakes": "Brakes / running gear", "leaks": "Leaks and body"}
+              "brakes": "Brakes / running gear", "leaks": "Leaks and body",
+              "fittings": "Doors, windows and fittings"}
 
 
 def _type_name(category):
@@ -7747,7 +7767,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
     cat = (job["category"] or "").lower()
     today = datetime.datetime.now().strftime(DAY_FMT)
     defaults = {
-        "branch": BRANCH.get(cat, "other"),
+        "branch": _fault(job)[0],
         "ref": job["id"],
         "date": today,
         "van": " \u00b7 ".join(x for x in (job["van"], intake.get("device")) if x),
@@ -7784,7 +7804,7 @@ def render_report_page(job, readonly=False, only=None, brief_token="", actions_o
                       **_report_facts(job)),
         "answers": answers,
         "questions": [] if readonly else TRIAGE.get(defaults["branch"], []),
-        "triage": {} if readonly else (json.loads(job["intake_json"] or "{}").get("triage") or {}),
+        "triage": {} if readonly else _fault(job)[1],
         "device": intake.get("device") or "",
         "media": ([] if readonly else [
             {"url": url_for("admin_upload", upload_id=u["id"]),

@@ -25,9 +25,26 @@
     "240V power": "The safety switch trips when we turn on the microwave. Everything else seems to work.",
     "Brakes, wheels and towing": "The van brakes feel weak and the controller shows an error now and then when we're towing.",
     "Leaks, roof and body": "There's a damp patch in the front corner after rain, and the wall feels a bit soft.",
-    "Awning, doors and windows": "The awning won't roll all the way in and sits crooked on one side.",
+    "Awning and annex": "The awning won't roll all the way in and sits crooked on one side.",
+    "Doors, windows and fittings": "The entry door drops when it's opened and the key turns without catching.",
     "Toilet": "The toilet won't flush. The light on the panel comes on but no water goes through.",
     "Something else": "There's a rattle from under the sink whenever we drive, and a cupboard door has come loose."
+  };
+  /* The tap answers that go with each story above. */
+  var TAPS = {
+    "Power and battery": { what: "flat", charging: "mains", plug: "fine", overnight: "yes", age: "old", changed: "no" },
+    "Fridge not cooling": { type: "three", works: "weak", gas: "fine", notice: "none" },
+    "Water, pumps and plumbing": { what: "weak", pump: "runs", mains: "onlypump", taps: "all", before: "dry" },
+    "Hot water": { source: "onetried", symptom: "cold", gas: "clicks", before: "yes", stove: "yes" },
+    "Gas, cooking and heating": { what: "stove", flame: "goesout", bottle: "full" },
+    "Air-conditioning": { what: "warm", sound: "fan", power: "good", filters: "recent" },
+    "240V power": { what: "trips", unplugged: "stays", when: "load", elsewhere: "no", source: "no" },
+    "Brakes, wheels and towing": { what: "weak", button: "weak", wiggle: "no", side: "all", service: "ages" },
+    "Leaks, roof and body": { where: "corner", when: "rain", feel: "soft", before: "no" },
+    "Awning and annex": { what: "awning", problem: "crooked", secure: "yes" },
+    "Doors, windows and fittings": { what: "door", problem: "shut", secure: "yes" },
+    "Toilet": { what: "noflush", flush: "silent", lights: "yes", tank: "yes" },
+    "Something else": { what: "none" }
   };
   var BIZ = [["Coastline Caravan Repairs", "Sunshine Coast, mobile"], ["Northside RV Service", "Brisbane North"], ["Southern Cross Van Tech", "Gold Coast"], ["Ranges Caravan Care", "Ipswich"], ["Bayside Mobile RV", "Redlands and Brisbane South"], ["Open Road Caravan Workshop", "Sunshine Coast"], ["Happy Camper Repairs", "Brisbane North, mobile"], ["Coral Coast RV Repairs", "Bundaberg"]];
   var STREETS = ["Wattle Street", "Banksia Drive", "Enterprise Street", "Ocean View Road", "Industrial Avenue"];
@@ -54,7 +71,7 @@
     for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
     return new File([a], "test-photo-" + rnd(100, 999) + ".jpg", { type: "image/jpeg" });
   }
-  window.AUTOFILL = { pick: pick, rnd: rnd, some: some, person: person, photo: photo, places: PLACES, vans: VANS, stories: STORIES };
+  window.AUTOFILL = { pick: pick, rnd: rnd, some: some, person: person, photo: photo, places: PLACES, vans: VANS, stories: STORIES, taps: TAPS };
 
   function details(form) {
     var p = person(), z = pick(BIZ), d = new Date(Date.now() + rnd(200, 700) * 864e5), place = pick(PLACES.length ? PLACES : [["Buderim", "4556"]]);
