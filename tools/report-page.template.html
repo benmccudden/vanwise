@@ -1227,7 +1227,7 @@ __ASSEMBLE__
     if (!d.answered) return;    // an older job, with no tap answers
     autoDraft = {
       causes: d.ranked.map(function (c) { return c.label; }), part: d.part, stop: d.stop, why: d.why,
-      needsBrand: d.needsBrand, at: new Date().toISOString(),
+      needsBrand: d.needsBrand, needsItem: d.needsItem, at: new Date().toISOString(),
       because: d.because.map(function (b) { return b.ask + " " + b.label; })
     };
     rankedState.cause = autoDraft.causes.slice();
@@ -1260,6 +1260,7 @@ __ASSEMBLE__
       box.appendChild(ul);
     }
     if (autoDraft.needsBrand) box.appendChild(el("p", "", "The part depends on the brand, and they didn't give one that matches, so no part is picked."));
+    if (autoDraft.needsItem) box.appendChild(el("p", "", "Something has to be repaired or replaced, but their answers don't say what. Pick the part, or add your own, so there's a price."));
     if (autoDraft.stop) box.appendChild(el("p", "", "Safety is set to stop using it, because of what they told you or the faults it could be."));
     box.hidden = false;
   }
@@ -1746,7 +1747,7 @@ __ASSEMBLE__
       return { key: p.id,
                label: p.oem ? p.label + " · " + p.oem : p.label,
                sub: p.id === "none" ? "" : (function (w) {
-                 return w.charAt(0).toUpperCase() + w.slice(1) + ", supply only";
+                 return w.charAt(0).toUpperCase() + w.slice(1) + ((R.PART_PRICES[p.id] || {}).work ? "" : ", supply only");
                })(R.partPriceWords(p, { device: DATA.device || "" })),
                level: partLevelFor(p.id) };
     });

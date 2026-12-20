@@ -5888,7 +5888,9 @@ def _own_rate_band(job, repairer):
         return None
     st = db.report_state(job)
     used = _consumables_price(st)[1]
-    part = (("including the part and consumables" if used else "including the part") if _part_price(st) != (0, 0)
+    first = next((x for x in st.get("rankedParts") or [] if x), st.get("part") or "")
+    part = ("for the whole job" if _part_prices().get(first, {}).get("work") else
+            ("including the part and consumables" if used else "including the part") if _part_price(st) != (0, 0)
             else "labour and consumables" if used else "labour only")
     return {"text": f"${own[0]:,}\u2013${own[1]:,}", "note": f" at your ${own[2]:,.10g}/hr rate, {part}"}
 

@@ -411,6 +411,8 @@
     "aircon-fan": {"avg": 360, "low": 158, "high": 661, "brands": {"dometic": [158, 370], "aircommand": [299, 315], "ibis": [299, 315], "furrion": [661, 661]}},
     "aircon-seal": {"avg": 105, "low": 85, "high": 128, "brands": {"dometic": [85, 85], "truma": [128, 128]}},
     "soft-start": {"avg": 405, "low": 135, "high": 680, "brands": {"dometic": [135, 135], "coleman": [635, 635]}},
+    "regas": {"avg": 320, "low": 45, "high": 590, "say": "gas and materials about $45\u2013$590", "work": true},
+    "reversing-valve": {"avg": 470, "low": 145, "high": 790, "say": "valve, gas and materials about $145\u2013$790", "work": true},
     "aircon-unit": {"avg": 2155, "low": 1615, "high": 2800, "brands": {"dometic": [1999, 2800], "truma": [2249, 2249], "houghton": [1615, 1615], "mycoolman": [1900, 1940]}},
     "brake-magnet": {"avg": 30, "low": 19, "high": 44, "per": "each"},
     "brake-shoes": {"avg": 29, "low": 29, "high": 29, "per": "a pair"},
@@ -844,24 +846,24 @@
   var PART_MATCH = {
     "12v": {
       feed:        { cable: "highly", plug12: "highly", fuse: "likely", none: "possible" },
-      device:      { none: "highly", dcdc: "highly", inverter: "likely", battery: "likely", cable: "likely", fuse: "possible" },
+      device:      { dcdc: "likely", inverter: "likely", battery: "likely", cable: "possible", fuse: "possible" },
       termination: { fuse: "highly", plug12: "highly", cable: "highly", none: "likely" },
       battery:     { battery: "highly", none: "highly", cable: "likely" },
       charger:     { dcdc: "highly", cable: "highly", fuse: "likely", none: "possible" },
       solar:       { dcdc: "highly", cable: "highly", none: "highly", fuse: "likely" },
       monitor:     { none: "highly", fuse: "highly", cable: "highly", plug12: "likely" },
-      inverter:    { inverter: "highly", battery: "highly", cable: "likely", none: "possible" },
+      inverter:    { battery: "highly", cable: "highly", inverter: "likely", none: "possible" },
       wiring:      { cable: "highly", plug12: "highly", fuse: "likely", none: "likely" },
-      bms:         { battery: "highly", none: "highly", cable: "likely" }
+      bms:         { none: "highly", battery: "likely", cable: "likely" }
     },
     fridge: {
       element: { dometic12: "highly", thetford12: "highly", none: "highly" },
       feed:    { fuse: "highly", plug12: "highly", cable: "highly", none: "likely" },
-      cooling: { "dometic-board": "highly", none: "highly" },
+      cooling: { "fridge-unit": "highly" },
       gas:     { none: "highly", fuse: "likely", "thetford-board": "likely", plug12: "likely" },
       level:   { none: "highly", fuse: "likely" },
       board:   { "dometic-board": "highly", "thetford-board": "highly", none: "highly" },
-      "240":   { thetford240: "highly", "dometic-board": "highly", none: "highly" }
+      "240":   { thetford240: "highly", "dometic-board": "likely", none: "likely" }
     },
     water: {
       switch:  { "pressure-switch": "highly", "water-pump": "likely", none: "possible" },
@@ -872,8 +874,15 @@
       leak:    { "water-fittings": "highly", none: "highly" },
       hws:     { "hws-element": "highly", none: "highly", "water-fittings": "likely" }
     },
-    other: {}
+    other: {
+      fuse:     { fuse: "highly", isolator: "likely", "main-fuse": "likely", none: "possible" },
+      terminal: { fuse: "highly", cable: "likely", none: "likely" }
+    }
   };
+
+  // Faults where what to replace depends on which item it is. No part is picked for
+  // these, so a person has to name it: "repair only" would be wrong.
+  var PICK_ITEM = { "12v": ["device"], other: ["device"], "240v": ["appliance"] };
 
   // ---------------------------------------------------------------- library
   // The wider fault library. One line per cause:
@@ -949,9 +958,9 @@
         ["latch", "The door latch or hinge is broken, so the door does not close properly.", "unlikely", "Door pops open on the road or sits crooked", "paper", "fridge-latch|fridge-seal", "", "latch,door won't,hinge,handle,opens while"],
         ["compressor", "The compressor fridge's control board has failed, so the compressor does not start.", "possible", "Compressor model, light works, no hum, volts are good", "code terminal", "compressor-board|fridge-unit", "", "compressor,no hum,evakool,bushman,12v fridge"],
         ["low-volts", "The compressor fridge is cutting out because its voltage drops too low.", "possible", "Runs by day, clicks off at night or under load", "terminal code", "cable fuse|battery", "", "cuts out,turns off at night,compressor"],
-        ["regas", "The compressor fridge has lost its refrigerant.", "unlikely", "Compressor runs non-stop, barely cools", "code", "none|fridge-unit", "T", "runs all the time,never stops,compressor runs"],
+        ["regas", "The compressor fridge has lost its refrigerant.", "unlikely", "Compressor runs non-stop, barely cools", "code", "regas|fridge-unit", "T", "runs all the time,never stops,compressor runs"],
         ["ammonia", "The cooling unit is leaking ammonia.", "unlikely", "Sharp ammonia smell or yellow powder behind the fridge", "off-air", "fridge-unit|none", "ST", "ammonia,yellow powder,yellow stain"],
-        ["freezing", "The thermostat or temperature sensor is faulty, so the fridge freezes food or never cycles off.", "unlikely", "Lettuce freezes on the lowest setting", "code", "thetford-board|fridge-thermistor", "", "freezing,too cold,freezes"],
+        ["freezing", "The thermostat or temperature sensor is faulty, so the fridge freezes food or never cycles off.", "unlikely", "Lettuce freezes on the lowest setting", "code", "fridge-thermistor|thetford-board dometic-board", "", "freezing,too cold,freezes"],
         ["settings", "The fridge is overloaded or set wrong for the weather.", "unlikely", "Packed full of warm food, or set on low in summer", "hot-day paper", "none", "O", "just loaded,packed,first trip"]
       ],
       checks: [
@@ -1067,7 +1076,7 @@
         ["filter", "The filters or outdoor coil are blocked, so it cannot move enough air.", "highly", "Weak airflow, grey furry filters", "ac-filter", "none|aircon-filter", "O", "weak air,not cold enough,dusty,smell"],
         ["capacitor", "The start capacitor has failed, so the compressor cannot start.", "highly", "Fan blows, unit hums or clicks, air stays warm", "ac-mode ac-listen", "aircon-capacitor|none", "T", "blowing warm,warm air,click,hum,not cold"],
         ["low-supply", "The power supply is too weak to start the compressor: a long lead, a busy park or a small generator.", "likely", "Cuts out or dims the lights as the compressor starts", "ac-supply ac-listen", "none|soft-start lead", "", "generator,long lead,extension,dims"],
-        ["gas-leak", "The air-conditioner has lost refrigerant through a leak.", "likely", "Compressor runs but air is barely cool, or ice forms on the coil", "ac-filter ac-listen", "none|aircon-unit", "T", "icing,getting worse,regas,barely cool"],
+        ["gas-leak", "The air-conditioner has lost refrigerant through a leak.", "likely", "Compressor runs but air is barely cool, or ice forms on the coil", "ac-filter ac-listen", "regas|aircon-unit", "T", "icing,getting worse,regas,barely cool"],
         ["drain", "The drain is blocked, so water runs back into the van.", "likely", "Drips inside after an hour or two on humid days", "ac-level ac-drain", "none|aircon-seal", "", "drips inside,leaking water,dripping,humid,water inside"],
         ["seal", "The seal between the air-conditioner and the roof has gone, so rain gets in.", "possible", "Leaks in rain even with the unit switched off", "ac-rain", "aircon-seal|sealant", "", "rain,leaks when it rains"],
         ["board", "The air-conditioner's control board or display has failed.", "possible", "Dead, or switches modes by itself, with good power", "ac-reset ac-remote", "aircon-board|aircon-remote", "T", "dead,won't turn on,wont turn on,error,code,turns itself"],
@@ -1075,7 +1084,7 @@
         ["fan-motor", "The fan motor or its bearings are failing.", "possible", "Squeal or grinding that changes with fan speed", "ac-listen", "aircon-fan|aircon-unit", "T", "squeal,grinding,noisy,no air"],
         ["sensor", "A temperature sensor is faulty, so it cycles off too early.", "unlikely", "Stops within minutes whatever temperature is set", "ac-mode ac-reset", "aircon-sensor|aircon-board", "T", "turns off,short cycle,cuts out after"],
         ["compressor", "The compressor has failed.", "unlikely", "Trips the breaker at start, or hums and never starts with a good capacitor", "ac-listen ac-supply", "aircon-unit|aircon-capacitor", "ST", "trips,old unit,loud bang"],
-        ["reverse", "The reversing valve is stuck, so it will only heat or only cool.", "unlikely", "Heats well but will not cool, or the other way round", "ac-mode", "none|aircon-unit", "T", "only heats,won't heat,wont heat"],
+        ["reverse", "The reversing valve is stuck, so it will only heat or only cool.", "unlikely", "Heats well but will not cool, or the other way round", "ac-mode", "reversing-valve|aircon-unit", "T", "only heats,won't heat,wont heat"],
         ["mounting", "The unit's mounting bolts or covers are loose.", "unlikely", "Rattles while driving or on every fan speed", "ac-listen", "none|aircon-seal", "", "rattle,vibrat,loose"]
       ],
       checks: [
@@ -1099,7 +1108,7 @@
       label: "Brakes, wheels and towing",
       causes: [
         ["plug", "A pin in the trailer plug or socket is corroded, bent or loose.", "highly", "Fault comes and goes when the plug is moved", "br-plug br-controller", "plug7 plug12|fuse cable", "S", "plug,comes and goes,intermittent,connection"],
-        ["earth", "The brake or light circuit has a poor earth between the car and van.", "likely", "Lights glow dimly or flash together", "br-lights br-plug", "plug7 plug12 cable|none", "S", "dim,flash together,all the lights"],
+        ["earth", "The brake or light circuit has a poor earth between the car and van.", "likely", "Lights glow dimly or flash together", "br-lights br-plug", "cable plug7 plug12|none", "S", "dim,flash together,all the lights"],
         ["magnets", "The brake magnets are worn out.", "likely", "Brakes weak or grabbing on one side, wiring tests fine", "br-controller br-pull", "brake-magnet brake-plate|brake-shoes", "S", "weak,grab,pulls,one side,not braking"],
         ["shoes", "The brake shoes are worn or contaminated with grease.", "likely", "Weak brakes after a bearing job, or a burning smell", "br-pull br-heat", "brake-shoes brake-plate|brake-drum", "S", "burning smell,grease,after service"],
         ["adjust", "The brakes are out of adjustment.", "likely", "Controller needs turning up further than it used to", "br-controller br-pull", "none|brake-shoes", "S", "turned up,not enough,soft"],
@@ -1335,6 +1344,8 @@
     ["aircon-fan", "Air-conditioner fan motor", "", 3, "240v"],
     ["aircon-seal", "Air-conditioner roof seal", "", 3],
     ["soft-start", "Air-conditioner soft starter", "", 2, "240v"],
+    ["regas", "Find and repair the refrigerant leak, then regas", "", 3],
+    ["reversing-valve", "Replace the reversing valve, then regas", "", 3],
     ["aircon-unit", "Roof air-conditioner (whole unit)", "$1,745\u2013$2,800", 3, "240v"],
     ["brake-magnet", "Brake magnet, 10 inch", "$19\u2013$44 each", 3],
     ["brake-shoes", "Brake shoes, 10 inch", "about $29 a pair", 3],
@@ -1557,6 +1568,7 @@
   // The best part for a cause. A part made by one brand is only offered when the
   // owner named that brand; otherwise it's left for a person to pick.
   function draftPart(branch, causeId, device) {
+    if ((PICK_ITEM[branch] || []).indexOf(causeId) >= 0) return { id: "", needsBrand: false, needsItem: true };
     var m = (PART_MATCH[branch] || {})[causeId] || {};
     var said = (device || "").toLowerCase(), needsBrand = false;
     var best = Object.keys(m).filter(function (id) { return m[id] === "highly"; });
@@ -1620,7 +1632,7 @@
     var said = because.map(function (t) { return t.echo; });
     return {
       answered: n, clear: clear, top: top ? top.label : "", ranked: ranked, stop: stop,
-      part: part.id, needsBrand: part.needsBrand, because: because,
+      part: part.id, needsBrand: part.needsBrand, needsItem: !!part.needsItem, because: because,
       why: !clear ? "" : "You told me " +
         (said.length > 1 ? said.slice(0, -1).join(", ") + " and " + said[said.length - 1] : said[0]) +
         ". From that, the most likely cause is that " +
@@ -1726,6 +1738,7 @@
       if (part.id === "none") {
         return "Likely part: none \u2013 this is a repair job, not a replacement.";
       }
+      if (isWork(part)) return "Likely fix: " + label + " \u00b7 " + partPriceWords(part, state) + ".";
       var out = "Likely part: " + label;
       if (part.oem) out += " \u00b7 " + part.oem;
       var price = partPriceWords(part, state);
@@ -1740,6 +1753,7 @@
     function altPartLine(part, state) {
       var label = part.id === "__custom__"
         ? (text(state.partOther) || part.label) : part.label;
+      if (isWork(part)) return "Also possible: " + label + " \u00b7 " + partPriceWords(part, state) + ".";
       var out = "Also check: " + label;
       if (part.oem) out += " \u00b7 " + part.oem;
       var price = partPriceWords(part, state);
@@ -1747,9 +1761,14 @@
       return out + ".";
     }
 
-  // True when the report expects any new part; "repair only" jobs expect none.
+  // A fix that is a job with its own materials, such as a regas, and not a part.
+  function isWork(part) { return !!(part && (PART_PRICES[part.id] || {}).work); }
+
+  // True when the report expects any new part; "repair only" jobs expect none, and
+  // neither does a job like a regas unless it turns out to need the part ranked under it.
   function needsPart(state) {
-    return rankedPartObjects(state || {}).some(function (p) { return p.id !== "none"; });
+    var ranked = rankedPartObjects(state || {});
+    return !isWork(ranked[0]) && ranked.some(function (p) { return p.id !== "none"; });
   }
 
   function briefLines(state) {
@@ -1764,7 +1783,7 @@
       rankedTexts(state)[0] || text(state.cause));
     if (suspected) lines.push("Suspected: " + suspected);
     if (partLabel && part.id !== "none") {
-      lines.push("Likely part: " + partLabel + (part.oem ? " (" + part.oem + ")" : "") + ".");
+      lines.push((isWork(part) ? "Likely fix: " : "Likely part: ") + partLabel + (part.oem ? " (" + part.oem + ")" : "") + ".");
     }
     lines.push(
       (state.briefPhotos ? "Photos with the brief. " : "") + "Located " +
@@ -1772,7 +1791,7 @@
       (text(state.moving) || "stationary") + "."
     );
     if (consumablesWords(state)) lines.push("Consumables to allow for: " + consumablesWords(state) + ".");
-    lines.push(needsPart(state) ? "Please price supply and fit as one fitted price."
+    lines.push(isWork(part) ? "Please price the whole job, gas and materials included, as one price." : needsPart(state) ? "Please price supply and fit as one fitted price."
       : "Repair only, no new part expected. Please price your labour as one price.");
     return lines;
   }
@@ -1895,7 +1914,7 @@
     s6.push({
       kind: "band",
       text: own ? own.text : band ? band : "not set",
-      note: own ? own.note : needsPart(state) ? " fitted" : usedWords ? " labour and consumables" : " labour only"
+      note: own ? own.note : isWork(rankedPartObjects(state)[0]) ? " for the whole job" : needsPart(state) ? " fitted" : usedWords ? " labour and consumables" : " labour only"
     });
     if (text(state.higherIf)) {
       s6.push({ kind: "p", text: "Could go higher if: " + sentence(state.higherIf) });
@@ -1994,8 +2013,10 @@
         " This would settle it: " + sentence(state.settle);
     }
     var ownerNext = [{ kind: "p", text: ownerDiyLine() }];
+    var work = isWork(partObj);
+    if (work) ownerNext.push({ kind: "p", text: "What it needs: " + sentence(partSimple.charAt(0).toLowerCase() + partSimple.slice(1)) });
     var partLabels = rankedPartObjects(state)
-      .filter(function (p) { return p.id !== "none"; })
+      .filter(function (p) { return p.id !== "none" && !work; })
       .map(function (p) {
         return p.id === "__custom__" ? (text(state.partOther) || p.label) : p.label;
       })
@@ -2008,7 +2029,7 @@
     }
     if (band) {
       ownerNext.push({ kind: "p", cls: "letter-price",
-        text: "Estimated cost to fix it: " + band + (!partLabels.length
+        text: "Estimated cost to fix it: " + band + (work ? ", including gas, materials and labour." : !partLabels.length
           ? " for labour" + (usedWords ? " and materials" : "") + ". This is a repair, so I don't expect you'll need a new part."
           : (partLabels.length === 1 ? ", including the part" : ", including parts") +
             (usedWords ? ", materials and fitting." : partLabels.length === 1 ? " and fitting it." : " and fitting.")) });
@@ -2025,7 +2046,7 @@
               "copy for you: what the owner reported, the likely cause, " +
               (needsPart(state)
                 ? "what's worth checking first, and the likely part to bring. "
-                : "and what's worth checking first. It looks like a repair, with no new part needed. ") +
+                : "and what's worth checking first. " + (work ? "" : "It looks like a repair, with no new part needed. ")) +
               "The owner has the Pulse Check, the plain-English version. " +
               (state.briefPhotos ? "Their photos are on your job page. " : "") + "Thanks, Ben" },
       { kind: "kv", label: "Van:", value: text(state.van) || "to confirm" },
