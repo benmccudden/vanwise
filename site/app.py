@@ -5752,6 +5752,15 @@ LABOUR_HOURS = {
 }
 
 
+def _labour_hours(words):
+    """(low, high) hours: a range from an older report, or one time twice."""
+    words = (words or "").strip()
+    if words in LABOUR_HOURS:
+        return LABOUR_HOURS[words]
+    m = re.fullmatch(r"(\d+(?:\.5)?) hours?", words)
+    return (float(m.group(1)),) * 2 if m else None
+
+
 def _part_bands():
     """Part id -> price band text, read from the report builder's parts list."""
     global _PART_BANDS
@@ -5865,7 +5874,7 @@ def _own_rate_range(job, repairer):
     set price, the part allowance is whatever is left of the report's estimate
     once its labour, at the general rate, is taken off."""
     st = db.report_state(job)
-    hrs = LABOUR_HOURS.get((st.get("labour") or "").strip())
+    hrs = _labour_hours(st.get("labour"))
     part = None if st.get("partUnset") else _part_price(st)
     if part is not None:
         used = _consumables_price(st)
@@ -5974,7 +5983,10 @@ def _job_duration_mins(job, default=120):
     except Exception:
         return default
     labour = (st.get("labour") or "").strip()
-    return LABOUR_DURATION_MINS.get(labour, default)
+    if labour in LABOUR_DURATION_MINS:
+        return LABOUR_DURATION_MINS[labour]
+    hrs = _labour_hours(labour)
+    return max(30, int(hrs[1] * 60)) if hrs and hrs[1] else default
 
 
 def _valid_window(start_value, duration_mins):

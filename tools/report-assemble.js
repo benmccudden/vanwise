@@ -898,10 +898,26 @@
     }
   };
 
-  var LABOUR = [
-    "under 30 minutes", "0.5\u20131 hour", "1\u20131.5 hours", "2\u20133 hours",
-    "half a day or more", "not applicable"
-  ];
+  // Labour is set in half hours, up to 24. "not applicable" is no labour at all.
+  function labourWords(h) { return !h ? "not applicable" : h === 1 ? "1 hour" : h + " hours"; }
+  var LABOUR = ["not applicable"];
+  for (var lh = 0.5; lh <= 24; lh += 0.5) LABOUR.push(labourWords(lh));
+  // The time ranges we used before, as one time each.
+  var OLD_LABOUR = {
+    "under 30 minutes": "0.5 hours", "0.5\u20131 hour": "1 hour", "1\u20131.5 hours": "1.5 hours",
+    "2\u20133 hours": "2.5 hours", "half a day or more": "4 hours"
+  };
+  var LABOUR_STEPS = ["0.5 hours", "1 hour", "1.5 hours", "2.5 hours", "4 hours"];
+  function labourHours(words) {
+    var s = String(words || "").trim();
+    if (s === "not applicable") return 0;
+    var m = /^(\d+(?:\.5)?) hours?$/.exec(OLD_LABOUR[s] || s);
+    return m ? +m[1] : null;
+  }
+  function newLabour(words) {
+    var h = labourHours(words);
+    return h === null ? String(words || "") : labourWords(h);
+  }
 
   var RATES = {
     mobile:   { id: "mobile", label: "Mobile repairer ($100\u2013150/hr)",
@@ -912,6 +928,7 @@
                 range: [150, 200] }
   };
 
+  // Ranges in reports saved before labour was a single time.
   var LABOUR_HOURS = {
     "under 30 minutes": [0.25, 0.5],
     "0.5\u20131 hour": [0.5, 1],
@@ -971,14 +988,21 @@
 
   // Labour for a fault: the part's usual time, else the fault's own, else the time for
   // the part that fault usually needs. Anything else picked gets a middling guess.
+  // [low, high] hours: a range from an older report, or one time twice.
+  function hoursRange(words) {
+    if (LABOUR_HOURS[text(words)]) return LABOUR_HOURS[text(words)];
+    var h = labourHours(words);
+    return h === null ? null : [h, h];
+  }
+
   function labourFor(branch, causeId, partId) {
     if (partId && PART_LABOUR[partId]) return PART_LABOUR[partId];
     var m = (PART_MATCH[branch] || {})[causeId] || {};
     var code = new RegExp("(?:^| )" + causeId + ":(\\S)").exec(CAUSE_LABOUR[branch] || "");
-    if (causeId && code) return code[1] === "-" ? "not applicable" : LABOUR[+code[1]];
+    if (causeId && code) return code[1] === "-" ? "not applicable" : LABOUR_STEPS[+code[1]];
     var usual = Object.keys(m).filter(function (id) { return m[id] === "highly" && PART_LABOUR[id]; })[0];
     if (usual) return PART_LABOUR[usual];
-    return causeId || partId ? LABOUR[2] : "";
+    return causeId || partId ? LABOUR_STEPS[2] : "";
   }
 
   // The usual consumables for a fault, less anything the main part already covers.
@@ -1023,7 +1047,7 @@
     var pr = partPriceRange(part, state);
     if (!pr) return null;
     var used = consumablesRange(state);
-    var hrs = LABOUR_HOURS[text(state.labour)];
+    var hrs = hoursRange(state.labour);
     if (!hrs) return null;
     if (pr[1] === 0 && hrs[1] === 0 && used[1] === 0) return null;
     var rl = parseFloat(state.rateLow), rh = parseFloat(state.rateHigh);
@@ -1699,9 +1723,9 @@
     var part = { id: p[0], label: p[1], oem: p[5] || "", band: p[2] };
     if (p[4]) part.hazard = p[4];
     PARTS.push(part);
-    PART_LABOUR[p[0]] = ["under 30 minutes", "0.5\u20131 hour", "1\u20131.5 hours",
-      "2\u20133 hours", "half a day or more"][p[3]];
+    PART_LABOUR[p[0]] = LABOUR_STEPS[p[3]];
   });
+  Object.keys(PART_LABOUR).forEach(function (id) { if (PART_LABOUR[id]) PART_LABOUR[id] = newLabour(PART_LABOUR[id]); });
 
   function idList(s) { return s ? s.split(" ") : []; }
 
@@ -2540,7 +2564,7 @@
     bandMismatch: bandMismatch,
     BANDS: BANDS,
     RATES: RATES,
-    LABOUR_HOURS: LABOUR_HOURS,
+    LABOUR_HOURS: LABOUR_HOURS, hoursRange: hoursRange, labourHours: labourHours, newLabour: newLabour, labourWords: labourWords,
     PART_LABOUR: PART_LABOUR,
     CAUSE_CHECKS: CAUSE_CHECKS,
     autoBand: autoBand,

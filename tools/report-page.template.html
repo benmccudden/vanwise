@@ -252,6 +252,9 @@
     font-size: 15px; line-height: 1;
   }
   button.step-btn:active { transform: scale(.92); }
+  button.step-btn:disabled { opacity: .35; }
+  .labour-step { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+  .labour-val { min-width: 92px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
   .rank-badge {
     display: inline-block; min-width: 24px; text-align: center;
     font-size: 11px; font-weight: 800; color: #fff; background: var(--accent);
@@ -926,7 +929,13 @@ __SITE_CHROME__
           </div>
           <p class="used-total" id="used-total" aria-live="polite"></p>
         </div>
-        <div><label for="f-labour">Labour</label><select id="f-labour"></select></div>
+        <div><label id="f-labour-label">Labour</label>
+             <select id="f-labour" hidden aria-hidden="true" tabindex="-1"></select>
+             <span class="labour-step" role="group" aria-labelledby="f-labour-label">
+               <button type="button" class="step-btn" id="labour-minus" aria-label="Half an hour less">&minus;</button>
+               <span class="labour-val" id="labour-val" aria-live="polite">Not set</span>
+               <button type="button" class="step-btn" id="labour-plus" aria-label="Half an hour more">+</button>
+             </span></div>
         <div><label for="f-band-exact">Fitted price band</label>
              <input id="f-band-exact" type="text" placeholder="$250–$450"></div>
         <div class="hidden-field"><select id="f-band"></select></div>
@@ -1118,6 +1127,7 @@ __ASSEMBLE__
     labour: function () {
       fillSelect($("f-labour"), R.LABOUR, function (x) { return x; },
                  function (x) { return x; });
+      showLabour();
     },
     band: function () {
       fillSelect($("f-band"), R.BANDS, function (x) { return x; },
@@ -1267,11 +1277,19 @@ __ASSEMBLE__
   }
 
   // Labour, consumables and what could cost more follow the fault and the part until they're changed by hand.
+  // The labour box shows a time, with - and + in half hours.
+  function showLabour() {
+    var v = $("f-labour").value, h = R.labourHours(v);
+    $("labour-val").textContent = h === null ? "Not set" : h ? v : "No labour";
+    $("labour-minus").disabled = READONLY || h === 0;
+    $("labour-plus").disabled = READONLY || h === 24;
+  }
   function suggestJob() {
     if (READONLY) return;
     var p0 = rankedState.part[0] || "", cid = causeIdFor(primaryCauseLabel()) || "";
     var pid = p0 === CUSTOM_KEY ? "" : p0, any = p0 || primaryCauseLabel();
     if (!labourTouched) $("f-labour").value = any ? R.labourFor(branch(), cid, pid || "other-part") : "";
+    showLabour();
     if (!usedTouched) usedPicked = any ? R.consumablesFor(branch(), cid, pid || "other-part") : [];
     if (!higherTouched) $("f-higher").value = (R.HIGHER_IF[branch()] || {})[cid] || "";
     renderUsed();
@@ -1331,7 +1349,7 @@ __ASSEMBLE__
     if (READONLY || diyTouched) return;
     var p0 = rankedState.part[0];
     var part = (p0 && p0 !== CUSTOM_KEY) ? findPart(p0) : null;
-    var hrs = (R.LABOUR_HOURS || {})[$("f-labour").value];
+    var hrs = R.hoursRange($("f-labour").value);
     var d = "licensed";
     var cid = causeIdFor(primaryCauseLabel());
     if ((part && part.hazard) || R.causeFlag(branch(), cid, "T")) d = "trade";
@@ -2067,6 +2085,15 @@ __ASSEMBLE__
       usedAll = !usedAll;
       renderUsed();
     });
+    function stepLabour(by) {
+      var h = R.labourHours($("f-labour").value);
+      h = Math.min(24, Math.max(0, (h === null ? 1 : h) + by));
+      $("f-labour").value = R.labourWords(h);
+      showLabour();
+      $("f-labour").dispatchEvent(new Event("change"));
+    }
+    $("labour-minus").addEventListener("click", function () { stepLabour(-0.5); });
+    $("labour-plus").addEventListener("click", function () { stepLabour(0.5); });
     $("f-labour").addEventListener("change", function () {
       labourTouched = true;
       suggestDiy();
@@ -2303,7 +2330,8 @@ __ASSEMBLE__
     $("f-checks-other").value = s.checksOther || "";
     $("f-part").value = s.part || "none";
     $("f-part-other").value = s.partOther || "";
-    $("f-labour").value = s.labour || "";
+    $("f-labour").value = R.newLabour(s.labour);
+    showLabour();
     $("f-fixer").value = s.fixerType || s.rateType || "mobile";
     $("f-band").value = s.band || "";
     /* A saved band that isn't one of the preset options still counts as the typed price. */
