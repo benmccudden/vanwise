@@ -4,10 +4,10 @@
     py tools/seed-demo.py
 
 Four approved repairers across South East Queensland, and owners with jobs at
-every stage: paid and waiting, being built, ready, sent, briefs out, quotes,
+every stage: waiting, being built, ready, sent, briefs out, quotes,
 booked (past, today, future), done, reviewed, paid, fees
-billed/overdue/paid/waived, cancelled and closed. Every job that needs a
-payment to move on has it. Dates are relative to today, so the calendar always
+billed/overdue/paid/waived, cancelled and closed. Pulse Checks are
+free, so no job has a payment on it. Dates are relative to today, so the calendar always
 has this week and next filled in.
 
 Writes to data/app.db only and refuses any other path: never run it on the
@@ -211,7 +211,7 @@ phone_n = [100]
 
 
 def job(name, email, suburb, van, category, story, age, status="sent", built=True):
-    """A paid Pulse Check. status: new, building, ready, sent or closed."""
+    """A free Pulse Check. status: new, building, ready, sent or closed."""
     phone_n[0] += 1
     phone = f"0412 555 {phone_n[0]:03d}"
     fields = dict(name=name, phone=phone, email=email, suburb=suburb, van=van,
@@ -220,8 +220,7 @@ def job(name, email, suburb, van, category, story, age, status="sent", built=Tru
     job_id, token = db.new_job(con, **fields)
     created = at(age)
     ready = status in ("ready", "sent", "closed")
-    upd = dict(created_at=created, paid=1, amount_cents=3900,
-               payment_ref="pi_demo_" + job_id.lower(), status=status,
+    upd = dict(created_at=created, paid=1, amount_cents=0, status=status,
                report_ready=1 if ready else 0, brief_token=secrets.token_urlsafe(18))
     if status in ("sent", "closed"):
         upd["sent_at"] = at(max(age - 1, 0.1))
@@ -239,7 +238,6 @@ def job(name, email, suburb, van, category, story, age, status="sent", built=Tru
             db.add_upload(con, job_id, made[0], label.lower().replace(" ", "-") + ".jpg",
                           "image/jpeg", made[1], "photo")
     log_at(job_id, "intake", f"Intake received · {category} · {suburb}", created, channel="system")
-    log_at(job_id, "payment", "Paid via Stripe webhook · pi_demo_" + job_id.lower(), created, channel="stripe")
     if ready:
         log_at(job_id, "assessment", "Pulse Check published.", at(max(age - 0.8, 0.05)), channel="admin")
     if status in ("sent", "closed"):
